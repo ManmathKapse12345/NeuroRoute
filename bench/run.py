@@ -406,7 +406,12 @@ async def replay(
     raw: Path,
     write: bool = False,
 ) -> int:
-    """Answer every logged item again from the cache; returns how many differ or are missing."""
+    """Answer every logged item again from the cache; returns how many differ or are missing.
+
+    With `write`, the logs are re-graded with the current graders, after a grader fix: only
+    `correct` and `grade` change, and only where the replay gives the logged FINAL line. Each log
+    keeps its run as it happened (trace, timings, costs), since a replay's timings are not a run's.
+    """
     differences = 0
     slots = asyncio.Semaphore(8)
 
@@ -427,11 +432,15 @@ async def replay(
                 print(f"  {run} {item['id']}: not replayable from the cache ({failure})")
                 continue
             new = item_record(run, item, trace, old["new_cost_usd"])
-            if (new["final"], new["correct"]) != (old["final"], old["correct"]):
+            if new["final"] != old["final"]:
                 differences += 1
                 print(f"  {run} {item['id']}: FINAL {old['final']!r} -> {new['final']!r}")
+                continue  # never written: the log keeps the answer the run gave
+            if new["correct"] != old["correct"]:
+                differences += 1
+                print(f"  {run} {item['id']}: grade {old['grade']!r} -> {new['grade']!r}")
             if write:
-                records[item["id"]] = new
+                records[item["id"]] = {**old, "correct": new["correct"], "grade": new["grade"]}
         if write and records:
             write_records(run, records, [item["id"] for item in run_items(run, items)], raw)
         print(f"{run}: replayed {len(order)} logged item(s)")
@@ -510,7 +519,9 @@ async def main(argv: list[str] | None = None) -> int:
     run_cmd.add_argument("--limit", type=int, help="run at most this many items (a pilot)")
     replay_cmd = commands.add_parser("replay", help="answer logged items again from the cache")
     replay_cmd.add_argument("runs", nargs="*", help="which runs (default: every run)")
-    replay_cmd.add_argument("--write", action="store_true", help="rewrite the logs with the replay")
+    replay_cmd.add_argument(
+        "--write", action="store_true", help="re-grade the logs (only the grade fields change)"
+    )
     commands.add_parser("summary", help="accuracy and cost so far, from the logs")
     args = parser.parse_args(argv)
     if args.command == "replay" and set(args.runs) - set(RUNS):

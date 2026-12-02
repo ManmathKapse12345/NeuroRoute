@@ -21,6 +21,7 @@ from bench.run import (
     replay,
     run_items,
     run_live,
+    write_records,
 )
 from tests.conftest import GROQ, OPENROUTER, FakeEmbedder, error, ok
 
@@ -152,6 +153,21 @@ async def test_replay_from_bench_raw_needs_no_provider(services, fake, cache, tm
     finally:
         await refusing.aclose()
         fresh.close()
+
+
+async def test_replay_write_regrades_and_keeps_the_logged_run(services, fake, cache, tmp_path):
+    raw = tmp_path / "raw"
+    fake.add(OPENROUTER, SLA, REFUND)
+    await run_live("fixed_S_rag", ITEMS, services, cache, await started_guard(), raw=raw, limit=2)
+    logged = load_records("fixed_S_rag", raw)
+    stale = {**logged["easy-1"], "correct": False, "grade": "an older grader's verdict"}
+    write_records("fixed_S_rag", {**logged, "easy-1": stale}, ["easy-1", "mod-1"], raw)
+
+    assert await replay(["fixed_S_rag"], ITEMS, services, raw=raw, write=True) == 1
+    regraded = load_records("fixed_S_rag", raw)
+    assert regraded["easy-1"] == logged["easy-1"]  # the grade is back; trace and times untouched
+    assert regraded["mod-1"] == logged["mod-1"]
+    assert await replay(["fixed_S_rag"], ITEMS, services, raw=raw) == 0
 
 
 async def test_estimate_uses_priors_then_what_the_run_logged(
