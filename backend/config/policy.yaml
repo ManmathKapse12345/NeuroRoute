@@ -7,8 +7,15 @@
 budget:     {max_cost_usd: 0.02, max_latency_ms: 30000, max_model_calls: 6, max_escalations: 3}
 knn:        {k: 7, temperature: 0.05, min_sim: 0.50}
 start_tier: {cost: 0.60, balanced: 0.75, quality: 0.85}   # P(correct) needed to start at a tier
-retrieval:  {top_k: 5, gate_sim: 0.55, weak_gate_sim: 0.45, max_context_tokens: 1500}
-effort:     {m_high_from_depth: 4}                         # M runs at high effort when depth >= 4
+# Retrieval, frozen 3 Dec on the calibration split: chunk ids and context are part of every cache key.
+# top_k 5 already brings every page a calibration question needs (33/33), and weak_gate_sim 0.60
+# loses none of them while dropping most stray chunks from general questions. gate_sim is for
+# adaptive mode only (fixed runs always search). On calibration, handbook questions score 0.68 to
+# the top (90% above 0.73) and general ones at most 0.71, so 0.70 misplaces one of each; below the
+# gate the analyzer's needs_retrieval can still ask for a search. The token cap never binds: five
+# chunks are about 440 tokens.
+retrieval:  {top_k: 5, gate_sim: 0.70, weak_gate_sim: 0.60, max_context_tokens: 1500}
+effort:    {m_high_from_depth: 4}                         # M runs at high effort when depth >= 4
 risk_floor: {high: M}
 delta:      {cost: 0.10, balanced: 0.05, quality: 0.00}   # accuracy allowed below Fixed-L+RAG
 

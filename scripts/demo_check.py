@@ -26,10 +26,11 @@ from typing import Any
 TIMEOUT_S = 90
 
 # The demo questions (blueprint 17, strategy 14). None is special-cased anywhere in the code.
-# Moment 2's question must come from how the system behaves once the retrieval gate is frozen: the
-# handbook now has a security page, so "What is two-factor authentication?" searches it (top-1
-# similarity 0.83). "What is phishing?" (0.64) is the candidate until that decision. Moment 4's
-# question is provisional too: M3 picks one that actually escalates under the frozen thresholds.
+# Moment 2's question comes from how the system behaves with the frozen retrieval gate (gate_sim
+# 0.70, 3 Dec): the handbook now has a security page, so "What is two-factor authentication?"
+# searches it (top-1 similarity 0.83), while "What is phishing?" (0.64) stays below the gate.
+# Moment 4's question is provisional: M3 picks one that actually escalates under the frozen
+# thresholds.
 SWITCH_QUESTION = "Can I get a refund 20 days after upgrading to Pro?"
 GENERAL_QUESTION = "What is phishing?"
 HANDBOOK_QUESTION = "Can I get a refund 20 days after upgrading to Pro?"
