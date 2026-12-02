@@ -17,7 +17,9 @@ then does the node ask again without the tool, telling the model to write `CALC:
 lines. Those are evaluated and sent back for the final answer. The template itself never changes.
 
 Every answer must end with `FINAL: <short answer>`: graders and the receipt read that line, and
-the customer sees the answer without it.
+the customer sees the answer without it. The parser also accepts an upper-case FINAL: written
+inside a line, and citations in gpt-oss's own 【c11】 style are rewritten as [c11]; both are
+formats the models produced in the 3 Dec template test.
 """
 
 import json
@@ -45,10 +47,17 @@ CALC_INSTRUCTIONS = (
 )
 CALC_RESULTS = "Calculator results:\n{results}\nNow write your answer, ending with the FINAL line."
 
-# "FINAL: 1770", also with markdown around it ("**FINAL:** 1770") or in lower case.
+# "FINAL: 1770" at the start of a line, also with markdown around it ("**FINAL:** 1770") or in
+# lower case. This is the contract.
 _FINAL_LINE = re.compile(
     r"^[\s>*_#-]*FINAL[\s*_]*:[\s*_]*(.*?)[\s*_]*$", re.IGNORECASE | re.MULTILINE
 )
+# Only when no line starts with FINAL: an upper-case "FINAL:" later in a line, as gpt-oss-120b
+# sometimes writes it straight after its citations ("...today. [c11]FINAL: 3146.67"). Upper case
+# only, so prose such as "our final: offer" never counts.
+_FINAL_INLINE = re.compile(r"(?<![A-Za-z])[*_]*FINAL[\s*_]*:[\s*_]*(.*?)[\s*_]*$", re.MULTILINE)
+# gpt-oss sometimes cites in its own trained style, 【c11】 or 【c11†L1-L3】, instead of [c11].
+_NATIVE_CITATION = re.compile(r"【\s*(c\d+)[^】\n]{0,40}】")
 _CALC_LINE = re.compile(r"^\s*CALC:\s*(.+?)\s*$", re.MULTILINE)
 
 
@@ -66,15 +75,25 @@ def build_messages(
     return messages
 
 
+def _final_matches(text: str) -> list[re.Match[str]]:
+    """FINAL lines; if there are none, upper-case FINAL: inside a line."""
+    return list(_FINAL_LINE.finditer(text)) or list(_FINAL_INLINE.finditer(text))
+
+
 def parse_final(text: str) -> str | None:
     """The text of the last FINAL line, or None when there is no FINAL line with text."""
-    matches = _FINAL_LINE.findall(text)
-    return (matches[-1].strip() or None) if matches else None
+    matches = _final_matches(text)
+    return (matches[-1].group(1).strip() or None) if matches else None
+
+
+def normalise_citations(text: str) -> str:
+    """Every citation as [c11], so the customer, the graders and the demo check see one form."""
+    return _NATIVE_CITATION.sub(r"[\1]", text)
 
 
 def strip_final(text: str) -> str:
     """The answer as the customer sees it: without its FINAL line (blueprint 6.8)."""
-    matches = list(_FINAL_LINE.finditer(text))
+    matches = _final_matches(text)
     if not matches:
         return text.strip()
     last = matches[-1]
@@ -232,8 +251,8 @@ def _finish(
         else:
             out.error = "no answer: the model returned no text"
         return
-    ctx.answer = result.text
-    ctx.final = parse_final(result.text)
+    ctx.answer = normalise_citations(result.text)
+    ctx.final = parse_final(ctx.answer)
     how = ""
     if calculator_calls:
         plural = "s" if calculator_calls != 1 else ""

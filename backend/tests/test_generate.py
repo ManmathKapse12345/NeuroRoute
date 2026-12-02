@@ -9,6 +9,7 @@ from app.executor.nodes.generate import (
     GENERATION_SYSTEM,
     build_messages,
     generate_node,
+    normalise_citations,
     parse_final,
     strip_final,
 )
@@ -69,6 +70,11 @@ def test_messages_follow_the_shared_template():
         ("FINAL: first\nmore text\nFINAL: second", "second"),
         ("No final line here.", None),
         ("Answer.\nFINAL:", None),
+        # written inside a line (gpt-oss-120b, 3 Dec): accepted only in upper case
+        ("You pay ₹3,146.67 today. [c11][c12]FINAL: ₹3,146.67", "₹3,146.67"),
+        ("Total: 1770. **FINAL:** 1770", "1770"),
+        ("Our final: offer is 10% off.", None),
+        ("Answer [c1]FINAL: inline\nFINAL: own line", "own line"),  # the own line wins
     ],
 )
 def test_parse_final(text, final):
@@ -79,6 +85,22 @@ def test_strip_final():
     assert strip_final("You pay ₹1,770 [c7].\n\nFINAL: ₹1,770") == "You pay ₹1,770 [c7]."
     assert strip_final("FINAL: 30 days") == "30 days"  # nothing else to show
     assert strip_final("No final line.") == "No final line."
+    assert strip_final("You pay ₹3,146.67. [c11]FINAL: ₹3,146.67") == "You pay ₹3,146.67. [c11]"
+
+
+def test_native_citations_become_square_brackets():
+    text = "Refunds take 7 days 【c3】 and 【c4†L1-L2】, see 【 c12 】."
+    assert normalise_citations(text) == "Refunds take 7 days [c3] and [c4], see [c12]."
+    assert normalise_citations("No 【citation here】 [c5].") == "No 【citation here】 [c5]."
+
+
+async def test_the_answer_is_stored_with_square_citations(client, fake, settings):
+    fake.add(OPENROUTER, ok(text="Within 7 days. 【c7】FINAL: 7 days"))
+    ctx = context()
+    out = await run_node(client, settings, ctx, calculator=False)
+    assert out.error is None
+    assert ctx.answer == "Within 7 days. [c7]FINAL: 7 days"
+    assert ctx.final == "7 days"
 
 
 async def test_the_calculator_loop(client, fake, settings):
