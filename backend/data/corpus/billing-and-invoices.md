@@ -29,6 +29,9 @@ Invoices are emailed to the billing contact on each billing date and can be down
 Settings > Billing > Invoices. Each invoice shows the plan fee, extra users, overage charges, any
 service credits applied, and GST, on separate lines.
 
+Credits, such as service credits and referral credit, are taken off before GST is added, so GST is
+charged on the amount left after the credit.
+
 ## Failed payments
 
 If a payment fails, we try again 3 days after the billing date and once more 7 days after it, and

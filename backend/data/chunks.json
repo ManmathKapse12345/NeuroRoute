@@ -1,278 +1,962 @@
 [
  {
   "id": "c1",
+  "source": "acceptable-use.md",
+  "heading": "Acceptable use",
+  "text": "These rules apply to every account on every plan."
+ },
+ {
+  "id": "c2",
+  "source": "acceptable-use.md",
+  "heading": "Acceptable use › What is not allowed",
+  "text": "- Mining cryptocurrency\n- Sending spam, or bulk email that people did not ask for\n- Hosting malware, phishing pages or stolen data\n- Running open proxies, or attacking other networks\n- Anything that is illegal in India\n\nOutgoing connections on port 25 are blocked on every plan. To send email from your app, use an email\ndelivery service."
+ },
+ {
+  "id": "c3",
+  "source": "acceptable-use.md",
+  "heading": "Acceptable use › What happens if the rules are broken",
+  "text": "Usually we email the account Owner and give you 24 hours to fix the problem. We suspend the account\nat once, without a warning, for malware, phishing or attacks on others.\n\nRepeated violations lead to the account being closed. Charges for the current billing cycle are not\nrefunded when an account is suspended or closed for breaking these rules."
+ },
+ {
+  "id": "c4",
+  "source": "acceptable-use.md",
+  "heading": "Acceptable use › Reporting abuse",
+  "text": "Report abuse coming from an Acme Cloud address to abuse@acmecloud.example."
+ },
+ {
+  "id": "c5",
+  "source": "api-keys.md",
+  "heading": "API keys",
+  "text": "API keys let scripts, CI pipelines and the Acme CLI act on your account through the Acme REST API."
+ },
+ {
+  "id": "c6",
+  "source": "api-keys.md",
+  "heading": "API keys › Creating a key",
+  "text": "Create keys under Settings > API keys. Each key has one scope:\n\n| Scope | Allows |\n|---|---|\n| Read-only | Reading apps, deployments, logs and usage |\n| Deploy | Everything read-only allows, plus deploying and rolling back apps |\n| Full access | Everything a user with the Admin role can do through the API |\n\nThe Owner and Admins can create keys of any scope. Developers can create read-only and deploy keys.\n\nA key is shown once, when it is created. Store it in a secrets manager, never in your code."
+ },
+ {
+  "id": "c7",
+  "source": "api-keys.md",
+  "heading": "API keys › Limits",
+  "text": "An account can have up to 5 active keys on Starter, 25 on Pro and 100 on Business. Keys can be set\nto expire after 30, 90 or 365 days, or never.\n\nRate limits and the monthly API request allowance apply per account, across all of its keys (see\nUsage limits and overages)."
+ },
+ {
+  "id": "c8",
+  "source": "api-keys.md",
+  "heading": "API keys › If a key leaks",
+  "text": "Revoke it at once under Settings > API keys; a revoked key stops working within a minute. Acme Cloud\nalso scans public GitHub repositories for Acme API keys. A key found there is revoked automatically\nand the account Owner is emailed."
+ },
+ {
+  "id": "c9",
+  "source": "audit-logs.md",
+  "heading": "Audit logs",
+  "text": "The audit log records who did what in your account: sign-ins, invitations and role changes, API\nkeys created or revoked, deployments, plan changes and payment-method changes. Each entry shows the\nuser, the time, the action and the IP address."
+ },
+ {
+  "id": "c10",
+  "source": "audit-logs.md",
+  "heading": "Audit logs › Availability and retention",
+  "text": "| Plan | Audit log | Entries kept for |\n|---|---|---|\n| Starter | Not included | - |\n| Pro | Included | 30 days |\n| Business | Included | 1 year |\n| Enterprise | Included | As set in your contract, at least 1 year |\n\nThe audit log is separate from your application logs, which have their own retention (see Data\nretention and deletion)."
+ },
+ {
+  "id": "c11",
+  "source": "audit-logs.md",
+  "heading": "Audit logs › Viewing and exporting",
+  "text": "The Owner and Admins can search the audit log under Settings > Audit log and export it as a CSV\nfile. Business and Enterprise accounts can also stream it to a log drain (see Logs and monitoring).\n\nAudit log entries cannot be edited or deleted by anyone, including the Owner."
+ },
+ {
+  "id": "c12",
   "source": "billing-and-invoices.md",
   "heading": "Billing and invoices › How billing works",
   "text": "Acme Cloud bills in advance. Your billing date is the day of the month on which you first\nsubscribed, and each billing cycle runs from one billing date to the day before the next. If your\nbilling date is the 29th, 30th or 31st, shorter months are billed on their last day.\n\nAnnual plans are billed once a year, on the anniversary of the first payment."
  },
  {
-  "id": "c2",
+  "id": "c13",
   "source": "billing-and-invoices.md",
   "heading": "Billing and invoices › GST",
   "text": "All prices exclude GST. Acme Cloud adds 18% GST to every invoice: plan fees, prorated upgrade\ncharges, extra users and overage charges.\n\nTo claim input tax credit, add your GSTIN under Settings > Billing > Tax details before your next\ninvoice is issued. A new GSTIN is not applied to invoices that were already issued."
  },
  {
-  "id": "c3",
+  "id": "c14",
   "source": "billing-and-invoices.md",
   "heading": "Billing and invoices › Payment methods",
   "text": "All plans can pay by UPI AutoPay, credit or debit card (Visa, Mastercard and RuPay) or net banking.\n\nBusiness and Enterprise customers can also pay by bank transfer (NEFT or RTGS) against an invoice,\nwith 15-day payment terms."
  },
  {
-  "id": "c4",
+  "id": "c15",
   "source": "billing-and-invoices.md",
   "heading": "Billing and invoices › Invoices",
-  "text": "Invoices are emailed to the billing contact on each billing date and can be downloaded from\nSettings > Billing > Invoices. Each invoice shows the plan fee, extra users, overage charges, any\nservice credits applied, and GST, on separate lines."
+  "text": "Invoices are emailed to the billing contact on each billing date and can be downloaded from\nSettings > Billing > Invoices. Each invoice shows the plan fee, extra users, overage charges, any\nservice credits applied, and GST, on separate lines.\n\nCredits, such as service credits and referral credit, are taken off before GST is added, so GST is\ncharged on the amount left after the credit."
  },
  {
-  "id": "c5",
+  "id": "c16",
   "source": "billing-and-invoices.md",
   "heading": "Billing and invoices › Failed payments",
   "text": "If a payment fails, we try again 3 days after the billing date and once more 7 days after it, and\nemail the billing contact each time.\n\nIf the invoice is still unpaid 15 days after the billing date, the account is suspended: your apps\nkeep their data but stop serving traffic until the invoice is paid. If it is still unpaid 30 days\nafter the billing date, the subscription is cancelled and the rules for cancelled accounts apply\n(see Data retention and deletion)."
  },
  {
-  "id": "c6",
+  "id": "c17",
+  "source": "billing-details.md",
+  "heading": "Managing billing details › Billing contact",
+  "text": "Invoices and payment emails go to the billing contact. The Owner, or a user with the Billing role,\ncan change it under Settings > Billing > Contact."
+ },
+ {
+  "id": "c18",
+  "source": "billing-details.md",
+  "heading": "Managing billing details › Payment method",
+  "text": "Change your saved card, UPI AutoPay mandate or net-banking details under Settings > Billing > Payment\nmethod. The new method is used from the next charge, including the retries of a payment that has\nalready failed."
+ },
+ {
+  "id": "c19",
+  "source": "billing-details.md",
+  "heading": "Managing billing details › Company name and address",
+  "text": "Changes to your company name or billing address appear on invoices issued after the change. To fix an\ninvoice that was already issued, see GST and tax invoices."
+ },
+ {
+  "id": "c20",
+  "source": "billing-details.md",
+  "heading": "Managing billing details › Billing date and currency",
+  "text": "Your billing date is the day of the month on which you first subscribed, and it cannot be changed.\nSelf-serve plans are billed in Indian rupees; invoicing in US dollars is available on Enterprise."
+ },
+ {
+  "id": "c21",
+  "source": "billing-details.md",
+  "heading": "Managing billing details › Purchase order numbers",
+  "text": "Business and Enterprise customers can add a purchase order (PO) number under Settings > Billing >\nPurchase order. It is printed on every invoice until you change or remove it."
+ },
+ {
+  "id": "c22",
+  "source": "blog-faster-builds.md",
+  "heading": "Engineering blog: how we made builds 40% faster",
+  "text": "*Published 12 March 2025 by the Acme Cloud platform team.*\n\nLast year, the median build on Acme Cloud took 4 minutes 10 seconds. Customers told us that waiting\nfor builds was the slowest part of their day, so we set out to cut it."
+ },
+ {
+  "id": "c23",
+  "source": "blog-faster-builds.md",
+  "heading": "Engineering blog: how we made builds 40% faster › Where the time went",
+  "text": "We traced 2 million builds. Almost half of the build time was spent downloading the same\ndependencies again and again: npm packages, Python wheels and Go modules that hadn't changed since\nthe previous build."
+ },
+ {
+  "id": "c24",
+  "source": "blog-faster-builds.md",
+  "heading": "Engineering blog: how we made builds 40% faster › A shared dependency cache",
+  "text": "We now keep a dependency cache for each project in the same region as its builds, on fast local\ndisks in Mumbai, Hyderabad, Singapore and Frankfurt. A build restores the cache before installing\ndependencies and saves it again afterwards."
+ },
+ {
+  "id": "c25",
+  "source": "blog-faster-builds.md",
+  "heading": "Engineering blog: how we made builds 40% faster › Results",
+  "text": "Across all regions, the median build now takes 2 minutes 30 seconds, 40% faster than before. Builds\nof Python apps improved the most, by 52%. The cache uses about 3 petabytes of disk in total."
+ },
+ {
+  "id": "c26",
+  "source": "blog-faster-builds.md",
+  "heading": "Engineering blog: how we made builds 40% faster › What's next",
+  "text": "We are testing incremental Docker builds, which reuse unchanged image layers. If you would like to\ntry them early, write to the platform team at builds@acmecloud.example."
+ },
+ {
+  "id": "c27",
+  "source": "careers-and-offices.md",
+  "heading": "Careers and offices › Our offices",
+  "text": "| Office | Address | Teams |\n|---|---|---|\n| Bengaluru (head office) | Indiranagar, Bengaluru 560038 | Engineering, product, sales and support |\n| Pune | Baner, Pune 411045 | Engineering and support |\n| Hyderabad | HITEC City, Hyderabad 500081 | Data centre operations |\n\nOur support team works from Bengaluru and Pune."
+ },
+ {
+  "id": "c28",
+  "source": "careers-and-offices.md",
+  "heading": "Careers and offices › Working at Acme Cloud",
+  "text": "We are about 340 people. Most teams work from an office three days a week. Everyone gets health\ninsurance for themselves and their family, 24 days of paid leave a year and a ₹50,000 yearly learning\nbudget."
+ },
+ {
+  "id": "c29",
+  "source": "careers-and-offices.md",
+  "heading": "Careers and offices › Open roles",
+  "text": "We hire software engineers, site reliability engineers, support engineers and account managers. See\nthe open roles and apply at acmecloud.example/careers. We reply to every application within 10\nbusiness days."
+ },
+ {
+  "id": "c30",
+  "source": "cli-and-api.md",
+  "heading": "Acme CLI and REST API › The Acme CLI",
+  "text": "The Acme CLI deploys apps, tails logs and manages databases from your terminal. Install it with\n`npm install -g @acmecloud/cli`, then sign in with `acme login`."
+ },
+ {
+  "id": "c31",
+  "source": "cli-and-api.md",
+  "heading": "Acme CLI and REST API › The REST API",
+  "text": "The REST API's address is https://api.acmecloud.example/v2. Send an API key in the Authorization\nheader as a Bearer token (see API keys). Lists return up to 100 items per page.\n\nEvery call to the REST API counts toward your plan's monthly API request allowance and its\nper-second rate limit, including calls made by the CLI (see Usage limits and overages). Using the\ndashboard doesn't count, and neither do requests to your own apps."
+ },
+ {
+  "id": "c32",
+  "source": "cli-and-api.md",
+  "heading": "Acme CLI and REST API › Versions",
+  "text": "Version 2 is the current version. Version 1 is deprecated and will stop working on 31 March 2027. We\nannounce any breaking change at least 12 months before it takes effect."
+ },
+ {
+  "id": "c33",
+  "source": "compliance-and-certifications.md",
+  "heading": "Compliance and certifications › Certifications",
+  "text": "Acme Cloud is certified to ISO/IEC 27001:2022 for information security. An independent auditor also\nreviews our controls every year for a SOC 2 Type II report.\n\nThe ISO certificate is public. The SOC 2 Type II report is available to Business and Enterprise\ncustomers under a non-disclosure agreement: ask sales@acmecloud.example or your support contact."
+ },
+ {
+  "id": "c34",
+  "source": "compliance-and-certifications.md",
+  "heading": "Compliance and certifications › Data protection",
+  "text": "Acme Cloud processes personal data in line with India's Digital Personal Data Protection Act, 2023.\nEvery paid plan includes our standard data processing agreement (DPA), which you can accept under\nSettings > Legal. Enterprise customers can negotiate changes to it."
+ },
+ {
+  "id": "c35",
+  "source": "compliance-and-certifications.md",
+  "heading": "Compliance and certifications › Card data",
+  "text": "Acme Cloud is not certified under PCI DSS for storing card numbers. Use a payment gateway to take\ncard payments, and never store full card numbers in your Acme databases or files."
+ },
+ {
+  "id": "c36",
+  "source": "compliance-and-certifications.md",
+  "heading": "Compliance and certifications › Security testing by customers",
+  "text": "You may run security tests, such as penetration tests and vulnerability scans, against your own apps\nwithout asking us first. Denial-of-service tests are not allowed. Report security issues in Acme\nCloud itself to security@acmecloud.example."
+ },
+ {
+  "id": "c37",
+  "source": "custom-domains-and-https.md",
+  "heading": "Custom domains and HTTPS › Adding a domain",
+  "text": "Add a domain under Project > Domains, then create the DNS record shown there: a CNAME record for a\nsubdomain such as www.example.in, or an A record for a root domain such as example.in. Most domains\nare verified within 15 minutes, but DNS changes can take up to 48 hours to reach every network."
+ },
+ {
+  "id": "c38",
+  "source": "custom-domains-and-https.md",
+  "heading": "Custom domains and HTTPS › Limits",
+  "text": "| Plan | Custom domains per project | Wildcard domains |\n|---|---|---|\n| Starter | 3 | No |\n| Pro | 20 | No |\n| Business | Unlimited | Yes |\n| Enterprise | Unlimited | Yes |"
+ },
+ {
+  "id": "c39",
+  "source": "custom-domains-and-https.md",
+  "heading": "Custom domains and HTTPS › HTTPS certificates",
+  "text": "Every domain gets a free TLS certificate, issued automatically once the domain is verified and\nrenewed 30 days before it expires. HTTP requests are redirected to HTTPS.\n\nEnterprise customers can upload their own certificates instead."
+ },
+ {
+  "id": "c40",
+  "source": "customer-story-rasta-freight.md",
+  "heading": "Customer story: Rasta Freight",
+  "text": "*Rasta Freight is a logistics startup in Pune that tracks 30,000 trucks across India.*"
+ },
+ {
+  "id": "c41",
+  "source": "customer-story-rasta-freight.md",
+  "heading": "Customer story: Rasta Freight › The problem",
+  "text": "Rasta Freight ran its tracking platform on servers it managed itself. Two outages during the 2024\nfestive season, when shipments peak, cost it the trust of its largest customer, and its four\nengineers spent more time on servers than on the product."
+ },
+ {
+  "id": "c42",
+  "source": "customer-story-rasta-freight.md",
+  "heading": "Customer story: Rasta Freight › The move",
+  "text": "In early 2025, Rasta Freight moved 18 apps and a 300 GB PostgreSQL database to Acme Cloud's Business\nplan in the Mumbai region, billed annually. The move took three weekends, with less than 10 minutes\nof downtime for the final switch."
+ },
+ {
+  "id": "c43",
+  "source": "customer-story-rasta-freight.md",
+  "heading": "Customer story: Rasta Freight › The results",
+  "text": "- Uptime of 99.98% over the following 12 months\n- Pages load 40% faster for drivers using the mobile app\n- Hosting costs down by about a third, compared with running their own servers\n- Engineers spend about 2 days a month on infrastructure, down from 8\n\n\"We used to dread the Diwali rush. This year we hardly noticed it,\" says Rasta Freight's head of\nengineering."
+ },
+ {
+  "id": "c44",
   "source": "data-retention-and-deletion.md",
   "heading": "Data retention and deletion › While your subscription is active",
   "text": "Your apps, databases and files are kept for as long as your subscription is active."
  },
  {
-  "id": "c7",
+  "id": "c45",
   "source": "data-retention-and-deletion.md",
   "heading": "Data retention and deletion › Backups",
   "text": "Databases are backed up every day. How long each daily backup is kept depends on your plan:\n\n| Plan | Daily backups kept for | Point-in-time recovery |\n|---|---|---|\n| Starter | 7 days | No |\n| Pro | 14 days | No |\n| Business | 30 days | For the last 7 days |\n\nBackups are stored in the same region as your data, in a second availability zone."
  },
  {
-  "id": "c8",
+  "id": "c46",
   "source": "data-retention-and-deletion.md",
   "heading": "Data retention and deletion › Logs",
   "text": "Application logs are kept for 7 days on Starter, 30 days on Pro and 90 days on Business."
  },
  {
-  "id": "c9",
+  "id": "c47",
   "source": "data-retention-and-deletion.md",
   "heading": "Data retention and deletion › After you cancel",
   "text": "After your final billing cycle ends, your data is kept for 30 days on Starter, 60 days on Pro and 90\ndays on Business. During that time the account is read-only: you can export your data, or\nreactivate your subscription to restore everything. After that, all data and backups are\npermanently deleted and cannot be recovered."
  },
  {
-  "id": "c10",
+  "id": "c48",
   "source": "data-retention-and-deletion.md",
   "heading": "Data retention and deletion › Deleting data sooner",
   "text": "To have your data deleted before the retention period ends, email privacy@acmecloud.example from\nthe account owner's address. We complete the deletion within 30 days and confirm it by email.\n\nAcme Cloud processes personal data in line with India's Digital Personal Data Protection Act, 2023."
  },
  {
-  "id": "c11",
+  "id": "c49",
+  "source": "databases.md",
+  "heading": "Managed databases",
+  "text": "Acme Cloud runs PostgreSQL (versions 15, 16 and 17) and MySQL (versions 8.0 and 8.4) for you, with\ndaily backups, automatic minor-version updates and monitoring."
+ },
+ {
+  "id": "c50",
+  "source": "databases.md",
+  "heading": "Managed databases › Storage and connections",
+  "text": "Database storage counts toward your plan's storage allowance (see File storage). Each database\naccepts a maximum number of open connections:\n\n| Plan | Connections per database |\n|---|---|\n| Starter | 100 |\n| Pro | 400 |\n| Business | 1,500 |\n\nNew connections above the limit are refused with a \"too many connections\" error. Use a connection\npool in your app to stay under it."
+ },
+ {
+  "id": "c51",
+  "source": "databases.md",
+  "heading": "Managed databases › Read replicas",
+  "text": "Business and Enterprise databases can have up to 5 read replicas, in the same region as the main\ndatabase. Replicas have no extra fee, but their storage counts toward your allowance."
+ },
+ {
+  "id": "c52",
+  "source": "databases.md",
+  "heading": "Managed databases › Updates and upgrades",
+  "text": "Minor-version updates are applied automatically during the maintenance window (see Maintenance and\nincidents). Major-version upgrades, such as PostgreSQL 16 to 17, are never automatic: start one from\nthe dashboard when you are ready. An upgrade usually takes less than 10 minutes of downtime."
+ },
+ {
+  "id": "c53",
+  "source": "databases.md",
+  "heading": "Managed databases › Backups",
+  "text": "Every database is backed up daily (see Data retention and deletion). To restore one, see Restoring\nbackups."
+ },
+ {
+  "id": "c54",
+  "source": "deployments-and-builds.md",
+  "heading": "Deployments and builds › How a deploy works",
+  "text": "Every push to a connected branch, and every `acme deploy`, starts a build. When the build finishes,\nthe new version starts next to the old one and receives traffic only after it passes its health\ncheck. If it fails the health check, the old version keeps serving and the deploy is marked as\nfailed, so a deploy never takes your app offline."
+ },
+ {
+  "id": "c55",
+  "source": "deployments-and-builds.md",
+  "heading": "Deployments and builds › Build limits",
+  "text": "| | Starter | Pro | Business |\n|---|---|---|---|\n| Builds running at the same time | 1 | 3 | 10 |\n| Longest build | 30 minutes | 30 minutes | 60 minutes |\n\nBuilds above the limit wait in a queue. A build that runs longer than the limit is stopped and\nmarked as failed."
+ },
+ {
+  "id": "c56",
+  "source": "deployments-and-builds.md",
+  "heading": "Deployments and builds › Rolling back",
+  "text": "You can roll back to any of your last 10 deploys on Starter, 50 on Pro or 100 on Business, in one\nclick from the dashboard or with `acme rollback`. A rollback skips the build and usually takes less\nthan a minute."
+ },
+ {
+  "id": "c57",
+  "source": "enterprise-plan.md",
+  "heading": "Enterprise plan",
+  "text": "Enterprise is for larger companies that need custom terms. Contracts are annual and start at\n₹10,00,000 a year, excluding GST."
+ },
+ {
+  "id": "c58",
+  "source": "enterprise-plan.md",
+  "heading": "Enterprise plan › What Enterprise adds",
+  "text": "- Single sign-on through your identity provider (see Security and sign-in)\n- A named technical account manager, plus every support channel\n- An uptime commitment set in your contract, up to 99.99%\n- Audit logs kept for as long as your contract says, at least 1 year\n- India data residency (see Regions and data residency)\n- Your own TLS certificates (see Custom domains and HTTPS)\n- Invoicing in US dollars or rupees"
+ },
+ {
+  "id": "c59",
+  "source": "enterprise-plan.md",
+  "heading": "Enterprise plan › Allowances and payment",
+  "text": "Users, storage and API requests are set in your contract, as are the prices for usage above them.\nEnterprise customers can pay by bank transfer against an invoice, with payment terms set in the\ncontract (15 days unless agreed otherwise)."
+ },
+ {
+  "id": "c60",
+  "source": "enterprise-plan.md",
+  "heading": "Enterprise plan › Getting a quote",
+  "text": "Email sales@acmecloud.example. Our sales team replies within 1 business day."
+ },
+ {
+  "id": "c61",
+  "source": "file-storage.md",
+  "heading": "File storage",
+  "text": "Acme Files is object storage for your app's uploads, images and documents. It works with any\nS3-compatible client library."
+ },
+ {
+  "id": "c62",
+  "source": "file-storage.md",
+  "heading": "File storage › What counts toward your storage allowance",
+  "text": "Your plan's storage allowance covers your databases and your files together: 50 GB on Starter,\n250 GB on Pro and 1,000 GB on Business. Backups and logs do not count toward it. Storage above the\nallowance is billed as overage (see Usage limits and overages)."
+ },
+ {
+  "id": "c63",
+  "source": "file-storage.md",
+  "heading": "File storage › Public and private files",
+  "text": "Files are private by default; your app can share one with a signed link that expires. Files you\nmark as public are served through Acme Cloud's content delivery network."
+ },
+ {
+  "id": "c64",
+  "source": "file-storage.md",
+  "heading": "File storage › Size limits",
+  "text": "A single upload can be up to 5 GB. Larger files, up to 5 TB, must use a multipart upload."
+ },
+ {
+  "id": "c65",
+  "source": "file-storage.md",
+  "heading": "File storage › Versioning",
+  "text": "Acme Files is not included in the daily backups. To keep earlier copies of your files, turn on\nversioning for a bucket: every overwrite or deletion then keeps the previous version. Old versions\ncount toward your storage allowance until you delete them, or until a lifecycle rule deletes them\nfor you."
+ },
+ {
+  "id": "c66",
+  "source": "getting-started.md",
+  "heading": "Getting started › Creating an account",
+  "text": "Sign up at acmecloud.example/signup with your work email address. Every new company starts on a\n14-day free trial of the Pro plan, with no card needed (see Free trial and cancellation).\n\nThe person who signs up becomes the account's Owner and can invite the rest of the team straight\naway (see Users and roles)."
+ },
+ {
+  "id": "c67",
+  "source": "getting-started.md",
+  "heading": "Getting started › Projects and environments",
+  "text": "An account holds projects, and each project holds the apps, databases and files for one product.\nThere is no limit on the number of projects.\n\nEach project has environments, such as production and staging. Every environment runs its own copy\nof your apps, with its own settings and secrets. The number of environments per project depends on\nyour plan: 2 on Starter, 5 on Pro and unlimited on Business."
+ },
+ {
+  "id": "c68",
+  "source": "getting-started.md",
+  "heading": "Getting started › Your first deploy",
+  "text": "1. Create a project and choose its region (see Regions and data residency).\n2. Connect a GitHub, GitLab or Bitbucket repository, or install the Acme CLI and run `acme deploy`\n   from your app's folder.\n3. Acme Cloud detects the runtime, builds the app and gives it an address of the form\n   `<app>.<project>.acmeapp.example`.\n\nSupported runtimes are Node.js, Python, Go, Java, PHP and Ruby. Anything else can run as a Docker\nimage."
+ },
+ {
+  "id": "c69",
+  "source": "getting-started.md",
+  "heading": "Getting started › Where to get help",
+  "text": "The documentation covers every feature. For anything else, contact support (see Support)."
+ },
+ {
+  "id": "c70",
+  "source": "gst-and-tax-invoices.md",
+  "heading": "GST and tax invoices",
+  "text": "Acme Cloud Private Limited is registered for GST in Karnataka, and its GSTIN is printed on every\ninvoice. Our services are listed under SAC code 998315 (hosting and IT infrastructure provisioning)."
+ },
+ {
+  "id": "c71",
+  "source": "gst-and-tax-invoices.md",
+  "heading": "GST and tax invoices › Which GST you pay",
+  "text": "GST is 18% for every customer in India. How it is split depends on where you are:\n\n| Where you are | GST on your invoice |\n|---|---|\n| Karnataka | CGST 9% and SGST 9% |\n| Any other state or union territory | IGST 18% |\n\nWhere you are means the state of your GSTIN, or of your billing address if you have no GSTIN."
+ },
+ {
+  "id": "c72",
+  "source": "gst-and-tax-invoices.md",
+  "heading": "GST and tax invoices › Claiming input tax credit",
+  "text": "Add your GSTIN under Settings > Billing > Tax details before your next invoice is issued (see Billing\nand invoices). The invoice then shows your GSTIN and legal name, so you can claim input tax credit."
+ },
+ {
+  "id": "c73",
+  "source": "gst-and-tax-invoices.md",
+  "heading": "GST and tax invoices › Correcting an invoice",
+  "text": "If an invoice shows the wrong GSTIN or billing address, email billing@acmecloud.example. For invoices\nissued in the current financial year (April to March), we issue a credit note and a corrected invoice\nwithin 5 business days. Invoices from earlier financial years cannot be corrected."
+ },
+ {
+  "id": "c74",
+  "source": "integrations-and-webhooks.md",
+  "heading": "Integrations and webhooks › Git providers",
+  "text": "Connect GitHub, GitLab or Bitbucket to deploy on every push and to get preview environments for pull\nrequests (see Preview environments)."
+ },
+ {
+  "id": "c75",
+  "source": "integrations-and-webhooks.md",
+  "heading": "Integrations and webhooks › Notifications",
+  "text": "Send notifications about deploys, incidents and usage alerts to email, Slack or Microsoft Teams. Set\nthem up under Settings > Notifications."
+ },
+ {
+  "id": "c76",
+  "source": "integrations-and-webhooks.md",
+  "heading": "Integrations and webhooks › Webhooks",
+  "text": "A webhook sends an HTTPS POST request to your endpoint when something happens in your project, such\nas a deploy finishing or a database backup failing. Each project can have up to 10 webhook endpoints.\n\nEvery request is signed with HMAC-SHA256 in the `Acme-Signature` header, using the endpoint's secret,\nso you can check that it came from us.\n\nIf your endpoint does not reply with a 2xx status within 10 seconds, we retry 5 times over the next\n24 hours, waiting longer each time. An endpoint whose every request has failed for 7 days is turned\noff, and the account Owner is emailed."
+ },
+ {
+  "id": "c77",
+  "source": "logs-and-monitoring.md",
+  "heading": "Logs and monitoring › Application logs",
+  "text": "See your apps' logs live in the dashboard or with `acme logs --tail`. Logs are kept for 7 days on\nStarter, 30 days on Pro and 90 days on Business (see Data retention and deletion)."
+ },
+ {
+  "id": "c78",
+  "source": "logs-and-monitoring.md",
+  "heading": "Logs and monitoring › Log drains",
+  "text": "On Pro and above, a log drain sends your logs to your own tools, such as Datadog, Grafana, or any\nsyslog or HTTPS endpoint. Each environment can have up to 3 log drains."
+ },
+ {
+  "id": "c79",
+  "source": "logs-and-monitoring.md",
+  "heading": "Logs and monitoring › Metrics",
+  "text": "The dashboard shows each app's CPU and memory use, response times and error rates. Metrics are kept\nfor 15 days on Starter, 90 days on Pro and 13 months on Business."
+ },
+ {
+  "id": "c80",
+  "source": "logs-and-monitoring.md",
+  "heading": "Logs and monitoring › Alerts",
+  "text": "Alert rules notify you when a metric crosses a threshold, for example when the error rate is above\n5% for 5 minutes. You can have 3 alert rules on Starter, 25 on Pro and unlimited rules on Business.\nAlerts are sent by email, Slack or Microsoft Teams (see Integrations and webhooks)."
+ },
+ {
+  "id": "c81",
+  "source": "maintenance-and-incidents.md",
+  "heading": "Maintenance and incidents › Status page",
+  "text": "The current status of every region and service is shown at status.acmecloud.example. You can\nsubscribe to updates by email or RSS."
+ },
+ {
+  "id": "c82",
+  "source": "maintenance-and-incidents.md",
+  "heading": "Maintenance and incidents › Planned maintenance",
+  "text": "Planned maintenance happens on Sundays between 01:00 and 05:00 India Standard Time. We announce it on\nthe status page and by email at least 48 hours in advance. Announced maintenance of up to 4 hours a\nmonth does not count as downtime under the uptime commitment (see Uptime commitment and service\ncredits)."
+ },
+ {
+  "id": "c83",
+  "source": "maintenance-and-incidents.md",
+  "heading": "Maintenance and incidents › Emergency maintenance",
+  "text": "Urgent security fixes can be applied with less notice. Emergency maintenance counts as downtime if\nyour apps cannot serve requests during it."
+ },
+ {
+  "id": "c84",
+  "source": "maintenance-and-incidents.md",
+  "heading": "Maintenance and incidents › During an incident",
+  "text": "We post an update on the status page at least every 30 minutes until the incident is resolved.\nBusiness and Enterprise customers can ask their support contact for a written incident report, which\nwe send within 5 business days of the incident being resolved."
+ },
+ {
+  "id": "c85",
+  "source": "moving-to-acme-cloud.md",
+  "heading": "Moving to Acme Cloud › Importing a database",
+  "text": "Upload a PostgreSQL or MySQL dump from the dashboard under Database > Import. Dumps of up to 100 GB\ncan be imported this way. For larger databases, open a support ticket and we will plan the import\nwith you.\n\nTo keep downtime short, a PostgreSQL database can be copied with logical replication: your old\ndatabase stays live while the copy catches up, and you switch over in a few minutes."
+ },
+ {
+  "id": "c86",
+  "source": "moving-to-acme-cloud.md",
+  "heading": "Moving to Acme Cloud › Assisted migration",
+  "text": "Business customers on annual billing get one free assisted migration: an Acme Cloud engineer plans\nand runs the move of up to 5 apps with you. Other customers can buy an assisted migration for\n₹24,999 per project, plus GST."
+ },
+ {
+  "id": "c87",
+  "source": "moving-to-acme-cloud.md",
+  "heading": "Moving to Acme Cloud › Switching your domain",
+  "text": "When your apps run on Acme Cloud, add your domains (see Custom domains and HTTPS). Lower the TTL of\nyour DNS records to 5 minutes a day before the switch, so that the change spreads quickly."
+ },
+ {
+  "id": "c88",
   "source": "plan-changes-and-proration.md",
   "heading": "Plan changes and proration › Upgrading",
   "text": "Upgrades take effect immediately. For the rest of your current billing cycle you pay only the\ndifference between the two plans, in proportion to the days left:\n\nprorated charge = (new monthly price − current monthly price) × days remaining in the cycle ÷ days\nin the cycle\n\n18% GST is added to the prorated charge, and the total is charged at once to your saved payment\nmethod. From your next billing date you pay the new plan's full price. Amounts are rounded to the\nnearest paisa."
  },
  {
-  "id": "c12",
+  "id": "c89",
   "source": "plan-changes-and-proration.md",
   "heading": "Plan changes and proration › Upgrading › Worked example",
   "text": "A Pro customer on a 30-day billing cycle upgrades to Business with 6 days left in the cycle:\n\n- Price difference: ₹12,999 − ₹4,999 = ₹8,000\n- Prorated charge: ₹8,000 × 6 ÷ 30 = ₹1,600\n- GST at 18%: ₹288\n- Charged today: ₹1,888"
  },
  {
-  "id": "c13",
+  "id": "c90",
   "source": "plan-changes-and-proration.md",
   "heading": "Plan changes and proration › Upgrading › Upgrading an annual plan",
   "text": "Annual plans are prorated the same way, using the two annual prices and the days remaining in your\nannual term."
  },
  {
-  "id": "c14",
+  "id": "c91",
   "source": "plan-changes-and-proration.md",
   "heading": "Plan changes and proration › Downgrading",
   "text": "Downgrades take effect at the start of your next billing cycle. You keep your current plan until\nthen, and there is no refund or credit for the rest of the current cycle.\n\nYour usage must fit the lower plan before you downgrade. If you have more users or more storage than\nthe lower plan includes, remove them first; otherwise the downgrade is blocked."
  },
  {
-  "id": "c15",
+  "id": "c92",
   "source": "plan-changes-and-proration.md",
   "heading": "Plan changes and proration › Switching between monthly and annual billing",
   "text": "Switching from monthly to annual billing takes effect on your next billing date. Switching from\nannual to monthly billing takes effect when your annual term ends."
  },
  {
-  "id": "c16",
+  "id": "c93",
   "source": "plan-changes-and-proration.md",
   "heading": "Plan changes and proration › Refunds after an upgrade",
   "text": "A prorated upgrade charge can be refunded within the refund window for your billing period (see\nRefunds). Refunding an upgrade moves your account back to the plan you had before."
  },
  {
-  "id": "c17",
+  "id": "c94",
   "source": "plans-and-pricing.md",
   "heading": "Plans and pricing",
   "text": "Acme Cloud runs your apps, databases and file storage on managed infrastructure in India and abroad.\nThere are three self-serve plans, Starter, Pro and Business, and a custom Enterprise plan."
  },
  {
-  "id": "c18",
+  "id": "c95",
   "source": "plans-and-pricing.md",
   "heading": "Plans and pricing › Plan prices",
   "text": "Prices are in Indian rupees and exclude GST. Acme Cloud adds 18% GST to every invoice (see Billing\nand invoices).\n\n| Plan | Monthly billing | Annual billing |\n|---|---|---|\n| Starter | ₹1,999 per month | ₹19,990 per year |\n| Pro | ₹4,999 per month | ₹49,990 per year |\n| Business | ₹12,999 per month | ₹1,29,990 per year |\n| Enterprise | Custom | Custom |\n\nAnnual billing costs 10 times the monthly price, so a year on an annual plan includes two months\nfree."
  },
  {
-  "id": "c19",
+  "id": "c96",
   "source": "plans-and-pricing.md",
   "heading": "Plans and pricing › What each plan includes",
   "text": "| | Starter | Pro | Business |\n|---|---|---|---|\n| Users included | 3 | 10 | 50 |\n| Extra users | ₹399 per user per month | ₹399 per user per month | ₹299 per user per month |\n| Storage included | 50 GB | 250 GB | 1,000 GB |\n| API requests included per month | 500,000 | 2 million | 10 million |\n| API rate limit | 50 requests per second | 200 requests per second | 1,000 requests per second |\n| Environments | 2 | 5 | Unlimited |\n| Uptime commitment | 99.5% (target) | 99.9% | 99.95% |\n| Support | Email | Email and chat | Phone, chat and email, 24x7 |\n\nStorage and API requests above the included amounts are billed as overage (see Usage limits and\noverages)."
  },
  {
-  "id": "c20",
+  "id": "c97",
   "source": "plans-and-pricing.md",
   "heading": "Plans and pricing › Enterprise",
   "text": "Enterprise adds single sign-on with your identity provider, a named technical account manager,\ncustom contract terms and invoicing in US dollars. Contact sales@acmecloud.example."
  },
  {
-  "id": "c21",
+  "id": "c98",
   "source": "plans-and-pricing.md",
   "heading": "Plans and pricing › Choosing a plan",
   "text": "Most teams start on Starter and move to Pro when they need more than 3 users or more than 500,000\nAPI requests a month. You can change plans at any time (see Plan changes and proration)."
  },
  {
-  "id": "c22",
+  "id": "c99",
+  "source": "press-hyderabad-region.md",
+  "heading": "Press release: Acme Cloud opens its Hyderabad region",
+  "text": "*Bengaluru, 14 August 2024.*\n\nAcme Cloud today opened its second Indian region, in Hyderabad (in-hyd-1), joining Mumbai\n(in-mum-1). Customers can now run apps and databases in two Indian regions, about 620 kilometres\napart, so they can stay online even if one region has a problem.\n\n\"Indian companies told us they wanted a second region at home, not abroad,\" said Acme Cloud's chief\nexecutive. \"Hyderabad gives them that, with latency under 20 milliseconds to most of South India.\"\n\nThe Hyderabad region launched with three availability zones and the full range of Acme Cloud\nservices. Early customers include a payments company, a hospital chain and an online learning\nplatform, which together moved more than 400 apps during the one-month preview."
+ },
+ {
+  "id": "c100",
+  "source": "press-hyderabad-region.md",
+  "heading": "Press release: Acme Cloud opens its Hyderabad region › About Acme Cloud",
+  "text": "Acme Cloud Private Limited, founded in 2019 and based in Bengaluru, runs apps, databases and file\nstorage for more than 12,000 companies. It has regions in India, Singapore and Germany.\n\nMedia contact: press@acmecloud.example"
+ },
+ {
+  "id": "c101",
+  "source": "preview-environments.md",
+  "heading": "Preview environments",
+  "text": "On Pro, Business and Enterprise, Acme Cloud can create a preview environment for every pull request\nin a connected GitHub, GitLab or Bitbucket repository. Each preview gets its own address, posted as\na comment on the pull request, so reviewers can try the change before it is merged. Previews are not\navailable on Starter."
+ },
+ {
+  "id": "c102",
+  "source": "preview-environments.md",
+  "heading": "Preview environments › How previews are set up",
+  "text": "A preview copies the settings of the environment you choose as its base, usually staging. It never\nreceives production secrets unless you mark them as allowed in previews.\n\nPreview databases start empty, or from a seed script you provide."
+ },
+ {
+  "id": "c103",
+  "source": "preview-environments.md",
+  "heading": "Preview environments › Limits",
+  "text": "Preview environments do not count toward your plan's environment limit. An account can have up to\n10 previews running at once on Pro and up to 50 on Business."
+ },
+ {
+  "id": "c104",
+  "source": "preview-environments.md",
+  "heading": "Preview environments › When previews are deleted",
+  "text": "A preview is deleted when its pull request is merged or closed, or after 7 days without a new\ncommit, whichever comes first."
+ },
+ {
+  "id": "c105",
+  "source": "referral-programme.md",
+  "heading": "Referral programme › How it works",
+  "text": "Share your referral link from Settings > Referrals. When a company signs up through your link and\npays its first invoice on a paid plan, your account receives ₹2,000 of referral credit. You can earn\ncredit for up to 10 referred companies a year.\n\nThe company you refer doesn't get a discount, but it can still use its free trial."
+ },
+ {
+  "id": "c106",
+  "source": "referral-programme.md",
+  "heading": "Referral programme › Using referral credit",
+  "text": "Referral credit is taken off your next invoice automatically, before GST is added. If the credit is\nlarger than the invoice, the rest is carried over to the following invoice. Referral credit has no\ncash value, cannot be moved to another account, and expires 12 months after it is issued."
+ },
+ {
+  "id": "c107",
+  "source": "referral-programme.md",
+  "heading": "Referral programme › Who can't take part",
+  "text": "Referring your own company, or a company that already had an Acme Cloud account, doesn't earn\ncredit. Enterprise accounts are not part of the programme."
+ },
+ {
+  "id": "c108",
   "source": "refunds.md",
   "heading": "Refunds › Refund windows",
   "text": "| What was charged | You can ask for a refund within |\n|---|---|\n| A monthly plan fee | 7 days of the charge |\n| An annual plan fee | 30 days of the charge |\n| A prorated upgrade charge on monthly billing | 7 days of the upgrade |\n| A prorated upgrade charge on annual billing | 30 days of the upgrade |\n\nAfter the window has passed, the charge cannot be refunded, but you can cancel at any time to stop\nfuture renewals (see Free trial and cancellation)."
  },
  {
-  "id": "c23",
+  "id": "c109",
   "source": "refunds.md",
   "heading": "Refunds › What is never refunded",
   "text": "- Overage charges for storage or API requests\n- Charges for extra users in a billing cycle that has already started\n- Service credits, which are applied to invoices and have no cash value"
  },
  {
-  "id": "c24",
+  "id": "c110",
   "source": "refunds.md",
   "heading": "Refunds › How refunds work",
   "text": "Refunds include the GST that was charged. They go back to the original payment method within 5 to 7\nbusiness days. Payments made by bank transfer are refunded to the account they came from.\n\nWhen an upgrade charge is refunded, your account moves back to the plan you had before the upgrade.\nWhen a plan fee is refunded, the subscription is cancelled."
  },
  {
-  "id": "c25",
+  "id": "c111",
   "source": "refunds.md",
   "heading": "Refunds › How to ask for a refund",
   "text": "Go to Settings > Billing > Request a refund, or email billing@acmecloud.example from your billing\ncontact's address with your account ID and the invoice number."
  },
  {
-  "id": "c26",
+  "id": "c112",
   "source": "regions-and-data-residency.md",
   "heading": "Regions and data residency › Available regions",
-  "text": "| Region | Code |\n|---|---|\n| Mumbai, India | in-mum-1 |\n| Hyderabad, India | in-hyd-1 |\n| Singapore | sg-sin-1 |\n| Frankfurt, Germany | eu-fra-1 |\n\nEvery plan can use every region. You choose a region when you create a project, and the project's\napps, databases, files and backups stay in that region."
+  "text": "Acme Cloud has four regions: two in India (Mumbai and Hyderabad), one in Singapore and one in\nFrankfurt, Germany.\n\n| Region | Code |\n|---|---|\n| Mumbai, India | in-mum-1 |\n| Hyderabad, India | in-hyd-1 |\n| Singapore | sg-sin-1 |\n| Frankfurt, Germany | eu-fra-1 |\n\nEvery plan can use every region. You choose a region when you create a project, and the project's\napps, databases, files and backups stay in that region."
  },
  {
-  "id": "c27",
+  "id": "c113",
   "source": "regions-and-data-residency.md",
   "heading": "Regions and data residency › India data residency",
   "text": "Business and Enterprise customers can turn on India data residency for their account. All of the\naccount's projects must then use the Mumbai or Hyderabad regions, and backups and logs also stay in\nIndia."
  },
  {
-  "id": "c28",
+  "id": "c114",
   "source": "regions-and-data-residency.md",
   "heading": "Regions and data residency › Moving a project to another region",
   "text": "Moving a project needs a support ticket. Business customers can move each project once every 12\nmonths for free. Otherwise a move costs a one-time fee of ₹4,999 per project, plus GST. A move\nusually involves less than 30 minutes of downtime, scheduled with you in advance."
  },
  {
-  "id": "c29",
+  "id": "c115",
   "source": "regions-and-data-residency.md",
   "heading": "Regions and data residency › Choosing a region",
   "text": "Pick the region closest to most of your users. For customers in India, Mumbai or Hyderabad gives the\nlowest latency."
  },
  {
-  "id": "c30",
+  "id": "c116",
+  "source": "restoring-backups.md",
+  "heading": "Restoring backups › Restoring a database",
+  "text": "You can restore any daily backup your plan keeps: 7 days of backups on Starter, 14 on Pro and 30 on\nBusiness (see Data retention and deletion). Go to Database > Backups, choose a backup and select\nRestore.\n\nA restore creates a new database next to the original, which keeps running. Check the restored data,\nthen point your app at the new database. Restores usually finish within 30 minutes for databases of\nup to 50 GB."
+ },
+ {
+  "id": "c117",
+  "source": "restoring-backups.md",
+  "heading": "Restoring backups › Point-in-time recovery",
+  "text": "On Business, you can restore a database to any second in the last 7 days, for example to just before\na bad migration."
+ },
+ {
+  "id": "c118",
+  "source": "restoring-backups.md",
+  "heading": "Restoring backups › Restoring a deleted project",
+  "text": "A deleted project can be restored within 7 days by opening a support ticket. After 7 days, its apps,\ndatabases, files and backups are permanently deleted."
+ },
+ {
+  "id": "c119",
+  "source": "restoring-backups.md",
+  "heading": "Restoring backups › What backups don't cover",
+  "text": "Daily backups cover databases only. Files in Acme Files are not backed up; turn on versioning to keep\nearlier copies (see File storage)."
+ },
+ {
+  "id": "c120",
+  "source": "scaling.md",
+  "heading": "Scaling your apps",
+  "text": "Each app runs on one or more instances. Instances are included in your plan: there is no charge per\ninstance."
+ },
+ {
+  "id": "c121",
+  "source": "scaling.md",
+  "heading": "Scaling your apps › Instance size and count",
+  "text": "| Plan | Instance size | Instances per app |\n|---|---|---|\n| Starter | 1 vCPU, 2 GB memory | Up to 2 |\n| Pro | 2 vCPU, 4 GB memory | Up to 10 |\n| Business | 4 vCPU, 8 GB memory | Up to 50 |"
+ },
+ {
+  "id": "c122",
+  "source": "scaling.md",
+  "heading": "Scaling your apps › Autoscaling",
+  "text": "On Pro and above, an app can scale automatically between a minimum and a maximum number of\ninstances. Acme Cloud adds an instance when average CPU use stays above 70% for 3 minutes, and\nremoves one when it stays below 30% for 10 minutes.\n\nOn Starter, you set the number of instances yourself."
+ },
+ {
+  "id": "c123",
+  "source": "scaling.md",
+  "heading": "Scaling your apps › When an app runs out of memory",
+  "text": "An instance that uses more memory than its size allows is restarted, and the restart is shown in the\napp's events. If this keeps happening, add instances, reduce your app's memory use, or move to a plan\nwith larger instances."
+ },
+ {
+  "id": "c124",
+  "source": "security-and-sign-in.md",
+  "heading": "Security and sign-in › Two-factor authentication",
+  "text": "Two-factor authentication (2FA) asks for a second proof of identity after your password. Acme Cloud\nsupports two kinds:\n\n- a 6-digit code from an authenticator app, such as Google Authenticator or Microsoft Authenticator\n- a security key or passkey\n\nWe don't send codes by SMS, because SIM-swap fraud can intercept them.\n\nTurn on 2FA under Profile > Security. You get 10 one-time recovery codes; keep them somewhere safe."
+ },
+ {
+  "id": "c125",
+  "source": "security-and-sign-in.md",
+  "heading": "Security and sign-in › Requiring 2FA for your team",
+  "text": "On Pro, Business and Enterprise, the Owner and Admins can require 2FA for every user in the account\nunder Settings > Security. Users without 2FA must set it up the next time they sign in."
+ },
+ {
+  "id": "c126",
+  "source": "security-and-sign-in.md",
+  "heading": "Security and sign-in › Lost your second factor?",
+  "text": "Sign in with a recovery code. If you have none left, the Owner or an Admin can reset 2FA for you.\nIf the Owner is locked out, support checks the Owner's identity before resetting it, which takes up\nto 3 business days."
+ },
+ {
+  "id": "c127",
+  "source": "security-and-sign-in.md",
+  "heading": "Security and sign-in › Passwords and sessions",
+  "text": "Passwords must be at least 12 characters long and are checked against lists of leaked passwords.\nYou are signed out of the dashboard after 14 days without activity."
+ },
+ {
+  "id": "c128",
+  "source": "security-and-sign-in.md",
+  "heading": "Security and sign-in › Single sign-on and IP allowlists",
+  "text": "Enterprise accounts can sign in through their own identity provider with single sign-on (SAML 2.0\nor OpenID Connect). Business and Enterprise accounts can limit dashboard access to a list of IP\naddresses."
+ },
+ {
+  "id": "c129",
   "source": "sla-and-service-credits.md",
   "heading": "Uptime commitment and service credits",
   "text": "Acme Cloud's service level agreement (SLA) sets a monthly uptime commitment for each plan, and the\nservice credits you receive when we miss it."
  },
  {
-  "id": "c31",
+  "id": "c130",
   "source": "sla-and-service-credits.md",
   "heading": "Uptime commitment and service credits › Uptime commitments",
   "text": "| Plan | Monthly uptime commitment | Service credits |\n|---|---|---|\n| Starter | 99.5% | No (a target, not a commitment) |\n| Pro | 99.9% | Yes |\n| Business | 99.95% | Yes |\n| Enterprise | Set in your contract | Yes |\n\nMonthly uptime is the share of minutes in a calendar month in which your apps could serve requests.\nMaintenance announced at least 48 hours in advance, up to 4 hours a month, does not count as\ndowntime."
  },
  {
-  "id": "c32",
+  "id": "c131",
   "source": "sla-and-service-credits.md",
   "heading": "Uptime commitment and service credits › Service credits",
   "text": "If uptime falls below your plan's commitment, Pro and Business customers get a credit worth a share\nof that month's plan fee. The plan fee here excludes GST, extra users and overage charges.\n\n| Monthly uptime | Credit |\n|---|---|\n| Below the commitment but at least 99.0% | 10% of the plan fee |\n| Below 99.0% but at least 95.0% | 25% of the plan fee |\n| Below 95.0% | 50% of the plan fee |"
  },
  {
-  "id": "c33",
+  "id": "c132",
   "source": "sla-and-service-credits.md",
   "heading": "Uptime commitment and service credits › Claiming a credit",
   "text": "Open a support ticket within 30 days of the end of the affected month. Credits are applied to your\nnext invoice and cannot be paid out as cash. The most you can receive for one month is 50% of that\nmonth's plan fee."
  },
  {
-  "id": "c34",
+  "id": "c133",
+  "source": "startup-and-nonprofit-discounts.md",
+  "heading": "Startup and non-profit discounts › Acme for Startups",
+  "text": "Startups recognised by DPIIT (the Department for Promotion of Industry and Internal Trade) and less\nthan 5 years old get 50% off the Pro or Business plan fee for their first 12 months. Apply under\nSettings > Billing > Discounts with your DPIIT certificate number. We review applications within 3\nbusiness days."
+ },
+ {
+  "id": "c134",
+  "source": "startup-and-nonprofit-discounts.md",
+  "heading": "Startup and non-profit discounts › Non-profits",
+  "text": "Registered non-profits, such as Section 8 companies, trusts and societies, get 25% off any\nself-serve plan fee for as long as they remain eligible. We check eligibility again every year."
+ },
+ {
+  "id": "c135",
+  "source": "startup-and-nonprofit-discounts.md",
+  "heading": "Startup and non-profit discounts › How the discounts work",
+  "text": "- A discount applies to the plan fee only, not to extra users, overage charges or region moves.\n- GST is charged on the discounted price.\n- On annual billing, the discount applies to the annual price.\n- Discounts can't be combined. If you qualify for both, you get the larger one.\n- A discount starts with your first invoice after approval; earlier invoices are not changed."
+ },
+ {
+  "id": "c136",
+  "source": "summit-2026.md",
+  "heading": "Acme Cloud Summit 2026",
+  "text": "Our yearly conference for developers and engineering leaders comes back to Bengaluru on 19 and 20\nNovember 2026, at the Bangalore International Exhibition Centre."
+ },
+ {
+  "id": "c137",
+  "source": "summit-2026.md",
+  "heading": "Acme Cloud Summit 2026 › Programme",
+  "text": "Two days of talks and workshops on running apps in India: scaling databases, keeping costs down,\ndata protection under the DPDP Act, and building with AI. The full programme is published on the\nevent website six weeks before the summit."
+ },
+ {
+  "id": "c138",
+  "source": "summit-2026.md",
+  "heading": "Acme Cloud Summit 2026 › Tickets",
+  "text": "| Ticket | Price |\n|---|---|\n| Early bird (until 30 September) | ₹2,999 |\n| Standard | ₹4,999 |\n| Workshop add-on | ₹1,499 per workshop |\n| Students | Free, with a valid student ID |\n\nTicket prices include GST. Tickets can be refunded until 31 October 2026; after that, you can\ntransfer your ticket to a colleague instead."
+ },
+ {
+  "id": "c139",
+  "source": "summit-2026.md",
+  "heading": "Acme Cloud Summit 2026 › Speaking",
+  "text": "Our call for talks closes on 15 July 2026. We especially welcome first-time speakers."
+ },
+ {
+  "id": "c140",
   "source": "support.md",
   "heading": "Support › Support by plan",
   "text": "| Plan | Channels | First response time |\n|---|---|---|\n| Starter | Email | Within 2 business days |\n| Pro | Email and chat | Within 8 business hours |\n| Business | Phone, chat and email, 24x7 | Within 1 hour for urgent issues, within 4 hours for everything else |\n| Enterprise | Every channel, plus a named technical account manager | Set in your contract |\n\nAn urgent issue is one where your production app is down, or badly degraded for most of its users."
  },
  {
-  "id": "c35",
+  "id": "c141",
   "source": "support.md",
   "heading": "Support › Business hours",
   "text": "Business hours are 9:00 to 18:00 India Standard Time, Monday to Friday, except Indian national\nholidays (Republic Day, Independence Day and Gandhi Jayanti). Starter and Pro tickets raised outside\nbusiness hours are answered from the start of the next business day."
  },
  {
-  "id": "c36",
+  "id": "c142",
   "source": "support.md",
   "heading": "Support › How to contact support",
   "text": "- Email: support@acmecloud.example\n- Chat: the chat button in the dashboard (Pro and above)\n- Phone: the number shown under Help > Phone support (Business and above)\n\nSupport is available in English and Hindi."
  },
  {
-  "id": "c37",
+  "id": "c143",
   "source": "support.md",
   "heading": "Support › What support covers",
   "text": "Support covers the Acme Cloud platform: deployments, databases, storage, billing and account\nquestions. It does not cover debugging your own application code, but we will point you to the\nrelevant documentation."
  },
  {
-  "id": "c38",
+  "id": "c144",
+  "source": "suspension-and-reactivation.md",
+  "heading": "Suspension and reactivation › Why an account is suspended",
+  "text": "An account is suspended when:\n\n- an invoice is still unpaid 15 days after the billing date (see Billing and invoices)\n- the acceptable use rules are broken (see Acceptable use)\n- a payment is disputed with your bank or card issuer (a chargeback)"
+ },
+ {
+  "id": "c145",
+  "source": "suspension-and-reactivation.md",
+  "heading": "Suspension and reactivation › While an account is suspended",
+  "text": "Your apps stop serving traffic, but your data, databases and files are kept, and daily backups\ncontinue. Only the Owner and users with the Billing role can sign in, to pay or to contact support."
+ },
+ {
+  "id": "c146",
+  "source": "suspension-and-reactivation.md",
+  "heading": "Suspension and reactivation › Reactivating",
+  "text": "Pay the overdue invoice under Settings > Billing. Your apps start again within 15 minutes of the\npayment clearing. There is no reactivation fee.\n\nIf an invoice is still unpaid 30 days after the billing date, the subscription is cancelled and your\ndata is kept only for your plan's retention period (see Data retention and deletion)."
+ },
+ {
+  "id": "c147",
+  "source": "suspension-and-reactivation.md",
+  "heading": "Suspension and reactivation › Chargebacks",
+  "text": "If you think a charge is wrong, contact billing@acmecloud.example before disputing it with your bank.\nA disputed payment keeps the account suspended until the dispute is resolved."
+ },
+ {
+  "id": "c148",
   "source": "trial-and-cancellation.md",
   "heading": "Free trial and cancellation › Free trial",
   "text": "New companies can try the Pro plan free for 14 days, with no card needed. At the end of the trial,\nchoose a plan to keep your projects running. If you don't, the account is paused and its data is\nkept for 30 days before it is deleted.\n\nEach company can have one free trial, checked by GSTIN and by email domain."
  },
  {
-  "id": "c39",
+  "id": "c149",
   "source": "trial-and-cancellation.md",
   "heading": "Free trial and cancellation › Cancelling",
   "text": "Cancel at any time under Settings > Billing > Cancel subscription. Cancellation takes effect at the\nend of your current billing cycle, or at the end of your annual term on an annual plan, and you are\nnot charged again.\n\nCancelling does not refund the current billing cycle. To get money back, ask within the refund\nwindow (see Refunds)."
  },
  {
-  "id": "c40",
+  "id": "c150",
   "source": "trial-and-cancellation.md",
   "heading": "Free trial and cancellation › After cancelling",
   "text": "Your data is kept read-only for 30, 60 or 90 days, depending on your plan (see Data retention and\ndeletion). You can reactivate during that time and pick up where you left off."
  },
  {
-  "id": "c41",
+  "id": "c151",
   "source": "usage-limits-and-overages.md",
   "heading": "Usage limits and overages",
   "text": "Each plan includes a number of users, an amount of storage and a number of API requests per month\n(see Plans and pricing). You can use more storage and API requests than your plan includes; the\nextra usage is billed as overage on your next invoice, plus 18% GST."
  },
  {
-  "id": "c42",
+  "id": "c152",
   "source": "usage-limits-and-overages.md",
   "heading": "Usage limits and overages › Storage",
   "text": "Storage overage costs ₹2 per GB per month. It is measured on the most storage you used at any point\nin the billing cycle, rounded up to the next whole GB.\n\nExample: a Starter account (50 GB included) whose storage peaks at 62.4 GB pays for 13 GB of\noverage, which is 13 × ₹2 = ₹26, plus GST."
  },
  {
-  "id": "c43",
+  "id": "c153",
   "source": "usage-limits-and-overages.md",
   "heading": "Usage limits and overages › API requests",
   "text": "API request overage costs ₹150 for each block of 100,000 requests above your plan's monthly\nallowance. A partly used block is billed as a full block."
  },
  {
-  "id": "c44",
+  "id": "c154",
   "source": "usage-limits-and-overages.md",
   "heading": "Usage limits and overages › Extra users",
   "text": "Users above your plan's included number cost ₹399 per user per month on Starter and Pro, and ₹299\nper user per month on Business. Extra users are billed for whole months."
  },
  {
-  "id": "c45",
+  "id": "c155",
   "source": "usage-limits-and-overages.md",
   "heading": "Usage limits and overages › Rate limits",
   "text": "Each plan has a limit on API requests per second: 50 on Starter, 200 on Pro and 1,000 on Business.\nRequests above the limit get HTTP status 429 (Too Many Requests) with a Retry-After header that\nsays how many seconds to wait. Rate limits apply per account, across all of its API keys."
  },
  {
-  "id": "c46",
+  "id": "c156",
   "source": "usage-limits-and-overages.md",
   "heading": "Usage limits and overages › Usage alerts",
   "text": "We email the account owner when usage reaches 80% and 100% of an allowance. You can add more\nrecipients under Settings > Usage > Alerts."
+ },
+ {
+  "id": "c157",
+  "source": "users-and-roles.md",
+  "heading": "Users and roles › Roles",
+  "text": "Every user in an account has one role:\n\n| Role | Can do |\n|---|---|\n| Owner | Everything, including billing, closing the account and transferring ownership. Each account has exactly one Owner. |\n| Admin | Everything except closing the account and transferring ownership |\n| Developer | Deploy and manage apps, databases and files; cannot see billing or manage users |\n| Billing | See invoices, change payment methods and request refunds; cannot see apps |\n| Viewer | See apps, logs and settings without changing anything |"
+ },
+ {
+  "id": "c158",
+  "source": "users-and-roles.md",
+  "heading": "Users and roles › Users and your plan",
+  "text": "Every user counts toward your plan's included users, whatever their role: 3 on Starter, 10 on Pro\nand 50 on Business. Users above that number are billed as extra users (see Usage limits and\noverages)."
+ },
+ {
+  "id": "c159",
+  "source": "users-and-roles.md",
+  "heading": "Users and roles › Inviting and removing users",
+  "text": "The Owner and Admins can invite users by email under Settings > Team. An invitation expires after\n7 days.\n\nRemoving a user ends their access at once. If they were an extra user, you are still billed for\nthem until the end of the current billing cycle."
+ },
+ {
+  "id": "c160",
+  "source": "users-and-roles.md",
+  "heading": "Users and roles › Transferring ownership",
+  "text": "The Owner can make an Admin the new Owner under Settings > Team > Transfer ownership. The new Owner\nmust have two-factor authentication turned on and must accept within 72 hours. The previous Owner\nbecomes an Admin."
  }
 ]

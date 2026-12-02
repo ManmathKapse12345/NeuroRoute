@@ -2,6 +2,9 @@
 
 ## Available regions
 
+Acme Cloud has four regions: two in India (Mumbai and Hyderabad), one in Singapore and one in
+Frankfurt, Germany.
+
 | Region | Code |
 |---|---|
 | Mumbai, India | in-mum-1 |
