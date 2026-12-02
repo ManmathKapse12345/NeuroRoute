@@ -4,14 +4,18 @@ The fake sits under the real OpenAI SDK (an httpx.MockTransport), so the tests e
 request building, status-code handling and response parsing as live calls.
 """
 
+import hashlib
 import json
+import re
 from collections import defaultdict
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
 import httpx
+import numpy as np
 import pytest
 
+from app.estimator.embed import DIMENSIONS, normalise
 from app.providers.cache import ResponseCache
 from app.providers.client import ProviderClient
 from app.settings import Env, Settings, load_settings
@@ -87,6 +91,28 @@ class FakeProviders:
 
     def bodies(self, host: str | None = None) -> list[dict[str, Any]]:
         return [json.loads(r.content) for r in self.requests if host is None or r.url.host == host]
+
+
+class FakeEmbedder:
+    """Stand-in for bge-small, so tests never download a model.
+
+    Each word is hashed into one of 384 buckets and the counts are normalised. Texts that share
+    words get a high similarity and unrelated texts a low one, which is all retrieval tests need.
+    """
+
+    def _vector(self, text: str) -> np.ndarray:
+        vector = np.zeros(DIMENSIONS, dtype=np.float32)
+        for word in re.findall(r"[a-z0-9]+", text.lower()):
+            vector[int(hashlib.md5(word.encode()).hexdigest(), 16) % DIMENSIONS] += 1
+        return normalise(vector)
+
+    def query(self, text: str) -> np.ndarray:
+        return self._vector(text)
+
+    def passages(self, texts: Sequence[str]) -> np.ndarray:
+        if not texts:
+            return np.zeros((0, DIMENSIONS), dtype=np.float32)
+        return np.stack([self._vector(t) for t in texts])
 
 
 def make_env(tmp_path: Any, **overrides: Any) -> Env:

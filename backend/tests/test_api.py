@@ -5,20 +5,24 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.settings import load_settings
-from tests.conftest import OPENROUTER, FakeProviders, make_env, ok
+from tests.conftest import OPENROUTER, FakeEmbedder, FakeProviders, make_env, ok
 
 
 def _client(tmp_path, fake: FakeProviders | None = None, **env) -> TestClient:
     settings = load_settings(env=make_env(tmp_path, **env))
     http = httpx.AsyncClient(transport=httpx.MockTransport((fake or FakeProviders()).handler))
-    return TestClient(create_app(settings, http_client=http))
+    return TestClient(create_app(settings, http_client=http, embedder=FakeEmbedder()))
 
 
 def test_health(tmp_path):
     with _client(tmp_path, render_git_commit="abcdef1234") as api:
         response = api.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "0.1.0", "commit": "abcdef1"}
+    body = response.json()
+    assert body["status"] == "ok"
+    assert body["version"] == "0.1.0"
+    assert body["commit"] == "abcdef1"
+    assert "memory_mb" in body and "peak_memory_mb" in body  # null where /proc is missing
 
 
 def test_cors_allows_the_configured_origin_only(tmp_path):

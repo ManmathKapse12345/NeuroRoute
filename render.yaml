@@ -8,8 +8,12 @@ services:
     runtime: python
     plan: free # switch to a paid instance for judging week (7-13 Dec), so it never sleeps
     rootDir: backend # build from backend/; only changes there trigger a deploy
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # The build also downloads the embedding model (67 MB) into backend/models, inside the project
+    # directory, so the running service finds it on disk instead of downloading at every start.
+    buildCommand: pip install -r requirements.txt && python -m app.estimator.embed --prefetch
+    # Render's proxy sits in front of the app: trust its X-Forwarded-For header, so per-IP rate
+    # limits see each visitor's address instead of the proxy's.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
     healthCheckPath: /health
     autoDeployTrigger: commit
     envVars:

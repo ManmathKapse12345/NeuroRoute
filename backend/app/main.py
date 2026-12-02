@@ -1,12 +1,17 @@
 """FastAPI app: wiring only (blueprint section 7). Endpoints live in app/api/.
 
-M1 serves GET /health and, only when DEBUG_TOKEN is set, the temporary POST /v1/debug/complete.
-`create_app` is a factory so tests can pass their own settings and a mock HTTP transport.
+`create_app` is a factory so tests can pass their own settings, a mock HTTP transport and a fake
+embedder. Start-up loads the embedding model once (a few seconds) and logs how long it took and how
+much memory the process uses, because a 512 MB Render instance is the tightest limit we have
+(blueprint section 11, "day-1 memory check").
 """
 
+import asyncio
 import logging
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI
@@ -14,16 +19,56 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api import debug
+from app.estimator.embed import Embedder, TextEmbedder, embed_query
 from app.providers.cache import ResponseCache
 from app.providers.client import ProviderClient
 from app.settings import Settings, get_settings
+
+log = logging.getLogger(__name__)
 
 # The browser can only read these custom headers if CORS exposes them (blueprint section 16).
 EXPOSED_HEADERS = ["X-NeuroRoute-Trace", "X-NeuroRoute-Cost-USD", "X-NeuroRoute-Tier"]
 
 
+def memory_mb() -> tuple[float | None, float | None]:
+    """Resident and peak memory of this process in MB, read from /proc (Linux, as on Render).
+
+    Returns (None, None) where /proc is missing, such as on Windows.
+    """
+    status = Path("/proc/self/status")
+    if not status.exists():
+        return None, None
+    values: dict[str, float] = {}
+    for line in status.read_text().splitlines():
+        if line.startswith(("VmRSS:", "VmHWM:")):
+            name, value = line.split(":", 1)
+            values[name] = round(int(value.split()[0]) / 1024, 1)  # the kernel reports kB
+    return values.get("VmRSS"), values.get("VmHWM")
+
+
+async def _load_embedder() -> TextEmbedder:
+    """Load the model, embed one question to warm it up, and log time and memory."""
+    started = time.perf_counter()
+    embedder = await asyncio.to_thread(Embedder)
+    loaded_s = time.perf_counter() - started
+    started = time.perf_counter()
+    await embed_query(embedder, "How long do I have to ask for a refund?")
+    query_ms = (time.perf_counter() - started) * 1000
+    rss, peak = memory_mb()
+    log.info(
+        "embedder ready: loaded in %.1f s, one query in %.0f ms, memory %s MB (peak %s MB)",
+        loaded_s,
+        query_ms,
+        rss,
+        peak,
+    )
+    return embedder
+
+
 def create_app(
-    settings: Settings | None = None, http_client: httpx.AsyncClient | None = None
+    settings: Settings | None = None,
+    http_client: httpx.AsyncClient | None = None,
+    embedder: TextEmbedder | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     logging.basicConfig(level=settings.env.log_level.upper())
@@ -34,6 +79,7 @@ def create_app(
         client = ProviderClient(settings, cache, http_client=http_client)
         app.state.settings = settings
         app.state.client = client
+        app.state.embedder = embedder if embedder is not None else await _load_embedder()
         try:
             yield
         finally:
@@ -50,10 +96,21 @@ def create_app(
     )
 
     @app.get("/health")
-    async def health() -> dict[str, str]:
-        """Liveness check for Render and the UI's status badge. Calls no model."""
+    async def health() -> dict[str, str | float | None]:
+        """Liveness check for Render and the UI's status badge. Calls no model.
+
+        Also reports this process's memory (resident and peak, in MB; null off Linux), so the
+        512 MB limit can be watched without logging in to Render.
+        """
         commit = (settings.env.render_git_commit or "local")[:7]
-        return {"status": "ok", "version": __version__, "commit": commit}
+        rss, peak = memory_mb()
+        return {
+            "status": "ok",
+            "version": __version__,
+            "commit": commit,
+            "memory_mb": rss,
+            "peak_memory_mb": peak,
+        }
 
     if settings.env.debug_token is not None:
         # TODO(remove before submission, M5): temporary endpoint that spends real credit.
