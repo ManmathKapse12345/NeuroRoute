@@ -185,7 +185,10 @@ class ProviderClient:
         key = cache_key(spec.provider, spec.model, messages, params, tools)
         hit = await self._cache.get(key)
         if hit is not None:
-            completion = ChatCompletion.model_validate(hit.response)
+            # Rebuilt the way the SDK builds live responses: without strict validation, so a
+            # provider-specific value (Groq via OpenRouter sends service_tier "on_demand") that the
+            # live call accepted can't break the replay.
+            completion = ChatCompletion.model_construct(**hit.response)
             return self._result(role, spec, key, messages, completion, hit.latency_ms, True, 0)
 
         kwargs: dict[str, Any] = {k: v for k, v in params.items() if k != "extra_body"}

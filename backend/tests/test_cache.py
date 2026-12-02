@@ -1,9 +1,10 @@
 """Response cache: deterministic keys, the three CACHE_MODEs, and original latency on hits."""
 
+import httpx
 import pytest
 
 from app.providers.cache import ResponseCache, cache_key
-from tests.conftest import MESSAGES, OPENROUTER, ok
+from tests.conftest import MESSAGES, OPENROUTER, completion_json, ok, tool_call
 
 BASE = {
     "provider": "groq",
@@ -94,6 +95,20 @@ async def test_client_cache_hit_skips_the_network(client, fake):
     assert second.latency_ms == first.latency_ms
     assert second.cost_usd == first.cost_usd
     assert second.attempts == 0
+
+
+async def test_replay_accepts_provider_specific_values(client, fake):
+    """Groq via OpenRouter sends service_tier "on_demand", which the SDK's strict schema rejects."""
+    body = completion_json(text="", tool_calls=[tool_call("2 + 2")], finish_reason="tool_calls")
+    fake.add(OPENROUTER, httpx.Response(200, json={**body, "service_tier": "on_demand"}))
+    first = await client.complete("M", MESSAGES)
+    second = await client.complete("M", MESSAGES)
+    assert len(fake.requests) == 1
+    assert second.cached
+    assert second.tool_calls == first.tool_calls
+    assert second.tool_calls[0].arguments == '{"expression": "2 + 2"}'
+    assert (second.tokens_in, second.tokens_out) == (first.tokens_in, first.tokens_out)
+    assert second.cost_usd == first.cost_usd
 
 
 async def test_a_different_effort_is_a_different_cache_entry(client, fake):
