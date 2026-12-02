@@ -21,3 +21,19 @@ provider_retry:
 
 # When a provider omits token usage, estimate it from text length and flag it (blueprint 6.1).
 usage_estimate: {chars_per_token: 4}
+
+# Calculator tool (blueprint 6.7): limits on what a model may ask it to compute. max_calls caps the
+# tool calls inside one generate node; the CALC: fallback counts against the same cap.
+calculator: {max_chars: 200, max_exponent: 10, max_abs_result: 1.0e+15, max_calls: 3}
+
+# Handbook chunking (blueprint 6.6): split on headings, then windows of about this many tokens.
+# Tokens are estimated at usage_estimate.chars_per_token, like everywhere else.
+chunking: {window_tokens: 400, overlap_tokens: 60}
+
+# Public answer endpoints (blueprint 7 and 13): per-IP rate limit and input cap.
+api: {rate_limit: "10/minute", max_input_chars: 4000}
+
+# Executor (blueprint 6.5): a node that runs longer than this is stopped and marked "timeout".
+# Each model call also has its own timeout in tiers.yaml; these are backstops for a whole node,
+# which can make several calls (the calculator loop).
+node_timeout_s: {retrieve: 10, generate: 150, analyze: 20}

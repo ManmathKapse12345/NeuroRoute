@@ -152,6 +152,29 @@ class UsageEstimatePolicy(_Config):
     chars_per_token: float = Field(gt=0)
 
 
+class CalculatorPolicy(_Config):
+    max_chars: int = Field(ge=1)
+    max_exponent: float = Field(ge=0)
+    max_abs_result: float = Field(gt=0)
+    max_calls: int = Field(ge=1)  # tool calls per generate node
+
+
+class ChunkingPolicy(_Config):
+    window_tokens: int = Field(ge=50)
+    overlap_tokens: int = Field(ge=0)
+
+
+class ApiPolicy(_Config):
+    rate_limit: str  # slowapi syntax, e.g. "10/minute"
+    max_input_chars: int = Field(ge=1)
+
+
+class NodeTimeouts(_Config):
+    retrieve: float = Field(gt=0)
+    generate: float = Field(gt=0)
+    analyze: float = Field(gt=0)
+
+
 class PolicyConfig(_Config):
     budget: Budget
     knn: KnnPolicy
@@ -162,6 +185,10 @@ class PolicyConfig(_Config):
     delta: dict[Preference, float]
     provider_retry: RetryPolicy
     usage_estimate: UsageEstimatePolicy
+    calculator: CalculatorPolicy
+    chunking: ChunkingPolicy
+    api: ApiPolicy
+    node_timeout_s: NodeTimeouts
 
 
 class Settings(_Config):
