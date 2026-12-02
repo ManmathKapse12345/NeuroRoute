@@ -17,8 +17,9 @@ models:
     source: https://console.groq.com/docs/model/openai/gpt-oss-20b
     checked: 2026-12-02
     note: >-
-      Same on https://console.groq.com/docs/models. Chosen on 2 Dec over the older $0.075 / $0.30
-      (Groq changelog, Sep 2025), which no live Groq page shows any more.
+      Since 3 Dec the fallback route (Groq direct); the main route is the same Groq host through
+      OpenRouter. Same on https://console.groq.com/docs/models. Chosen on 2 Dec over the older
+      $0.075 / $0.30 (Groq changelog, Sep 2025), which no live Groq page shows any more.
 
   groq/openai/gpt-oss-120b:
     input: 0.33
@@ -26,8 +27,9 @@ models:
     source: https://console.groq.com/docs/model/openai/gpt-oss-120b
     checked: 2026-12-02
     note: >-
-      Same on https://console.groq.com/docs/models. Chosen on 2 Dec over the older $0.15 / $0.60
-      (Groq changelog, Oct 2025).
+      Since 3 Dec the fallback route (Groq direct); the main route is the same Groq host through
+      OpenRouter. Same on https://console.groq.com/docs/models. Chosen on 2 Dec over the older
+      $0.15 / $0.60 (Groq changelog, Oct 2025).
 
   openrouter/openai/gpt-6.2-sol:
     input: 2.00
@@ -60,15 +62,18 @@ models:
   openrouter/openai/gpt-oss-20b:
     input: 0.17
     output: 0.36
-    source: https://openrouter.ai/api/v1/models
-    checked: 2026-12-02
+    source: https://openrouter.ai/api/v1/models/openai/gpt-oss-20b/endpoints
+    checked: 2026-12-03
     note: >-
-      Fallback for S. OpenRouter lists its cheapest host's price; the host that serves a call can
-      differ.
+      Tier S and the analyzer since 3 Dec: the Groq endpoint only (tiers.yaml pins it), the same
+      price as Groq direct. The provider bills cached prompt tokens at $0.09 per 1M; receipts use the
+      list price for every provider, so they never understate cost.
 
   openrouter/openai/gpt-oss-120b:
-    input: 0.05
-    output: 0.25
-    source: https://openrouter.ai/api/v1/models
-    checked: 2026-12-02
-    note: Fallback for M. Same caveat as the S fallback.
+    input: 0.33
+    output: 0.71
+    source: https://openrouter.ai/api/v1/models/openai/gpt-oss-120b/endpoints
+    checked: 2026-12-03
+    note: >-
+      Tier M since 3 Dec: the Groq endpoint only, the same price as Groq direct. Cached prompt tokens
+      are billed at $0.17 per 1M; receipts use the list price.

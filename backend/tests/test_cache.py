@@ -3,7 +3,7 @@
 import pytest
 
 from app.providers.cache import ResponseCache, cache_key
-from tests.conftest import GROQ, MESSAGES, ok
+from tests.conftest import MESSAGES, OPENROUTER, ok
 
 BASE = {
     "provider": "groq",
@@ -86,7 +86,7 @@ async def test_off_mode_never_reads(tmp_path):
 
 
 async def test_client_cache_hit_skips_the_network(client, fake):
-    fake.add(GROQ, ok())
+    fake.add(OPENROUTER, ok())
     first = await client.complete("S", MESSAGES)
     second = await client.complete("S", MESSAGES)
     assert len(fake.requests) == 1
@@ -97,7 +97,7 @@ async def test_client_cache_hit_skips_the_network(client, fake):
 
 
 async def test_a_different_effort_is_a_different_cache_entry(client, fake):
-    fake.add(GROQ, ok(), ok())
+    fake.add(OPENROUTER, ok(), ok())
     await client.complete("M", MESSAGES)
     await client.complete("M", MESSAGES, effort="high")
     assert len(fake.requests) == 2

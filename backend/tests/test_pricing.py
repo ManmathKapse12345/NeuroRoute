@@ -3,7 +3,7 @@
 import pytest
 
 from app.providers.pricing import UnknownPriceError, cost_usd, inr_per_1k, price_for
-from tests.conftest import GEMINI, GROQ, MESSAGES, OPENROUTER, ok
+from tests.conftest import GEMINI, MESSAGES, OPENROUTER, ok
 
 
 def test_cost_matches_a_hand_calculation(settings):
@@ -29,7 +29,7 @@ def test_rupees_per_thousand_questions(settings):
 
 async def test_reasoning_tokens_are_billed_as_output(client, fake):
     # completion_tokens already includes the 250 reasoning tokens (OpenAI convention)
-    fake.add(GROQ, ok(prompt_tokens=100, completion_tokens=300, reasoning_tokens=250))
+    fake.add(OPENROUTER, ok(prompt_tokens=100, completion_tokens=300, reasoning_tokens=250))
     result = await client.complete("M", MESSAGES)
     assert result.tokens_out == 300
     assert result.reasoning_tokens == 250
@@ -47,7 +47,7 @@ async def test_hidden_thinking_in_total_tokens_is_billed(client, fake):
 
 async def test_missing_usage_is_estimated_and_flagged(client, fake):
     text = "x" * 400  # 400 characters, about 100 tokens
-    fake.add(GROQ, ok(text=text, prompt_tokens=None))
+    fake.add(OPENROUTER, ok(text=text, prompt_tokens=None))
     result = await client.complete("S", MESSAGES)
     assert result.usage_estimated
     assert result.tokens_out == 100
@@ -62,7 +62,7 @@ async def test_provider_reported_cost_is_kept_for_checks(client, fake):
 
 
 async def test_empty_answer_at_the_token_cap_is_flagged(client, fake):
-    fake.add(GROQ, ok(text="", completion_tokens=2000, finish_reason="length"))
+    fake.add(OPENROUTER, ok(text="", completion_tokens=2000, finish_reason="length"))
     result = await client.complete("S", MESSAGES)
     assert result.empty_due_to_length
     assert result.cost_usd > 0  # the reasoning was still paid for

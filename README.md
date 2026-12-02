@@ -44,8 +44,8 @@ The `Makefile` wraps these (`make test`, `make lint`, `make smoke`, `make api`, 
 
 | Role | Model | Provider |
 |---|---|---|
-| Small (S) | gpt-oss-20b, low reasoning effort | Groq |
-| Medium (M) | gpt-oss-120b, medium or high effort | Groq |
+| Small (S) | gpt-oss-20b, low reasoning effort | Groq, reached through OpenRouter (Groq direct as backup) |
+| Medium (M) | gpt-oss-120b, medium or high effort | Groq, reached through OpenRouter (Groq direct as backup) |
 | Large (L) | GPT-6.2 Sol, low effort | OpenRouter |
 | Double-check | Gemini 3.8 Flash, low effort | Google Gemini API; the same model through OpenRouter if Google's API is overloaded (live app only, never in the benchmark) |
 

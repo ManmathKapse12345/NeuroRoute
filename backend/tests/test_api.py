@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.settings import load_settings
-from tests.conftest import GROQ, FakeProviders, make_env, ok
+from tests.conftest import OPENROUTER, FakeProviders, make_env, ok
 
 
 def _client(tmp_path, fake: FakeProviders | None = None, **env) -> TestClient:
@@ -50,7 +50,7 @@ def test_debug_endpoint_rejects_a_wrong_token(tmp_path):
 
 def test_debug_endpoint_calls_one_role(tmp_path):
     fake = FakeProviders()
-    fake.add(GROQ, ok(prompt_tokens=20, completion_tokens=30, reasoning_tokens=10))
+    fake.add(OPENROUTER, ok(prompt_tokens=20, completion_tokens=30, reasoning_tokens=10))
     with _client(tmp_path, fake, debug_token="right") as api:
         response = api.post(
             "/v1/debug/complete",
@@ -59,7 +59,7 @@ def test_debug_endpoint_calls_one_role(tmp_path):
         )
     assert response.status_code == 200
     body = response.json()
-    assert body["model"] == "groq/openai/gpt-oss-20b"
+    assert body["model"] == "openrouter/openai/gpt-oss-20b"
     assert body["tokens_in"] == 20
     assert body["tokens_out"] == 30
     assert body["reasoning_tokens"] == 10
@@ -69,7 +69,7 @@ def test_debug_endpoint_calls_one_role(tmp_path):
 
 def test_debug_endpoint_reports_provider_failure_as_502(tmp_path):
     fake = FakeProviders()
-    fake.add(GROQ, httpx.Response(400, json={"error": {"message": "bad"}}))
+    fake.add(OPENROUTER, httpx.Response(400, json={"error": {"message": "bad"}}))
     with _client(tmp_path, fake, debug_token="right") as api:
         response = api.post(
             "/v1/debug/complete",

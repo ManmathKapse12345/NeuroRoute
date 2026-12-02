@@ -12,8 +12,9 @@ from tests.conftest import make_env
 def test_real_config_loads(settings):
     roles = settings.tiers.roles
     assert set(roles) == {"analyzer", "S", "M", "L", "verifier"}
-    assert roles["S"].key == "groq/openai/gpt-oss-20b"
-    assert roles["M"].key == "groq/openai/gpt-oss-120b"
+    assert roles["S"].key == "openrouter/openai/gpt-oss-20b"  # Groq-hosted, via OpenRouter
+    assert roles["M"].key == "openrouter/openai/gpt-oss-120b"
+    assert roles["S"].fallback is not None and roles["S"].fallback.key == "groq/openai/gpt-oss-20b"
     assert roles["L"].key == "openrouter/openai/gpt-6.2-sol"
     assert roles["verifier"].key == "gemini/gemini-3.8-flash"
     assert roles["L"].fallback is not None and roles["L"].fallback.live_only
@@ -48,7 +49,8 @@ def test_tier_l_is_at_least_five_times_m(settings):
         price = settings.prices.models[key]
         return (3 * price.input + price.output) / 4
 
-    ratio = blended("openrouter/openai/gpt-6.2-sol") / blended("groq/openai/gpt-oss-120b")
+    roles = settings.tiers.roles
+    ratio = blended(roles["L"].key) / blended(roles["M"].key)
     assert ratio >= 5
 
 

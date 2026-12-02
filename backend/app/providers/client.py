@@ -21,6 +21,7 @@ import logging
 import random
 import time
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -66,7 +67,9 @@ class LLMResult(BaseModel):
     fallback_from: str | None = None  # "provider/model" that failed, when a fallback answered
     attempts: int  # HTTP attempts for the model that answered (0 on a cache hit)
     provider_cost_usd: float | None = None  # the provider's own figure (OpenRouter), for checks
-    message: dict[str, Any]  # the assistant message as returned, for tool-call loops (M2)
+    upstream: str | None = None  # the host that served the call, when the provider names it
+    cache_key: str  # the request's cache key, so benchmark logs can export the cached response
+    message: dict[str, Any]  # the assistant message as returned, for tool-call loops
 
     @property
     def key(self) -> str:
@@ -88,6 +91,16 @@ class MissingKeyError(ProviderError):
 
 class _TransientFailure(Exception):
     """A 429, 5xx, connection error or timeout that outlasted the retry: try the fallback."""
+
+
+@dataclass(frozen=True)
+class _Request:
+    """What the caller asked for; the same for the primary model and its fallback."""
+
+    messages: list[dict[str, Any]]
+    tools: list[dict[str, Any]] | None
+    effort: Effort | None
+    response_format: dict[str, Any] | None
 
 
 class ProviderClient:
@@ -115,12 +128,18 @@ class ProviderClient:
         *,
         tools: list[dict[str, Any]] | None = None,
         effort: Effort | None = None,
+        response_format: dict[str, Any] | None = None,
         benchmark: bool = False,
     ) -> LLMResult:
-        """Call one role. `effort` overrides reasoning_effort (the planner's M high-effort move)."""
+        """Call one role.
+
+        `effort` overrides reasoning_effort (the planner's M high-effort move). `response_format`
+        asks for JSON mode, {"type": "json_object"}, which the analyzer uses (blueprint 6.2).
+        """
         cfg = self._settings.tiers.roles[role]
+        request = _Request(messages, tools, effort, response_format)
         try:
-            return await self._call(role, cfg, messages, tools, effort, cfg.timeout_s, retry=True)
+            return await self._call(role, cfg, request, cfg.timeout_s, retry=True)
         except _TransientFailure as first:
             fallback = cfg.fallback
             if fallback is None or (benchmark and fallback.live_only):
@@ -129,9 +148,7 @@ class ProviderClient:
                 "%s: %s failed (%s); trying fallback %s", role, cfg.key, first, fallback.key
             )
             try:
-                result = await self._call(
-                    role, fallback, messages, tools, effort, cfg.timeout_s, retry=False
-                )
+                result = await self._call(role, fallback, request, cfg.timeout_s, retry=False)
             except _TransientFailure as second:
                 raise ProviderError(
                     f"{role}: {cfg.key} failed ({first}); fallback {fallback.key} failed ({second})"
@@ -149,20 +166,19 @@ class ProviderClient:
         self,
         role: Role,
         spec: ModelSpec,
-        messages: list[dict[str, Any]],
-        tools: list[dict[str, Any]] | None,
-        effort: Effort | None,
+        request: _Request,
         timeout_s: float,
         *,
         retry: bool,
     ) -> LLMResult:
         """One model: cache lookup, then up to two attempts (one if `retry` is False)."""
-        params = self._request_params(spec, effort)
+        messages, tools = request.messages, request.tools
+        params = self._request_params(spec, request.effort, request.response_format)
         key = cache_key(spec.provider, spec.model, messages, params, tools)
         hit = await self._cache.get(key)
         if hit is not None:
             completion = ChatCompletion.model_validate(hit.response)
-            return self._result(role, spec, messages, completion, hit.latency_ms, True, 0)
+            return self._result(role, spec, key, messages, completion, hit.latency_ms, True, 0)
 
         kwargs: dict[str, Any] = {k: v for k, v in params.items() if k != "extra_body"}
         if tools:
@@ -194,7 +210,7 @@ class ProviderClient:
             latency_ms = (time.perf_counter() - started) * 1000
             break
 
-        result = self._result(role, spec, messages, completion, latency_ms, False, attempts)
+        result = self._result(role, spec, key, messages, completion, latency_ms, False, attempts)
         await self._cache.put(
             key,
             provider=spec.provider,
@@ -207,11 +223,15 @@ class ProviderClient:
         )
         return result
 
-    def _request_params(self, spec: ModelSpec, effort: Effort | None) -> dict[str, Any]:
-        """The role's parameters, with the effort override and the provider's token-cap name."""
+    def _request_params(
+        self, spec: ModelSpec, effort: Effort | None, response_format: dict[str, Any] | None
+    ) -> dict[str, Any]:
+        """The role's parameters, with the overrides and the provider's token-cap name."""
         params = dict(spec.params)
         if effort is not None:
             params["reasoning_effort"] = effort
+        if response_format is not None:
+            params["response_format"] = response_format
         if "max_tokens" in params:
             limit_name = self._settings.tiers.providers[spec.provider].token_limit_param
             params[limit_name] = params.pop("max_tokens")
@@ -241,6 +261,7 @@ class ProviderClient:
         self,
         role: Role,
         spec: ModelSpec,
+        key: str,
         messages: list[dict[str, Any]],
         completion: ChatCompletion,
         latency_ms: float,
@@ -275,6 +296,9 @@ class ProviderClient:
             reasoning_tokens = reported_reasoning + hidden
 
         provider_cost = getattr(usage, "cost", None) if usage is not None else None
+        # OpenRouter names the host that served the call in a top-level "provider" field, e.g.
+        # "Groq": proof that the routing pin in tiers.yaml held. Other providers send nothing.
+        upstream = (completion.model_extra or {}).get("provider")
         return LLMResult(
             role=role,
             provider=spec.provider,
@@ -291,6 +315,8 @@ class ProviderClient:
             cached=cached,
             attempts=attempts,
             provider_cost_usd=float(provider_cost) if provider_cost is not None else None,
+            upstream=upstream if isinstance(upstream, str) else None,
+            cache_key=key,
             message=message.model_dump(mode="json", exclude_none=True) if message else {},
         )
 

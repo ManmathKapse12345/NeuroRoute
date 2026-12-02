@@ -28,39 +28,55 @@ providers:
     docs: https://openrouter.ai/docs
 
 roles:
+  # Groq-hosted gpt-oss through OpenRouter (approved 3 Dec, M2): Groq's paid tier was closed to new
+  # upgrades ("temporarily unavailable due to high demand"), and its free tier (8,000 tokens a minute,
+  # 200,000 a day per model) cannot finish a benchmark run. OpenRouter serves the same models on
+  # Groq's own hardware at Groq's list price, paid from the OpenRouter credit. Each call is pinned:
+  # order [groq] with allow_fallbacks false means only the Groq host may answer, and max_price (USD
+  # per 1M tokens) refuses any dearer endpoint. Routing: https://openrouter.ai/docs/guides/routing/provider-selection
+  # Groq direct (the free-tier key) is the fallback: same model, same hardware, another route.
+
   # Classifies a request when the rules are unsure (blueprint 6.2). No fallback model: if this call
   # fails, the analyzer uses the rules output instead.
   analyzer:
-    provider: groq
+    provider: openrouter
     model: openai/gpt-oss-20b
     params: {reasoning_effort: low, max_tokens: 1000}
-    extra_body: {include_reasoning: false}     # Groq: leave the reasoning text out of the response
+    extra_body:
+      include_reasoning: false       # leave the reasoning text out of the response
+      provider: {order: [groq], allow_fallbacks: false, require_parameters: true, max_price: {prompt: 0.17, completion: 0.36}}
     timeout_s: 15
 
   # Tier S. gpt-oss supports reasoning_effort low, medium and high (default medium):
   # https://console.groq.com/docs/reasoning
   S:
-    provider: groq
+    provider: openrouter
     model: openai/gpt-oss-20b
     params: {reasoning_effort: low, max_tokens: 2000}
-    extra_body: {include_reasoning: false}
+    extra_body:
+      include_reasoning: false
+      provider: {order: [groq], allow_fallbacks: false, require_parameters: true, max_price: {prompt: 0.17, completion: 0.36}}
     timeout_s: 15
     fallback:
-      provider: openrouter
+      provider: groq
       model: openai/gpt-oss-20b
       params: {reasoning_effort: low, max_tokens: 2000}
+      extra_body: {include_reasoning: false}   # Groq's own name for the same switch
 
   # Tier M. The planner raises effort to high for deep questions (policy.yaml effort.m_high_from_depth).
   M:
-    provider: groq
+    provider: openrouter
     model: openai/gpt-oss-120b
     params: {reasoning_effort: medium, max_tokens: 4000}
-    extra_body: {include_reasoning: false}
+    extra_body:
+      include_reasoning: false
+      provider: {order: [groq], allow_fallbacks: false, require_parameters: true, max_price: {prompt: 0.33, completion: 0.71}}
     timeout_s: 25
     fallback:
-      provider: openrouter
+      provider: groq
       model: openai/gpt-oss-120b
       params: {reasoning_effort: medium, max_tokens: 4000}
+      extra_body: {include_reasoning: false}
 
   # Tier L: the frontier model Priya's pipeline uses today. Pinned 2 Dec. Never change it after the
   # fixed runs start unless every run that used it is rerun. Reasoning is mandatory on this model

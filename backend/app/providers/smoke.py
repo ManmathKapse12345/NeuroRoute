@@ -1,7 +1,7 @@
-"""Provider smoke test: one live call per role, printed as a table (blueprint section 15, M1).
+"""Provider smoke test: one live call per role, printed as a table (blueprint section 15).
 
 Run from backend/:
-    python -m app.providers.smoke            # S, M, L and the verifier, one call each
+    python -m app.providers.smoke            # analyzer (JSON mode), S, M, L, verifier: 1 call each
     python -m app.providers.smoke --tools    # also one calculator round trip on S, M and L
 
 It spends real credit (well under $0.01 in total) and bypasses the response cache, so every row is
@@ -65,16 +65,37 @@ TOOL_MESSAGES = [
 ]
 TOOL_RESULT = "23988"  # 1999 x 12; fixed because the question is fixed
 
-ROLE_MESSAGES: dict[Role, list[dict[str, Any]]] = {
-    "S": ANSWER_MESSAGES,
-    "M": ANSWER_MESSAGES,
-    "L": ANSWER_MESSAGES,
-    "verifier": VERIFIER_MESSAGES,
+ANALYZER_MESSAGES = [
+    {
+        "role": "system",
+        "content": "Classify the request for a routing system. Output only JSON with keys: "
+        "intent, needs_retrieval.",
+    },
+    {"role": "user", "content": "How long do I have to ask for a refund on an annual plan?"},
+]
+JSON_MODE = {"type": "json_object"}
+
+# Each role's smoke call: its messages, and whether it asks for JSON mode (the analyzer does).
+ROLE_CALLS: dict[Role, tuple[list[dict[str, Any]], dict[str, Any] | None]] = {
+    "analyzer": (ANALYZER_MESSAGES, JSON_MODE),
+    "S": (ANSWER_MESSAGES, None),
+    "M": (ANSWER_MESSAGES, None),
+    "L": (ANSWER_MESSAGES, None),
+    "verifier": (VERIFIER_MESSAGES, None),
 }
+
+
+def _is_json_object(text: str) -> bool:
+    try:
+        return isinstance(json.loads(text), dict)
+    except ValueError:
+        return False
 
 
 def _row(result: LLMResult) -> list[str]:
     notes = []
+    if result.upstream:
+        notes.append(f"served by {result.upstream}")
     if result.fallback_from:
         notes.append(f"fallback for {result.fallback_from}")
     if result.usage_estimated:
@@ -104,14 +125,19 @@ def _print_table(headers: list[str], rows: list[list[str]]) -> None:
 
 async def _answers(client: ProviderClient) -> tuple[list[list[str]], float, bool]:
     rows, total, failed = [], 0.0, False
-    for role, messages in ROLE_MESSAGES.items():
+    for role, (messages, response_format) in ROLE_CALLS.items():
         try:
-            result = await client.complete(role, messages)
+            result = await client.complete(role, messages, response_format=response_format)
         except ProviderError as e:
             rows.append([role, "-", "-", "-", "-", "-", f"FAILED: {e}"])
             failed = True
             continue
-        rows.append(_row(result))
+        row = _row(result)
+        if response_format is not None:
+            json_ok = _is_json_object(result.text)
+            row[-1] += "; JSON ok" if json_ok else "; NOT JSON"
+            failed = failed or not json_ok
+        rows.append(row)
         total += result.cost_usd
         failed = failed or result.empty_due_to_length
     return rows, total, failed
