@@ -1,0 +1,278 @@
+[
+ {
+  "id": "c1",
+  "source": "billing-and-invoices.md",
+  "heading": "Billing and invoices › How billing works",
+  "text": "Acme Cloud bills in advance. Your billing date is the day of the month on which you first\nsubscribed, and each billing cycle runs from one billing date to the day before the next. If your\nbilling date is the 29th, 30th or 31st, shorter months are billed on their last day.\n\nAnnual plans are billed once a year, on the anniversary of the first payment."
+ },
+ {
+  "id": "c2",
+  "source": "billing-and-invoices.md",
+  "heading": "Billing and invoices › GST",
+  "text": "All prices exclude GST. Acme Cloud adds 18% GST to every invoice: plan fees, prorated upgrade\ncharges, extra users and overage charges.\n\nTo claim input tax credit, add your GSTIN under Settings > Billing > Tax details before your next\ninvoice is issued. A new GSTIN is not applied to invoices that were already issued."
+ },
+ {
+  "id": "c3",
+  "source": "billing-and-invoices.md",
+  "heading": "Billing and invoices › Payment methods",
+  "text": "All plans can pay by UPI AutoPay, credit or debit card (Visa, Mastercard and RuPay) or net banking.\n\nBusiness and Enterprise customers can also pay by bank transfer (NEFT or RTGS) against an invoice,\nwith 15-day payment terms."
+ },
+ {
+  "id": "c4",
+  "source": "billing-and-invoices.md",
+  "heading": "Billing and invoices › Invoices",
+  "text": "Invoices are emailed to the billing contact on each billing date and can be downloaded from\nSettings > Billing > Invoices. Each invoice shows the plan fee, extra users, overage charges, any\nservice credits applied, and GST, on separate lines."
+ },
+ {
+  "id": "c5",
+  "source": "billing-and-invoices.md",
+  "heading": "Billing and invoices › Failed payments",
+  "text": "If a payment fails, we try again 3 days after the billing date and once more 7 days after it, and\nemail the billing contact each time.\n\nIf the invoice is still unpaid 15 days after the billing date, the account is suspended: your apps\nkeep their data but stop serving traffic until the invoice is paid. If it is still unpaid 30 days\nafter the billing date, the subscription is cancelled and the rules for cancelled accounts apply\n(see Data retention and deletion)."
+ },
+ {
+  "id": "c6",
+  "source": "data-retention-and-deletion.md",
+  "heading": "Data retention and deletion › While your subscription is active",
+  "text": "Your apps, databases and files are kept for as long as your subscription is active."
+ },
+ {
+  "id": "c7",
+  "source": "data-retention-and-deletion.md",
+  "heading": "Data retention and deletion › Backups",
+  "text": "Databases are backed up every day. How long each daily backup is kept depends on your plan:\n\n| Plan | Daily backups kept for | Point-in-time recovery |\n|---|---|---|\n| Starter | 7 days | No |\n| Pro | 14 days | No |\n| Business | 30 days | For the last 7 days |\n\nBackups are stored in the same region as your data, in a second availability zone."
+ },
+ {
+  "id": "c8",
+  "source": "data-retention-and-deletion.md",
+  "heading": "Data retention and deletion › Logs",
+  "text": "Application logs are kept for 7 days on Starter, 30 days on Pro and 90 days on Business."
+ },
+ {
+  "id": "c9",
+  "source": "data-retention-and-deletion.md",
+  "heading": "Data retention and deletion › After you cancel",
+  "text": "After your final billing cycle ends, your data is kept for 30 days on Starter, 60 days on Pro and 90\ndays on Business. During that time the account is read-only: you can export your data, or\nreactivate your subscription to restore everything. After that, all data and backups are\npermanently deleted and cannot be recovered."
+ },
+ {
+  "id": "c10",
+  "source": "data-retention-and-deletion.md",
+  "heading": "Data retention and deletion › Deleting data sooner",
+  "text": "To have your data deleted before the retention period ends, email privacy@acmecloud.example from\nthe account owner's address. We complete the deletion within 30 days and confirm it by email.\n\nAcme Cloud processes personal data in line with India's Digital Personal Data Protection Act, 2023."
+ },
+ {
+  "id": "c11",
+  "source": "plan-changes-and-proration.md",
+  "heading": "Plan changes and proration › Upgrading",
+  "text": "Upgrades take effect immediately. For the rest of your current billing cycle you pay only the\ndifference between the two plans, in proportion to the days left:\n\nprorated charge = (new monthly price − current monthly price) × days remaining in the cycle ÷ days\nin the cycle\n\n18% GST is added to the prorated charge, and the total is charged at once to your saved payment\nmethod. From your next billing date you pay the new plan's full price. Amounts are rounded to the\nnearest paisa."
+ },
+ {
+  "id": "c12",
+  "source": "plan-changes-and-proration.md",
+  "heading": "Plan changes and proration › Upgrading › Worked example",
+  "text": "A Pro customer on a 30-day billing cycle upgrades to Business with 6 days left in the cycle:\n\n- Price difference: ₹12,999 − ₹4,999 = ₹8,000\n- Prorated charge: ₹8,000 × 6 ÷ 30 = ₹1,600\n- GST at 18%: ₹288\n- Charged today: ₹1,888"
+ },
+ {
+  "id": "c13",
+  "source": "plan-changes-and-proration.md",
+  "heading": "Plan changes and proration › Upgrading › Upgrading an annual plan",
+  "text": "Annual plans are prorated the same way, using the two annual prices and the days remaining in your\nannual term."
+ },
+ {
+  "id": "c14",
+  "source": "plan-changes-and-proration.md",
+  "heading": "Plan changes and proration › Downgrading",
+  "text": "Downgrades take effect at the start of your next billing cycle. You keep your current plan until\nthen, and there is no refund or credit for the rest of the current cycle.\n\nYour usage must fit the lower plan before you downgrade. If you have more users or more storage than\nthe lower plan includes, remove them first; otherwise the downgrade is blocked."
+ },
+ {
+  "id": "c15",
+  "source": "plan-changes-and-proration.md",
+  "heading": "Plan changes and proration › Switching between monthly and annual billing",
+  "text": "Switching from monthly to annual billing takes effect on your next billing date. Switching from\nannual to monthly billing takes effect when your annual term ends."
+ },
+ {
+  "id": "c16",
+  "source": "plan-changes-and-proration.md",
+  "heading": "Plan changes and proration › Refunds after an upgrade",
+  "text": "A prorated upgrade charge can be refunded within the refund window for your billing period (see\nRefunds). Refunding an upgrade moves your account back to the plan you had before."
+ },
+ {
+  "id": "c17",
+  "source": "plans-and-pricing.md",
+  "heading": "Plans and pricing",
+  "text": "Acme Cloud runs your apps, databases and file storage on managed infrastructure in India and abroad.\nThere are three self-serve plans, Starter, Pro and Business, and a custom Enterprise plan."
+ },
+ {
+  "id": "c18",
+  "source": "plans-and-pricing.md",
+  "heading": "Plans and pricing › Plan prices",
+  "text": "Prices are in Indian rupees and exclude GST. Acme Cloud adds 18% GST to every invoice (see Billing\nand invoices).\n\n| Plan | Monthly billing | Annual billing |\n|---|---|---|\n| Starter | ₹1,999 per month | ₹19,990 per year |\n| Pro | ₹4,999 per month | ₹49,990 per year |\n| Business | ₹12,999 per month | ₹1,29,990 per year |\n| Enterprise | Custom | Custom |\n\nAnnual billing costs 10 times the monthly price, so a year on an annual plan includes two months\nfree."
+ },
+ {
+  "id": "c19",
+  "source": "plans-and-pricing.md",
+  "heading": "Plans and pricing › What each plan includes",
+  "text": "| | Starter | Pro | Business |\n|---|---|---|---|\n| Users included | 3 | 10 | 50 |\n| Extra users | ₹399 per user per month | ₹399 per user per month | ₹299 per user per month |\n| Storage included | 50 GB | 250 GB | 1,000 GB |\n| API requests included per month | 500,000 | 2 million | 10 million |\n| API rate limit | 50 requests per second | 200 requests per second | 1,000 requests per second |\n| Environments | 2 | 5 | Unlimited |\n| Uptime commitment | 99.5% (target) | 99.9% | 99.95% |\n| Support | Email | Email and chat | Phone, chat and email, 24x7 |\n\nStorage and API requests above the included amounts are billed as overage (see Usage limits and\noverages)."
+ },
+ {
+  "id": "c20",
+  "source": "plans-and-pricing.md",
+  "heading": "Plans and pricing › Enterprise",
+  "text": "Enterprise adds single sign-on with your identity provider, a named technical account manager,\ncustom contract terms and invoicing in US dollars. Contact sales@acmecloud.example."
+ },
+ {
+  "id": "c21",
+  "source": "plans-and-pricing.md",
+  "heading": "Plans and pricing › Choosing a plan",
+  "text": "Most teams start on Starter and move to Pro when they need more than 3 users or more than 500,000\nAPI requests a month. You can change plans at any time (see Plan changes and proration)."
+ },
+ {
+  "id": "c22",
+  "source": "refunds.md",
+  "heading": "Refunds › Refund windows",
+  "text": "| What was charged | You can ask for a refund within |\n|---|---|\n| A monthly plan fee | 7 days of the charge |\n| An annual plan fee | 30 days of the charge |\n| A prorated upgrade charge on monthly billing | 7 days of the upgrade |\n| A prorated upgrade charge on annual billing | 30 days of the upgrade |\n\nAfter the window has passed, the charge cannot be refunded, but you can cancel at any time to stop\nfuture renewals (see Free trial and cancellation)."
+ },
+ {
+  "id": "c23",
+  "source": "refunds.md",
+  "heading": "Refunds › What is never refunded",
+  "text": "- Overage charges for storage or API requests\n- Charges for extra users in a billing cycle that has already started\n- Service credits, which are applied to invoices and have no cash value"
+ },
+ {
+  "id": "c24",
+  "source": "refunds.md",
+  "heading": "Refunds › How refunds work",
+  "text": "Refunds include the GST that was charged. They go back to the original payment method within 5 to 7\nbusiness days. Payments made by bank transfer are refunded to the account they came from.\n\nWhen an upgrade charge is refunded, your account moves back to the plan you had before the upgrade.\nWhen a plan fee is refunded, the subscription is cancelled."
+ },
+ {
+  "id": "c25",
+  "source": "refunds.md",
+  "heading": "Refunds › How to ask for a refund",
+  "text": "Go to Settings > Billing > Request a refund, or email billing@acmecloud.example from your billing\ncontact's address with your account ID and the invoice number."
+ },
+ {
+  "id": "c26",
+  "source": "regions-and-data-residency.md",
+  "heading": "Regions and data residency › Available regions",
+  "text": "| Region | Code |\n|---|---|\n| Mumbai, India | in-mum-1 |\n| Hyderabad, India | in-hyd-1 |\n| Singapore | sg-sin-1 |\n| Frankfurt, Germany | eu-fra-1 |\n\nEvery plan can use every region. You choose a region when you create a project, and the project's\napps, databases, files and backups stay in that region."
+ },
+ {
+  "id": "c27",
+  "source": "regions-and-data-residency.md",
+  "heading": "Regions and data residency › India data residency",
+  "text": "Business and Enterprise customers can turn on India data residency for their account. All of the\naccount's projects must then use the Mumbai or Hyderabad regions, and backups and logs also stay in\nIndia."
+ },
+ {
+  "id": "c28",
+  "source": "regions-and-data-residency.md",
+  "heading": "Regions and data residency › Moving a project to another region",
+  "text": "Moving a project needs a support ticket. Business customers can move each project once every 12\nmonths for free. Otherwise a move costs a one-time fee of ₹4,999 per project, plus GST. A move\nusually involves less than 30 minutes of downtime, scheduled with you in advance."
+ },
+ {
+  "id": "c29",
+  "source": "regions-and-data-residency.md",
+  "heading": "Regions and data residency › Choosing a region",
+  "text": "Pick the region closest to most of your users. For customers in India, Mumbai or Hyderabad gives the\nlowest latency."
+ },
+ {
+  "id": "c30",
+  "source": "sla-and-service-credits.md",
+  "heading": "Uptime commitment and service credits",
+  "text": "Acme Cloud's service level agreement (SLA) sets a monthly uptime commitment for each plan, and the\nservice credits you receive when we miss it."
+ },
+ {
+  "id": "c31",
+  "source": "sla-and-service-credits.md",
+  "heading": "Uptime commitment and service credits › Uptime commitments",
+  "text": "| Plan | Monthly uptime commitment | Service credits |\n|---|---|---|\n| Starter | 99.5% | No (a target, not a commitment) |\n| Pro | 99.9% | Yes |\n| Business | 99.95% | Yes |\n| Enterprise | Set in your contract | Yes |\n\nMonthly uptime is the share of minutes in a calendar month in which your apps could serve requests.\nMaintenance announced at least 48 hours in advance, up to 4 hours a month, does not count as\ndowntime."
+ },
+ {
+  "id": "c32",
+  "source": "sla-and-service-credits.md",
+  "heading": "Uptime commitment and service credits › Service credits",
+  "text": "If uptime falls below your plan's commitment, Pro and Business customers get a credit worth a share\nof that month's plan fee. The plan fee here excludes GST, extra users and overage charges.\n\n| Monthly uptime | Credit |\n|---|---|\n| Below the commitment but at least 99.0% | 10% of the plan fee |\n| Below 99.0% but at least 95.0% | 25% of the plan fee |\n| Below 95.0% | 50% of the plan fee |"
+ },
+ {
+  "id": "c33",
+  "source": "sla-and-service-credits.md",
+  "heading": "Uptime commitment and service credits › Claiming a credit",
+  "text": "Open a support ticket within 30 days of the end of the affected month. Credits are applied to your\nnext invoice and cannot be paid out as cash. The most you can receive for one month is 50% of that\nmonth's plan fee."
+ },
+ {
+  "id": "c34",
+  "source": "support.md",
+  "heading": "Support › Support by plan",
+  "text": "| Plan | Channels | First response time |\n|---|---|---|\n| Starter | Email | Within 2 business days |\n| Pro | Email and chat | Within 8 business hours |\n| Business | Phone, chat and email, 24x7 | Within 1 hour for urgent issues, within 4 hours for everything else |\n| Enterprise | Every channel, plus a named technical account manager | Set in your contract |\n\nAn urgent issue is one where your production app is down, or badly degraded for most of its users."
+ },
+ {
+  "id": "c35",
+  "source": "support.md",
+  "heading": "Support › Business hours",
+  "text": "Business hours are 9:00 to 18:00 India Standard Time, Monday to Friday, except Indian national\nholidays (Republic Day, Independence Day and Gandhi Jayanti). Starter and Pro tickets raised outside\nbusiness hours are answered from the start of the next business day."
+ },
+ {
+  "id": "c36",
+  "source": "support.md",
+  "heading": "Support › How to contact support",
+  "text": "- Email: support@acmecloud.example\n- Chat: the chat button in the dashboard (Pro and above)\n- Phone: the number shown under Help > Phone support (Business and above)\n\nSupport is available in English and Hindi."
+ },
+ {
+  "id": "c37",
+  "source": "support.md",
+  "heading": "Support › What support covers",
+  "text": "Support covers the Acme Cloud platform: deployments, databases, storage, billing and account\nquestions. It does not cover debugging your own application code, but we will point you to the\nrelevant documentation."
+ },
+ {
+  "id": "c38",
+  "source": "trial-and-cancellation.md",
+  "heading": "Free trial and cancellation › Free trial",
+  "text": "New companies can try the Pro plan free for 14 days, with no card needed. At the end of the trial,\nchoose a plan to keep your projects running. If you don't, the account is paused and its data is\nkept for 30 days before it is deleted.\n\nEach company can have one free trial, checked by GSTIN and by email domain."
+ },
+ {
+  "id": "c39",
+  "source": "trial-and-cancellation.md",
+  "heading": "Free trial and cancellation › Cancelling",
+  "text": "Cancel at any time under Settings > Billing > Cancel subscription. Cancellation takes effect at the\nend of your current billing cycle, or at the end of your annual term on an annual plan, and you are\nnot charged again.\n\nCancelling does not refund the current billing cycle. To get money back, ask within the refund\nwindow (see Refunds)."
+ },
+ {
+  "id": "c40",
+  "source": "trial-and-cancellation.md",
+  "heading": "Free trial and cancellation › After cancelling",
+  "text": "Your data is kept read-only for 30, 60 or 90 days, depending on your plan (see Data retention and\ndeletion). You can reactivate during that time and pick up where you left off."
+ },
+ {
+  "id": "c41",
+  "source": "usage-limits-and-overages.md",
+  "heading": "Usage limits and overages",
+  "text": "Each plan includes a number of users, an amount of storage and a number of API requests per month\n(see Plans and pricing). You can use more storage and API requests than your plan includes; the\nextra usage is billed as overage on your next invoice, plus 18% GST."
+ },
+ {
+  "id": "c42",
+  "source": "usage-limits-and-overages.md",
+  "heading": "Usage limits and overages › Storage",
+  "text": "Storage overage costs ₹2 per GB per month. It is measured on the most storage you used at any point\nin the billing cycle, rounded up to the next whole GB.\n\nExample: a Starter account (50 GB included) whose storage peaks at 62.4 GB pays for 13 GB of\noverage, which is 13 × ₹2 = ₹26, plus GST."
+ },
+ {
+  "id": "c43",
+  "source": "usage-limits-and-overages.md",
+  "heading": "Usage limits and overages › API requests",
+  "text": "API request overage costs ₹150 for each block of 100,000 requests above your plan's monthly\nallowance. A partly used block is billed as a full block."
+ },
+ {
+  "id": "c44",
+  "source": "usage-limits-and-overages.md",
+  "heading": "Usage limits and overages › Extra users",
+  "text": "Users above your plan's included number cost ₹399 per user per month on Starter and Pro, and ₹299\nper user per month on Business. Extra users are billed for whole months."
+ },
+ {
+  "id": "c45",
+  "source": "usage-limits-and-overages.md",
+  "heading": "Usage limits and overages › Rate limits",
+  "text": "Each plan has a limit on API requests per second: 50 on Starter, 200 on Pro and 1,000 on Business.\nRequests above the limit get HTTP status 429 (Too Many Requests) with a Retry-After header that\nsays how many seconds to wait. Rate limits apply per account, across all of its API keys."
+ },
+ {
+  "id": "c46",
+  "source": "usage-limits-and-overages.md",
+  "heading": "Usage limits and overages › Usage alerts",
+  "text": "We email the account owner when usage reaches 80% and 100% of an allowance. You can add more\nrecipients under Settings > Usage > Alerts."
+ }
+]
