@@ -1,0 +1,7 @@
+# Store and check out text files with LF endings on every OS, so scripts, the Makefile and YAML
+# behave the same on Windows, Render (Linux) and Vercel.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.npz binary
+*.sqlite binary
