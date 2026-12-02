@@ -1,0 +1,64 @@
+# Prices in USD per 1M tokens. Every entry records its source and the date it was checked.
+#
+# cost = input tokens x input price + output tokens x output price, the same way for every provider
+# (blueprint 6.1). Reasoning ("thinking") tokens are billed as output tokens by every provider below.
+# Receipts use these list prices even when a call ran on a free tier, so they show what Priya pays.
+
+usd_inr:
+  rate: 92.50
+  method: ECB euro reference rates for 2026-12-01, INR 100.8933 per EUR divided by USD 1.0907 per EUR
+  source: https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml
+  checked: 2026-12-02
+
+models:
+  groq/openai/gpt-oss-20b:
+    input: 0.17
+    output: 0.36
+    source: https://console.groq.com/docs/model/openai/gpt-oss-20b
+    checked: 2026-12-02
+    note: >-
+      Same on https://console.groq.com/docs/models. Chosen on 2 Dec over the older $0.075 / $0.30
+      (Groq changelog, Sep 2025), which no live Groq page shows any more.
+
+  groq/openai/gpt-oss-120b:
+    input: 0.33
+    output: 0.71
+    source: https://console.groq.com/docs/model/openai/gpt-oss-120b
+    checked: 2026-12-02
+    note: >-
+      Same on https://console.groq.com/docs/models. Chosen on 2 Dec over the older $0.15 / $0.60
+      (Groq changelog, Oct 2025).
+
+  openrouter/openai/gpt-6.2-sol:
+    input: 2.00
+    output: 10.00
+    source: https://openrouter.ai/api/v1/models
+    checked: 2026-12-02
+    note: >-
+      Tier L. The first-party OpenAI endpoint charges this list price; the pricier "fast" endpoints are
+      excluded by max_price in tiers.yaml.
+
+  gemini/gemini-3.8-flash:
+    input: 0.75
+    output: 3.75
+    source: https://ai.google.dev/gemini-api/docs/pricing
+    checked: 2026-12-02
+    note: >-
+      Paid-tier list price through 2026-12-31; it becomes $1.50 / $7.50 on 2027-01-01, after judging
+      week. Output includes thinking tokens.
+
+  openrouter/openai/gpt-oss-20b:
+    input: 0.17
+    output: 0.36
+    source: https://openrouter.ai/api/v1/models
+    checked: 2026-12-02
+    note: >-
+      Fallback for S. OpenRouter lists its cheapest host's price; the host that serves a call can
+      differ.
+
+  openrouter/openai/gpt-oss-120b:
+    input: 0.05
+    output: 0.25
+    source: https://openrouter.ai/api/v1/models
+    checked: 2026-12-02
+    note: Fallback for M. Same caveat as the S fallback.

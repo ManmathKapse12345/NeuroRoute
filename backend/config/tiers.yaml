@@ -1,0 +1,121 @@
+# Model roles: which provider and model each role calls, and with what settings.
+# Checked 2026-12-02 against each provider's docs (links below). Model IDs, efforts and limits change:
+# re-check before relying on them, and record any price change in prices.yaml with its source and date.
+#
+# Rules this file follows:
+# - Every model here, primary or fallback, needs a price in prices.yaml; settings.py refuses to start
+#   without one.
+# - max_tokens is the cap on everything the model generates, and hidden reasoning counts against it on
+#   every provider here. The caps leave room for reasoning, not just the visible answer. A cap only
+#   limits spend: we pay for tokens actually generated (approved 2 Dec, M1).
+# - params are standard OpenAI chat-completion parameters; extra_body holds provider-specific fields.
+
+providers:
+  groq:
+    base_url: https://api.groq.com/openai/v1
+    key_env: GROQ_API_KEY
+    token_limit_param: max_completion_tokens   # Groq marks max_tokens as deprecated
+    docs: https://console.groq.com/docs/api-reference
+  gemini:
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    key_env: GEMINI_API_KEY
+    token_limit_param: max_tokens
+    docs: https://ai.google.dev/gemini-api/docs/openai
+  openrouter:
+    base_url: https://openrouter.ai/api/v1
+    key_env: OPENROUTER_API_KEY
+    token_limit_param: max_tokens
+    docs: https://openrouter.ai/docs
+
+roles:
+  # Classifies a request when the rules are unsure (blueprint 6.2). No fallback model: if this call
+  # fails, the analyzer uses the rules output instead.
+  analyzer:
+    provider: groq
+    model: openai/gpt-oss-20b
+    params: {reasoning_effort: low, max_tokens: 1000}
+    extra_body: {include_reasoning: false}     # Groq: leave the reasoning text out of the response
+    timeout_s: 15
+
+  # Tier S. gpt-oss supports reasoning_effort low, medium and high (default medium):
+  # https://console.groq.com/docs/reasoning
+  S:
+    provider: groq
+    model: openai/gpt-oss-20b
+    params: {reasoning_effort: low, max_tokens: 2000}
+    extra_body: {include_reasoning: false}
+    timeout_s: 15
+    fallback:
+      provider: openrouter
+      model: openai/gpt-oss-20b
+      params: {reasoning_effort: low, max_tokens: 2000}
+
+  # Tier M. The planner raises effort to high for deep questions (policy.yaml effort.m_high_from_depth).
+  M:
+    provider: groq
+    model: openai/gpt-oss-120b
+    params: {reasoning_effort: medium, max_tokens: 4000}
+    extra_body: {include_reasoning: false}
+    timeout_s: 25
+    fallback:
+      provider: openrouter
+      model: openai/gpt-oss-120b
+      params: {reasoning_effort: medium, max_tokens: 4000}
+
+  # Tier L: the frontier model Priya's pipeline uses today. Pinned 2 Dec. Never change it after the
+  # fixed runs start unless every run that used it is rerun. Reasoning is mandatory on this model
+  # (OpenRouter: reasoning.mandatory = true, default effort medium); effort is pinned to low so Fixed-L
+  # is the cheapest sensible setup of it. It accepts no temperature parameter.
+  L:
+    provider: openrouter
+    model: openai/gpt-6.2-sol
+    params: {reasoning_effort: low, max_tokens: 4000}
+    extra_body:
+      provider:                       # OpenRouter routing: https://openrouter.ai/docs/guides/routing/provider-selection
+        order: [openai]               # first-party host first
+        require_parameters: true      # only hosts that support every parameter we send (tools)
+        max_price: {prompt: 2, completion: 10}   # USD per 1M tokens: never the 2-3x "fast" endpoints
+    timeout_s: 45
+    fallback:
+      provider: groq
+      model: openai/gpt-oss-120b
+      params: {reasoning_effort: high, max_tokens: 4000}
+      extra_body: {include_reasoning: false}
+      live_only: true                 # live demo only; benchmark calls never use it (flagged in traces)
+
+  # Double-checks answers (blueprint 6.9): a different model family from every answering tier.
+  # Gemini 3 and 4 models always think; gemini-3.8-flash supports low, medium and high (default
+  # medium): https://ai.google.dev/gemini-api/docs/thinking
+  verifier:
+    provider: gemini
+    model: gemini-3.8-flash
+    params: {reasoning_effort: low, max_tokens: 2000}
+    timeout_s: 15
+
+# Published rate limits, for the benchmark runner's throttle (M2). The live demo shares these quotas.
+rate_limits:
+  groq/openai/gpt-oss-20b:
+    free: {rpm: 30, rpd: 1000, tpm: 8000, tpd: 200000}
+    developer: {rpm: 1000, tpm: 250000}
+    source: https://console.groq.com/docs/rate-limits
+    developer_source: https://console.groq.com/docs/models
+    checked: 2026-12-02
+    note: Per organization, shared by S, the analyzer, development and the live demo.
+  groq/openai/gpt-oss-120b:
+    free: {rpm: 30, rpd: 1000, tpm: 8000, tpd: 200000}
+    developer: {rpm: 1000, tpm: 250000}
+    source: https://console.groq.com/docs/rate-limits
+    developer_source: https://console.groq.com/docs/models
+    checked: 2026-12-02
+  gemini/gemini-3.8-flash:
+    source: https://ai.google.dev/gemini-api/docs/rate-limits
+    checked: 2026-12-02
+    note: >-
+      Google no longer publishes per-model figures; limits are per project and shown in AI Studio at
+      https://aistudio.google.com/rate-limit. Daily quotas reset at midnight Pacific time.
+  openrouter:
+    source: https://openrouter.ai/docs/api_reference/limits
+    checked: 2026-12-02
+    note: >-
+      Paid models have no fixed request cap: spend is limited by the credit balance (HTTP 402 when it
+      runs out). Only ":free" model variants are capped (20 requests per minute).

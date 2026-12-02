@@ -1,0 +1,23 @@
+# Thresholds and limits (blueprint section 3). Code reads them from here and never hard-codes them.
+# These are starting values; the start-tier and confidence thresholds are tuned on the calibration
+# split in M3.
+
+# max_cost_usd allows one L call (~$0.009) plus a check (~$0.004) at 2 Dec prices. The worst-case full
+# ladder projects to about $0.02, right at the cap; recheck with real token medians in M3.
+budget:     {max_cost_usd: 0.02, max_latency_ms: 30000, max_model_calls: 6, max_escalations: 3}
+knn:        {k: 7, temperature: 0.05, min_sim: 0.50}
+start_tier: {cost: 0.60, balanced: 0.75, quality: 0.85}   # P(correct) needed to start at a tier
+retrieval:  {top_k: 5, gate_sim: 0.55, weak_gate_sim: 0.45, max_context_tokens: 1500}
+effort:     {m_high_from_depth: 4}                         # M runs at high effort when depth >= 4
+risk_floor: {high: M}
+delta:      {cost: 0.10, balanced: 0.05, quality: 0.00}   # accuracy allowed below Fixed-L+RAG
+
+# Provider calls (blueprint 6.1): one retry on 429, 5xx or a connection error, then the role's fallback,
+# then an error. A timeout skips the retry and goes straight to the fallback.
+provider_retry:
+  base_wait_s: 0.8    # wait before the retry when the provider sends no Retry-After header
+  jitter_s: 0.4       # plus up to this much random jitter, so parallel retries don't collide
+  max_wait_s: 20      # never wait longer than this, even if Retry-After asks for more
+
+# When a provider omits token usage, estimate it from text length and flag it (blueprint 6.1).
+usage_estimate: {chars_per_token: 4}
