@@ -1,0 +1,8 @@
+# Lint and format settings for every Python file in the repo (backend/, bench/, scripts/).
+line-length = 100
+target-version = "py314"
+src = ["backend"]  # so `app` and `tests` sort as first-party imports
+
+[lint]
+# pycodestyle, pyflakes, import order, bugbear, pyupgrade, simplify, async pitfalls
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC"]
