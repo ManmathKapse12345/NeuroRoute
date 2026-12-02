@@ -5,10 +5,15 @@ For each question it picks the cheapest plan likely to get it right: which model
 search the company handbook, whether to use a calculator, and whether to double-check the answer.
 It escalates only when it is unsure, and shows a receipt for every answer.
 
-> **Status, 2 Dec 2026 (milestone 1 of 6): the foundation.** Built, not yet measured: a model client
-> with a response cache, retries and fallbacks; configuration with checked model IDs and prices; a
-> health endpoint; a status page. **Next:** the planner, the OpenAI-compatible endpoint and the
-> benchmark. No benchmark numbers exist yet, so this README shows none.
+> **Status, 3 Dec 2026 (milestone 2 of 6): the end-to-end slice.**
+> - **Built, not yet measured:** the OpenAI-compatible endpoint (`/v1/chat/completions`), a
+>   question analyzer, handbook search over 40 pages, a calculator tool, the planner and executor,
+>   `/v1/route` with a full trace at `/v1/traces/{id}`, and a bare Playground: a support chat on the
+>   left, the raw trace of each answer on the right.
+> - **Under way:** the benchmark's fixed runs (small, medium and large model over 150 questions).
+>   This README shows no benchmark numbers until the runs are complete and summarised.
+> - **Next:** escalating when unsure and double-checking answers (M3), the benchmark report (M4),
+>   the receipt and graph view (M5).
 
 ## Live
 
@@ -31,6 +36,10 @@ pytest -q                              # no network: every provider is mocked
 python -m app.providers.smoke --tools  # one live call per model role; spends well under $0.01
 uvicorn app.main:app --reload          # http://localhost:8000/health
 
+# The one-line switch (another terminal, venv active, from the repo root): an OpenAI SDK app
+# pointed at NeuroRoute by changing only base_url. Live; well under $0.01.
+python examples/switch_demo.py http://localhost:8000
+
 # UI (second terminal, from the repo root)
 cd frontend
 npm install
@@ -39,6 +48,21 @@ npm run dev                            # http://localhost:5173
 
 The `Makefile` wraps these (`make test`, `make lint`, `make smoke`, `make api`, `make ui`,
 `make demo-check BASE_URL=...`). On Windows without GNU make, `mingw32-make` runs the same targets.
+
+## Benchmark
+
+150 questions in [`bench/items.jsonl`](bench/items.jsonl): 60 for calibration (every setting is
+chosen on these) and 90 for test. Each answer and model call is logged in [`bench/raw/`](bench/raw/),
+so a fresh clone can replay every run without an API key.
+
+```bash
+make bench-estimate                                        # projected cost; no model calls
+make bench CACHE_MODE=readwrite RUN=fixed_S_rag LIMIT=10   # live, spends credit: a 10-question
+                                                           # pilot; rerun to continue; stops at the
+                                                           # spend cap or on a provider failure
+make bench                                                 # replay everything from bench/raw
+python bench/run.py summary                                # progress and accuracy so far
+```
 
 ## Models
 
@@ -57,8 +81,8 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
 
 ```
 backend/    FastAPI app (app/), config (config/), handbook corpus and recorded traces (data/), tests
-bench/      benchmark items and splits; the harness arrives in milestone 2
-frontend/   Vite + React + TypeScript + Tailwind UI
+bench/      benchmark items, splits, graders, the runner (run.py) and raw logs (raw/)
+frontend/   Vite + React + TypeScript + Tailwind UI: the Playground
 scripts/    demo_check.py: checks each demo moment against a running API
-examples/   the two-line OpenAI SDK switch (milestone 2)
+examples/   switch_demo.py: the one-line OpenAI SDK switch
 ```
