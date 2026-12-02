@@ -132,9 +132,28 @@ async def test_live_calls_may_use_the_live_only_fallback(client, fake):
 
 
 async def test_role_without_fallback_raises(client, fake):
-    fake.add(GEMINI, error(500), error(500))
+    fake.add(GROQ, error(500), error(500))
     with pytest.raises(ProviderError):
-        await client.complete("verifier", MESSAGES)
+        await client.complete("analyzer", MESSAGES)
+
+
+async def test_verifier_falls_back_to_gemini_on_openrouter(client, fake):
+    """2 Dec: Gemini's direct API returned 503 "high demand"; the double-check must survive it."""
+    fake.add(GEMINI, error(503), error(503))
+    fake.add(OPENROUTER, ok())
+    result = await client.complete("verifier", MESSAGES)
+    body = fake.bodies(OPENROUTER)[0]
+    assert body["model"] == "google/gemini-3.8-flash"
+    assert body["provider"]["order"] == ["google-vertex", "google-ai-studio"]
+    assert body["provider"]["max_price"] == {"prompt": 0.75, "completion": 3.75}
+    assert result.fallback_from == "gemini/gemini-3.8-flash"
+
+
+async def test_benchmark_verifier_never_switches_route(client, fake):
+    fake.add(GEMINI, error(503), error(503))
+    with pytest.raises(ProviderError):
+        await client.complete("verifier", MESSAGES, benchmark=True)
+    assert fake.bodies(OPENROUTER) == []
 
 
 async def test_missing_key_is_a_clear_error(tmp_path, fake):

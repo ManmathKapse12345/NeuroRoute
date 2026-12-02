@@ -47,6 +47,16 @@ models:
       Paid-tier list price through 2026-12-31; it becomes $1.50 / $7.50 on 2027-01-01, after judging
       week. Output includes thinking tokens.
 
+  openrouter/google/gemini-3.8-flash:
+    input: 0.75
+    output: 3.75
+    source: https://openrouter.ai/api/v1/models/google/gemini-3.8-flash/endpoints
+    checked: 2026-12-02
+    note: >-
+      Live-only fallback for the verifier. Standard Google Vertex and AI Studio endpoints, the same as
+      Google's direct price. The model page lists $0.825 / $4.125, but max_price in tiers.yaml stops
+      any call above $0.75 / $3.75.
+
   openrouter/openai/gpt-oss-20b:
     input: 0.17
     output: 0.36

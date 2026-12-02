@@ -91,6 +91,21 @@ roles:
     model: gemini-3.8-flash
     params: {reasoning_effort: low, max_tokens: 2000}
     timeout_s: 15
+    # Same model through OpenRouter (added 2 Dec, M1): on 2 Dec the direct API returned 503 "high
+    # demand" and timed out. Google Vertex goes first because it is a separate capacity pool from
+    # AI Studio, which the direct call uses. Base slugs never match the flex or priority endpoints
+    # (https://openrouter.ai/docs/guides/routing/provider-selection), and max_price holds the call to
+    # the standard list price. live_only keeps benchmark numbers from mixing routes.
+    fallback:
+      provider: openrouter
+      model: google/gemini-3.8-flash
+      params: {reasoning_effort: low, max_tokens: 2000}
+      extra_body:
+        provider:
+          order: [google-vertex, google-ai-studio]
+          allow_fallbacks: false
+          max_price: {prompt: 0.75, completion: 3.75}
+      live_only: true
 
 # Published rate limits, for the benchmark runner's throttle (M2). The live demo shares these quotas.
 rate_limits:
