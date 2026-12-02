@@ -15,10 +15,10 @@ test:
 	cd backend && $(PY) -m pytest -q
 
 lint:
-	$(PY) -m ruff check backend bench scripts && $(PY) -m ruff format --check backend bench scripts
+	$(PY) -m ruff check backend bench scripts examples && $(PY) -m ruff format --check backend bench scripts examples
 
 format:
-	$(PY) -m ruff check --fix backend bench scripts && $(PY) -m ruff format backend bench scripts
+	$(PY) -m ruff check --fix backend bench scripts examples && $(PY) -m ruff format backend bench scripts examples
 
 smoke:
 	cd backend && $(PY) -m app.providers.smoke --tools

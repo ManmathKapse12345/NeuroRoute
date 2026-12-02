@@ -3,7 +3,7 @@
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", ".."]  # ".." so tests can import the benchmark code in ../bench
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 # slowapi 0.1.10 calls asyncio.iscoroutinefunction, deprecated in Python 3.14 and removed in 3.16.
