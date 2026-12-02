@@ -2,26 +2,43 @@
 
 Usage:  python scripts/demo_check.py --base-url https://<api>.onrender.com
 
-Milestone 1 checks only that the API is up. Each later milestone adds the moments it builds:
-1-3 in M2, 4 in M3, 6 in M4, 5 and 7 in M5. The exit code is 0 only if every built check passes.
-Uses only the standard library, so it runs without the backend's virtualenv.
+Each milestone adds the moments it builds: 1-3 in M2, 4 in M3, 6 in M4, 5 and 7 in M5. M2 also
+checks its "done when": the questions of moments 2, 3 and 4 draw three different graphs. The exit
+code is 0 only if every built check passes.
+
+Moment 1 is about the official OpenAI SDK, so it needs the openai package (backend/.venv has it);
+everything else uses only the standard library. The questions go through the real pipeline, so a
+run makes a few small-model calls: well under $0.01 (estimated), and less on a repeat, because
+identical model calls come from the response cache.
 """
 
 import argparse
 import json
+import re
 import sys
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from typing import Any
 
 # A sleeping free Render instance takes about a minute to wake up.
 TIMEOUT_S = 90
 
+# The demo questions (blueprint 17, strategy 14). None is special-cased anywhere in the code.
+# Moment 2's question must come from how the system behaves once the retrieval gate is frozen: the
+# handbook now has a security page, so "What is two-factor authentication?" searches it (top-1
+# similarity 0.83). "What is phishing?" (0.64) is the candidate until that decision. Moment 4's
+# question is provisional too: M3 picks one that actually escalates under the frozen thresholds.
+SWITCH_QUESTION = "Can I get a refund 20 days after upgrading to Pro?"
+GENERAL_QUESTION = "What is phishing?"
+HANDBOOK_QUESTION = "Can I get a refund 20 days after upgrading to Pro?"
+BILLING_QUESTION = (
+    "I'm on Pro and want to move to Business with 12 days left in my 30-day billing cycle. "
+    "How much will I pay today, including GST?"
+)
+
 NOT_BUILT_YET = [
-    ("1", "The two-line switch (OpenAI SDK gets an answer and a trace header)", "M2"),
-    ("2", "A general question draws one small-model node", "M2"),
-    ("3", "A refund question searches the handbook and cites real chunks", "M2"),
     ("4", "A billing question escalates and is double-checked", "M3"),
     ("5", "A receipt beside every answer", "M5"),
     ("6", "The before/after card matches results.json", "M4"),
@@ -29,35 +46,143 @@ NOT_BUILT_YET = [
 ]
 
 
-def check_health(base_url: str) -> tuple[bool, str]:
+class DemoError(Exception):
+    """The API couldn't be reached or answered with an error."""
+
+
+class Api:
+    """The API under test. Each question is asked once; the checks that read it share its trace."""
+
+    def __init__(self, base_url: str) -> None:
+        self.base_url = base_url
+        self._traces: dict[str, dict[str, Any]] = {}
+
+    def request(self, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+        """GET `path` (or POST `body` as JSON) and parse the JSON reply."""
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        headers = {"Content-Type": "application/json"}
+        request = urllib.request.Request(f"{self.base_url}{path}", data=data, headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
+                return json.loads(response.read())
+        except urllib.error.HTTPError as e:
+            raise DemoError(f"HTTP {e.code}: {e.read()[:200].decode('utf-8', 'replace')}") from e
+        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+            raise DemoError(f"unreachable: {e}") from e
+
+    def trace(self, question: str) -> dict[str, Any]:
+        """Ask through POST /v1/route, then fetch the full trace by its id."""
+        if question not in self._traces:
+            answer = self.request("/v1/route", {"query": question})
+            self._traces[question] = self.request(f"/v1/traces/{answer['trace_id']}")
+        return self._traces[question]
+
+
+def nodes(trace: dict[str, Any], node_type: str) -> list[dict[str, Any]]:
+    return [n for r in trace["rounds"] for n in r["nodes"] if n["type"] == node_type]
+
+
+def graph(trace: dict[str, Any]) -> str:
+    """The round-0 graph as the planner drew it, e.g. "retrieve -> generate(S, calculator)"."""
+    plan = trace["rounds"][0]["plan"]
+    generate = f"generate({plan['tier']}{', calculator' if plan['calculator'] else ''})"
+    return " -> ".join(["retrieve", generate] if plan["retrieve"] else [generate])
+
+
+def cited_ids(text: str) -> set[str]:
+    """Chunk ids cited in square brackets: [c17] or [c3, c9]."""
+    groups = re.findall(r"\[([^\]]*)\]", text)
+    return {chunk_id for group in groups for chunk_id in re.findall(r"\bc\d+\b", group)}
+
+
+def check_health(api: Api) -> tuple[bool, str]:
     """GET /health returns {"status": "ok"}."""
     started = time.perf_counter()
-    try:
-        with urllib.request.urlopen(f"{base_url}/health", timeout=TIMEOUT_S) as response:
-            body = json.loads(response.read())
-    except (urllib.error.URLError, TimeoutError, ValueError) as e:
-        return False, f"unreachable: {e}"
+    body = api.request("/health")
     seconds = time.perf_counter() - started
     ok = body.get("status") == "ok"
     return ok, f"status={body.get('status')} commit={body.get('commit')} ({seconds:.1f} s)"
 
 
-CHECKS: list[tuple[str, str, Callable[[str], tuple[bool, str]]]] = [
+def check_switch(api: Api) -> tuple[bool, str]:
+    """Moment 1: the official OpenAI SDK, base_url changed, gets an answer and a trace header."""
+    try:
+        from openai import OpenAI, OpenAIError
+    except ImportError:
+        return False, "needs the openai package: activate backend/.venv"
+    client = OpenAI(base_url=f"{api.base_url}/v1", api_key="demo", timeout=TIMEOUT_S, max_retries=0)
+    try:
+        raw = client.chat.completions.with_raw_response.create(
+            model="neuroroute-balanced",
+            messages=[{"role": "user", "content": SWITCH_QUESTION}],
+        )
+        answer = raw.parse().choices[0].message.content or ""
+    except OpenAIError as e:
+        return False, f"{type(e).__name__}: {str(e)[:200]}"
+    trace_id = raw.headers.get("X-NeuroRoute-Trace")
+    tier = raw.headers.get("X-NeuroRoute-Tier")
+    ok = bool(answer.strip()) and bool(trace_id)
+    return ok, f"{len(answer)}-character answer, trace {trace_id}, tier {tier}"
+
+
+def check_general(api: Api) -> tuple[bool, str]:
+    """Moment 2: a general question draws one small-model node: no handbook, no escalation."""
+    trace = api.trace(GENERAL_QUESTION)
+    generate = nodes(trace, "generate")
+    ok = (
+        len(trace["rounds"]) == 1
+        and len(generate) == 1
+        and generate[0]["tier"] == "S"
+        and generate[0]["status"] == "ok"
+        and not nodes(trace, "retrieve")
+    )
+    return ok, f"{GENERAL_QUESTION!r}: {graph(trace)}, {len(trace['rounds'])} round(s)"
+
+
+def check_handbook(api: Api) -> tuple[bool, str]:
+    """Moment 3: a refund question searches the handbook and cites chunks it retrieved."""
+    trace = api.trace(HANDBOOK_QUESTION)
+    retrieved = {c["id"] for n in nodes(trace, "retrieve") for c in n["chunks"]}
+    cited = cited_ids(trace["rounds"][-1]["answer"] or "")
+    ok = bool(retrieved) and bool(cited) and cited <= retrieved
+    detail = f"{graph(trace)}; cites {sorted(cited) or 'nothing'} of {len(retrieved)} retrieved"
+    if cited - retrieved:
+        detail += f"; not retrieved: {sorted(cited - retrieved)}"
+    return ok, detail
+
+
+def check_three_graphs(api: Api) -> tuple[bool, str]:
+    """M2 "done when": the questions of moments 2, 3 and 4 draw three different graphs."""
+    questions = (GENERAL_QUESTION, HANDBOOK_QUESTION, BILLING_QUESTION)
+    drawn = [graph(api.trace(q)) for q in questions]
+    return len(set(drawn)) == 3, " | ".join(drawn)
+
+
+CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("0", "The API is up (GET /health)", check_health),
+    ("1", "The two-line switch (OpenAI SDK gets an answer and a trace header)", check_switch),
+    ("2", "A general question draws one small-model node", check_general),
+    ("3", "A refund question searches the handbook and cites real chunks", check_handbook),
+    ("2-4", "The three demo questions draw three different graphs", check_three_graphs),
 ]
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base-url", required=True, help="for example http://localhost:8000")
-    base_url = parser.parse_args().base_url.rstrip("/")
+    api = Api(parser.parse_args().base_url.rstrip("/"))
 
-    print(f"Demo-moment checks against {base_url}\n")
+    print(f"Demo-moment checks against {api.base_url}\n")
     all_ok = True
     for number, name, check in CHECKS:
-        ok, detail = check(base_url)
+        try:
+            ok, detail = check(api)
+        except DemoError as e:
+            ok, detail = False, str(e)
         all_ok = all_ok and ok
         print(f"  [{'PASS' if ok else 'FAIL'}] {number}. {name}: {detail}")
+        if number == "0" and not ok:
+            break  # nothing else can pass without the API
     for number, name, milestone in NOT_BUILT_YET:
         print(f"  [----] {number}. {name}: arrives in {milestone}")
     print("\nAll built checks passed." if all_ok else "\nSome checks FAILED.")
@@ -65,4 +190,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # ₹ on a Windows console
     sys.exit(main())
