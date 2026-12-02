@@ -117,7 +117,7 @@ def build_chunks(corpus_dir: Path, chunking: ChunkingPolicy, chars_per_token: fl
 def corpus_hash(corpus_dir: Path, chunking: ChunkingPolicy, chars_per_token: float) -> str:
     """sha256 of the pages, the chunking settings and the embedding model."""
     digest = hashlib.sha256()
-    digest.update(f"{MODEL_NAME}|{chunking.model_dump_json()}|{chars_per_token}".encode())
+    digest.update(f"{MODEL_NAME}|{chunking.model_dump_json()}|{float(chars_per_token)}".encode())
     for page in pages(corpus_dir):
         digest.update(f"\n{page.name}\n".encode())
         digest.update(page.read_bytes().replace(b"\r\n", b"\n"))  # same hash on Windows and Linux
