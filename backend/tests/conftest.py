@@ -8,7 +8,7 @@ import hashlib
 import json
 import re
 from collections import defaultdict
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Iterator, Sequence
 from typing import Any
 
 import httpx
@@ -18,7 +18,11 @@ import pytest
 from app.estimator.embed import DIMENSIONS, normalise
 from app.providers.cache import ResponseCache
 from app.providers.client import ProviderClient
+from app.rag.ingest import load_index
+from app.rag.retriever import Retriever
+from app.services import Services
 from app.settings import Env, Settings, load_settings
+from app.store import TraceStore
 
 GROQ = "api.groq.com"
 OPENROUTER = "openrouter.ai"
@@ -165,3 +169,37 @@ async def client(
 
 
 MESSAGES = [{"role": "user", "content": "What is a refund window?"}]
+
+
+def tool_call(expression: str, call_id: str = "call_1", name: str = "calculate") -> dict[str, Any]:
+    """One tool call as a provider returns it, for completion_json(tool_calls=[...])."""
+    arguments = json.dumps({"expression": expression})
+    return {"id": call_id, "type": "function", "function": {"name": name, "arguments": arguments}}
+
+
+@pytest.fixture
+def pipeline_settings(settings: Settings) -> Settings:
+    """Settings with retrieval gates suited to the fake embedder's word-overlap similarities."""
+    retrieval = settings.policy.retrieval.model_copy(update={"gate_sim": 0.9, "weak_gate_sim": 0.1})
+    return settings.model_copy(
+        update={"policy": settings.policy.model_copy(update={"retrieval": retrieval})}
+    )
+
+
+@pytest.fixture
+def retriever(pipeline_settings: Settings) -> Retriever:
+    """The committed handbook chunks, embedded with the fake embedder."""
+    policy = pipeline_settings.policy
+    chars_per_token = policy.usage_estimate.chars_per_token
+    chunks, _ = load_index(chunking=policy.chunking, chars_per_token=chars_per_token)
+    vectors = FakeEmbedder().passages([chunk.passage() for chunk in chunks])
+    return Retriever(chunks, vectors, policy.retrieval, chars_per_token)
+
+
+@pytest.fixture
+def services(
+    pipeline_settings: Settings, client: ProviderClient, retriever: Retriever, tmp_path: Any
+) -> Iterator[Services]:
+    store = TraceStore(tmp_path / "traces.sqlite")
+    yield Services(pipeline_settings, client, FakeEmbedder(), retriever, store)
+    store.close()

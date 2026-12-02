@@ -36,7 +36,7 @@ api: {rate_limit: "10/minute", max_input_chars: 4000}
 # Executor (blueprint 6.5): a node that runs longer than this is stopped and marked "timeout".
 # Each model call also has its own timeout in tiers.yaml; these are backstops for a whole node,
 # which can make several calls (the calculator loop).
-node_timeout_s: {retrieve: 10, generate: 150, analyze: 20}
+node_timeout_s: {retrieve: 10, generate: 150, analyze: 20, finalize: 5}
 
 # Rules pass (blueprint 6.2): the analyzer model is skipped for chit-chat of at most
 # chitchat_max_words, a bare arithmetic expression, or a question of at most short_max_words

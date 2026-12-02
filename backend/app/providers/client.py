@@ -82,7 +82,15 @@ class LLMResult(BaseModel):
 
 
 class ProviderError(RuntimeError):
-    """The call failed: a non-retryable error, or every allowed attempt failed."""
+    """The call failed: a non-retryable error, or every allowed attempt failed.
+
+    `status_code` is the provider's HTTP status when it rejected the request outright (a 400 for
+    a malformed tool call, say), so callers can react to that case; None otherwise.
+    """
+
+    def __init__(self, message: str, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
 
 
 class MissingKeyError(ProviderError):
@@ -206,7 +214,8 @@ class ProviderClient:
                 await self._sleep(wait)
                 continue
             except openai.APIStatusError as e:
-                raise ProviderError(f"{role}: {spec.key} returned {_describe(e)}") from e
+                message = f"{role}: {spec.key} returned {_describe(e)}"
+                raise ProviderError(message, status_code=e.status_code) from e
             latency_ms = (time.perf_counter() - started) * 1000
             break
 

@@ -173,6 +173,7 @@ class NodeTimeouts(_Config):
     retrieve: float = Field(gt=0)
     generate: float = Field(gt=0)
     analyze: float = Field(gt=0)
+    finalize: float = Field(gt=0)
 
 
 class RulesPolicy(_Config):

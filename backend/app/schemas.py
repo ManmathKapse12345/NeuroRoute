@@ -10,6 +10,13 @@ Differences from blueprint section 4, approved 2 Dec (M1):
   replaced, and the error message; section 6.1 asks for the first two to be recorded on the node.
 - Run modes are named after the benchmark runs in section 9: fixed_S_rag, fixed_M_rag, fixed_L_rag
   and fixed_L_plain.
+
+Differences approved 3 Dec (M2):
+- Parts built in M3 (estimate, confidence, receipt, and a round's p_correct and decision) are
+  None until then, so M2 traces never show invented values.
+- NodeRecord counts its model calls (a generate node with tool calls makes several) and lists the
+  handbook chunks a retrieve node found, so checks can confirm that cited chunk ids exist.
+- RouteResponse is the body of POST /v1/route (section 7 lists its fields but defines no class).
 """
 
 from datetime import datetime
@@ -101,6 +108,14 @@ class Plan(BaseModel):
     reason: str  # human-readable
 
 
+class ChunkRef(BaseModel):
+    """A handbook chunk that a retrieve node passed to the model."""
+
+    id: str  # "c17", as cited in answers
+    heading: str  # "Refunds › Refund windows"
+    score: float  # cosine similarity to the question
+
+
 class NodeRecord(BaseModel):
     id: str
     type: NodeType
@@ -115,13 +130,15 @@ class NodeRecord(BaseModel):
     tokens_out: int = 0  # billed output tokens, reasoning included
     reasoning_tokens: int = 0
     cost_usd: float = 0.0
-    cached: bool = False
+    model_calls: int = 0  # a generate node makes one per round of tool calls
+    cached: bool = False  # every model call of this node came from the cache
     usage_estimated: bool = False  # the provider omitted usage; tokens estimated from text length
     fallback_from: str | None = (
         None  # "provider/model" the fallback replaced, if a fallback answered
     )
     error: str | None = None
     summary: str = ""
+    chunks: list[ChunkRef] = Field(default_factory=list)  # retrieve nodes only
 
 
 class RoundRecord(BaseModel):
@@ -130,8 +147,8 @@ class RoundRecord(BaseModel):
     answer: str | None
     final: str | None  # the FINAL: line, which graders and the receipt read (blueprint 6.8)
     signals: dict[str, float]
-    p_correct: float
-    decision: Literal["accept", "escalate", "stop"]
+    p_correct: float | None  # None until the confidence model exists (M3)
+    decision: Literal["accept", "escalate", "stop"] | None  # None until the ladder exists (M3)
     stop_reason: StopReason | None
 
 
@@ -161,11 +178,26 @@ class Trace(BaseModel):
     query: str
     preference: Preference
     analysis: Analysis
-    estimate: Estimate
+    estimate: Estimate | None  # None until the kNN estimator exists (M3)
     rounds: list[RoundRecord]
-    answer: str
-    confidence: float
+    answer: str  # what the customer sees: the best answer without its FINAL line
+    confidence: float | None  # None until the confidence model exists (M3)
     low_confidence: bool
     recorded: bool = False  # True when replayed from backend/data/recorded/
     totals: Totals
-    receipt: Receipt
+    receipt: Receipt | None  # None until receipts exist (M3)
+
+
+class RouteResponse(BaseModel):
+    """POST /v1/route: the answer and its headline numbers; the full trace is at trace_id."""
+
+    trace_id: str
+    answer: str  # without the FINAL line
+    final: str | None  # the FINAL line's text
+    tier: Tier  # the tier that gave the answer
+    escalations: int
+    confidence: float | None
+    low_confidence: bool
+    cost_usd: float
+    latency_ms: float
+    receipt: Receipt | None
