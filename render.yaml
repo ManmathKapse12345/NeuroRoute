@@ -1,0 +1,31 @@
+# Render Blueprint for the NeuroRoute API (blueprint section 11).
+# Deploy: Render dashboard > New > Blueprint > pick this repository. Variables marked `sync: false`
+# are secrets: Render asks for them once in the dashboard, and they never live in this file.
+# Schema: https://render.com/schema/render.yaml.json
+services:
+  - type: web
+    name: neuroroute-api
+    runtime: python
+    plan: free # switch to a paid instance for judging week (7-13 Dec), so it never sleeps
+    rootDir: backend # build from backend/; only changes there trigger a deploy
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.10 # pinned to match local development; Render's default can change
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false # the Vercel URL of the UI, e.g. https://neuroroute.vercel.app
+      - key: DAILY_SPEND_CAP_USD
+        value: "1.00"
+      - key: CACHE_MODE
+        value: readwrite
+      - key: LOG_LEVEL
+        value: INFO
