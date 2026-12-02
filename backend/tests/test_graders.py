@@ -11,8 +11,8 @@ ITEMS_PATH = Path(__file__).resolve().parents[2] / "bench" / "items.jsonl"
 ITEMS = [json.loads(line) for line in ITEMS_PATH.read_text(encoding="utf-8").splitlines() if line]
 
 
-def numeric(gold):
-    return {"grader": "numeric", "gold": gold}
+def numeric(gold, query=""):
+    return {"grader": "numeric", "gold": gold, "query": query}
 
 
 @pytest.mark.parametrize(
@@ -32,6 +32,25 @@ def numeric(gold):
 )
 def test_parse_number(text, value):
     assert parse_number(text) == (pytest.approx(value) if value is not None else None)
+
+
+@pytest.mark.parametrize(
+    ("question", "final", "value"),
+    [
+        ("How many seconds are in 3 hours?", "3 hours is 10,800 seconds.", 10800),
+        ("If 1 GB is 1,024 MB, how many GB is 5,120 MB?", "5,120 MB is 5 GB.", 5),
+        ("How many minutes is 0.1% of a 30-day month?", "0.1% of a 30-day month is 43.2", 43.2),
+        ("Is the window 7 or 30 days?", "30 days", 30),  # every number repeated: the first
+    ],
+)
+def test_parse_number_skips_numbers_repeated_from_the_question(question, final, value):
+    assert parse_number(final, question) == pytest.approx(value)
+
+
+def test_a_restated_question_is_graded_on_its_answer():
+    item = numeric("720", "How many hours are in a 30-day month?")
+    assert grade(item, "A 30-day month has 720 hours.").correct
+    assert not grade(item, "A 30-day month has 700 hours.").correct
 
 
 def test_numeric_tolerance_is_half_a_percent():

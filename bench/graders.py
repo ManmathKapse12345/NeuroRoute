@@ -3,9 +3,11 @@
 Every grader reads only the FINAL line (blueprint 6.8). An answer without one is wrong, whichever
 tier wrote it, so a model that ignores the contract pays for it in every run alike.
 
-- numeric: the number after the last "=" (or "≈", "→"), else the first number that is not a
-  percentage. Parses ₹, $, Indian and Western commas, and "lakh", "crore" and "million". Correct
-  within 0.5% of the gold.
+- numeric: after the last "=" (or "≈", "→") if there is one, the first number that is neither a
+  percentage nor repeated from the question, so "3 hours is 10,800 seconds" reads 10,800; if
+  every number is repeated, the first. (Until 3 Dec it took the first number, which misgraded 6
+  big-model answers that restate the question; no other logged grade changed.) Parses ₹, $,
+  Indian and Western commas, and "lakh", "crore" and "million". Correct within 0.5% of the gold.
 - exact_norm: after normalising (below) and dropping articles, the gold or one of its aliases
   appears in the FINAL line as a whole phrase.
 - key_facts: every fact appears as a whole phrase. A fact is a string or a list of accepted
@@ -54,7 +56,7 @@ def grade(item: dict[str, Any], final: str | None) -> Grade:
         return Grade(False, "no FINAL line")
     grader = item["grader"]
     if grader == "numeric":
-        return _numeric(final, float(item["gold"]))
+        return _numeric(final, float(item["gold"]), item["query"])
     if grader == "exact_norm":
         return _exact_norm(final, [item["gold"], *item.get("aliases", [])])
     if grader == "key_facts":
@@ -64,18 +66,30 @@ def grade(item: dict[str, Any], final: str | None) -> Grade:
     raise ValueError(f"unknown grader {grader!r}")
 
 
-def parse_number(text: str) -> float | None:
-    """The answer's number: after the last result mark, else the first that isn't a percentage."""
+def parse_number(text: str, question: str = "") -> float | None:
+    """The answer's number: after the last result mark, the first that is neither a percentage
+    nor repeated from the question; if every number is repeated, the first one."""
     marks = list(_RESULT_MARK.finditer(text))
     if marks:
         text = text[marks[-1].end() :]
+    found = _numbers(text)
+    asked = set(_numbers(question))
+    fresh = [value for value in found if value not in asked]
+    if fresh:
+        return fresh[0]
+    return found[0] if found else None
+
+
+def _numbers(text: str) -> list[float]:
+    """Every number in the text that isn't a percentage, with lakh, crore or million applied."""
+    values = []
     for match in _NUMBER.finditer(text):
         suffix = _AFTER_NUMBER.match(text, match.end()).group(1)
         if suffix and suffix.lower() in {"%", "percent"}:
             continue
         value = float(match.group().replace(",", ""))
-        return value * SCALES.get(suffix.lower(), 1.0) if suffix else value
-    return None
+        values.append(value * SCALES.get(suffix.lower(), 1.0) if suffix else value)
+    return values
 
 
 def normalise(text: str) -> str:
@@ -96,8 +110,8 @@ def contains(haystack: str, phrase: str, *, whole_word: bool = True) -> bool:
     return re.search(rf"(?<![a-z0-9]){re.escape(phrase)}{end}", haystack) is not None
 
 
-def _numeric(final: str, gold: float) -> Grade:
-    value = parse_number(final)
+def _numeric(final: str, gold: float, question: str) -> Grade:
+    value = parse_number(final, question)
     if value is None:
         return Grade(False, "no number in FINAL")
     ok = abs(value - gold) <= TOLERANCE * abs(gold) if gold else value == 0
