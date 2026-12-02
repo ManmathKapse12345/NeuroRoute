@@ -1,0 +1,144 @@
+"""F1, the one-line switch (blueprint 7): an OpenAI-compatible POST /v1/chat/completions.
+
+Priya changes only `base_url` (and any api_key) in her OpenAI client. NeuroRoute then:
+- reads the preference from `model`: neuroroute-cost, neuroroute-balanced (the default) or
+  neuroroute-quality;
+- routes the last user message, and passes system and developer messages on as OPERATOR NOTES
+  (blueprint 6.8). Other turns are ignored for now, and the X-NeuroRoute-Note: single-turn
+  header says so;
+- replies with a standard chat completion: the answer without its FINAL line, and usage summed
+  over every model call it made;
+- adds X-NeuroRoute-Trace, X-NeuroRoute-Cost-USD and X-NeuroRoute-Tier headers.
+
+Streaming, client-supplied tools (NeuroRoute brings its own calculator), images and unknown model
+names get a 400 in OpenAI's error format, so the SDK raises its usual BadRequestError. Sampling
+parameters such as temperature are accepted and ignored: the planner chooses them. Any bearer
+token is accepted for now; the guards protect the public demo (real auth is future work).
+"""
+
+from typing import Any
+
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from app.api.guards import SPEND_CAP_MESSAGE, limiter, openai_error, rate_limit, spend_cap_reached
+from app.pipeline import route
+from app.schemas import Preference, RouteRequest, Trace
+from app.services import Services
+
+router = APIRouter(tags=["OpenAI-compatible"])
+
+MODELS: dict[str, Preference] = {
+    "neuroroute-cost": "cost",
+    "neuroroute-balanced": "balanced",
+    "neuroroute-quality": "quality",
+}
+DEFAULT_MODEL = "neuroroute-balanced"
+_INSTRUCTION_ROLES = ("system", "developer")
+_IMAGE_PARTS = ("image_url", "input_image", "image")
+
+
+class ChatMessage(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    role: str
+    content: str | list[dict[str, Any]] | None = None
+
+
+class ChatCompletionRequest(BaseModel):
+    model_config = ConfigDict(extra="allow")  # temperature, max_tokens, ...: accepted, ignored
+
+    model: str = DEFAULT_MODEL
+    messages: list[ChatMessage] = Field(min_length=1)
+    stream: bool | None = False
+    tools: list[Any] | None = None
+
+
+def trace_headers(trace: Trace) -> dict[str, str]:
+    return {
+        "X-NeuroRoute-Trace": trace.id,
+        "X-NeuroRoute-Cost-USD": f"{trace.totals.cost_usd:.8f}",
+        "X-NeuroRoute-Tier": trace.rounds[-1].plan.tier,
+    }
+
+
+@router.post("/v1/chat/completions")
+@limiter.limit(rate_limit)
+async def chat_completions(request: Request, body: ChatCompletionRequest) -> JSONResponse:
+    """Answer the last user message as an OpenAI chat completion."""
+    if body.stream:
+        message = "Streaming isn't supported yet: send stream=false."
+        return openai_error(400, message, param="stream")
+    if body.tools:
+        message = "NeuroRoute brings its own calculator, so client tools aren't accepted."
+        return openai_error(400, message, param="tools")
+    if body.model not in MODELS:
+        message = f"Unknown model {body.model!r}. Use one of: {', '.join(MODELS)}."
+        return openai_error(400, message, param="model", code="model_not_found")
+    if any(_has_image(m.content) for m in body.messages):
+        return openai_error(400, "Images aren't supported yet.", param="messages")
+    users = [i for i, m in enumerate(body.messages) if m.role == "user"]
+    if not users:
+        return openai_error(400, "Send at least one user message.", param="messages")
+
+    last = users[-1]
+    notes = [_text(m.content) for m in body.messages if m.role in _INSTRUCTION_ROLES]
+    ignored = [
+        m for i, m in enumerate(body.messages) if i != last and m.role not in _INSTRUCTION_ROLES
+    ]
+    try:
+        route_request = RouteRequest(
+            query=_text(body.messages[last].content),
+            system="\n\n".join(n for n in notes if n) or None,
+            preference=MODELS[body.model],
+        )
+    except ValidationError:
+        message = "The last user message must have between 1 and 4,000 characters."
+        return openai_error(400, message, param="messages")
+
+    services: Services = request.app.state.services
+    if await spend_cap_reached(services):
+        return openai_error(
+            429, SPEND_CAP_MESSAGE, error_type="rate_limit_exceeded", code="daily_budget_reached"
+        )
+    trace = await route(route_request, services)
+    headers = trace_headers(trace)
+    if ignored:
+        headers["X-NeuroRoute-Note"] = "single-turn"
+    return JSONResponse(_completion(trace, body.model), headers=headers)
+
+
+def _completion(trace: Trace, model: str) -> dict[str, Any]:
+    totals = trace.totals
+    return {
+        "id": f"chatcmpl-{trace.id}",
+        "object": "chat.completion",
+        "created": int(trace.created_at.timestamp()),
+        "model": model,
+        "choices": [
+            {
+                "index": 0,
+                "message": {"role": "assistant", "content": trace.answer},
+                "finish_reason": "stop",
+                "logprobs": None,
+            }
+        ],
+        "usage": {
+            "prompt_tokens": totals.tokens_in,
+            "completion_tokens": totals.tokens_out,
+            "total_tokens": totals.tokens_in + totals.tokens_out,
+        },
+    }
+
+
+def _text(content: str | list[dict[str, Any]] | None) -> str:
+    """A message's text: the string itself, or its text parts joined."""
+    if isinstance(content, str):
+        return content
+    parts = content or []
+    return "\n".join(str(p.get("text", "")) for p in parts if p.get("type") == "text")
+
+
+def _has_image(content: str | list[dict[str, Any]] | None) -> bool:
+    return isinstance(content, list) and any(p.get("type") in _IMAGE_PARTS for p in content)

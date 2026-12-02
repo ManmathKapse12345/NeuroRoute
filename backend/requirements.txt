@@ -11,3 +11,5 @@ PyYAML==6.0.4
 fastembed==0.9.1
 onnxruntime==1.32.0
 numpy==2.5.5
+# Per-IP rate limit on the public answer endpoints (M2).
+slowapi==0.1.10

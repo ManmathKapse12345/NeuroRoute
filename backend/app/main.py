@@ -1,9 +1,11 @@
 """FastAPI app: wiring only (blueprint section 7). Endpoints live in app/api/.
 
-`create_app` is a factory so tests can pass their own settings, a mock HTTP transport and a fake
-embedder. Start-up loads the embedding model once (a few seconds) and logs how long it took and how
-much memory the process uses, because a 512 MB Render instance is the tightest limit we have
-(blueprint section 11, "day-1 memory check").
+`create_app` is a factory so tests can pass their own settings, a mock HTTP transport, a fake
+embedder and a small retriever. Start-up builds the long-lived services once (app/services.py):
+- the embedding model (a few seconds); its load time and the process's memory are logged,
+  because a 512 MB Render instance is the tightest limit we have (blueprint 11);
+- the handbook index, which must match the pages on disk, or the app refuses to start;
+- the provider client with its response cache, and the trace store.
 """
 
 import asyncio
@@ -16,18 +18,30 @@ from pathlib import Path
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi.errors import RateLimitExceeded
 
 from app import __version__
-from app.api import debug
+from app.api import debug, openai_compat
+from app.api import route as route_api
+from app.api.guards import limiter, rate_limit_exceeded
 from app.estimator.embed import Embedder, TextEmbedder, embed_query
 from app.providers.cache import ResponseCache
 from app.providers.client import ProviderClient
+from app.rag.ingest import load_index
+from app.rag.retriever import Retriever
+from app.services import Services
 from app.settings import Settings, get_settings
+from app.store import TraceStore
 
 log = logging.getLogger(__name__)
 
 # The browser can only read these custom headers if CORS exposes them (blueprint section 16).
-EXPOSED_HEADERS = ["X-NeuroRoute-Trace", "X-NeuroRoute-Cost-USD", "X-NeuroRoute-Tier"]
+EXPOSED_HEADERS = [
+    "X-NeuroRoute-Trace",
+    "X-NeuroRoute-Cost-USD",
+    "X-NeuroRoute-Tier",
+    "X-NeuroRoute-Note",
+]
 
 
 def memory_mb() -> tuple[float | None, float | None]:
@@ -65,10 +79,20 @@ async def _load_embedder() -> TextEmbedder:
     return embedder
 
 
+def _load_retriever(settings: Settings) -> Retriever:
+    """The committed handbook index; raises IndexOutOfDateError if a page changed since ingest."""
+    policy = settings.policy
+    chars_per_token = policy.usage_estimate.chars_per_token
+    chunks, vectors = load_index(chunking=policy.chunking, chars_per_token=chars_per_token)
+    log.info("handbook index: %d chunks", len(chunks))
+    return Retriever(chunks, vectors, policy.retrieval, chars_per_token)
+
+
 def create_app(
     settings: Settings | None = None,
     http_client: httpx.AsyncClient | None = None,
     embedder: TextEmbedder | None = None,
+    retriever: Retriever | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     logging.basicConfig(level=settings.env.log_level.upper())
@@ -77,16 +101,26 @@ def create_app(
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         cache = ResponseCache(settings.env.sqlite_path, settings.env.cache_mode)
         client = ProviderClient(settings, cache, http_client=http_client)
+        store = TraceStore(settings.env.sqlite_path)
         app.state.settings = settings
         app.state.client = client
-        app.state.embedder = embedder if embedder is not None else await _load_embedder()
+        app.state.services = Services(
+            settings=settings,
+            client=client,
+            embedder=embedder if embedder is not None else await _load_embedder(),
+            retriever=retriever if retriever is not None else _load_retriever(settings),
+            store=store,
+        )
         try:
             yield
         finally:
             await client.aclose()
             cache.close()
+            store.close()
 
     app = FastAPI(title="NeuroRoute API", version=__version__, lifespan=lifespan)
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.env.origins,
@@ -112,6 +146,8 @@ def create_app(
             "peak_memory_mb": peak,
         }
 
+    app.include_router(route_api.router)
+    app.include_router(openai_compat.router)
     if settings.env.debug_token is not None:
         # TODO(remove before submission, M5): temporary endpoint that spends real credit.
         app.include_router(debug.router)

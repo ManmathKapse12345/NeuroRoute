@@ -30,8 +30,9 @@ calculator: {max_chars: 200, max_exponent: 10, max_abs_result: 1.0e+15, max_call
 # Tokens are estimated at usage_estimate.chars_per_token, like everywhere else.
 chunking: {window_tokens: 400, overlap_tokens: 60}
 
-# Public answer endpoints (blueprint 7 and 13): per-IP rate limit and input cap.
-api: {rate_limit: "10/minute", max_input_chars: 4000}
+# Public answer endpoints (blueprint 7 and 13): per-IP rate limit, in slowapi's syntax. The
+# 4,000-character input cap is part of the request schema (RouteRequest in schemas.py).
+api: {rate_limit: "10/minute"}
 
 # Executor (blueprint 6.5): a node that runs longer than this is stopped and marked "timeout".
 # Each model call also has its own timeout in tiers.yaml; these are backstops for a whole node,

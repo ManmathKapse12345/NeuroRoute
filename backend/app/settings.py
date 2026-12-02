@@ -166,7 +166,6 @@ class ChunkingPolicy(_Config):
 
 class ApiPolicy(_Config):
     rate_limit: str  # slowapi syntax, e.g. "10/minute"
-    max_input_chars: int = Field(ge=1)
 
 
 class NodeTimeouts(_Config):

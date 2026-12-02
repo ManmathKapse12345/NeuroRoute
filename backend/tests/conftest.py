@@ -8,14 +8,17 @@ import hashlib
 import json
 import re
 from collections import defaultdict
-from collections.abc import AsyncIterator, Iterator, Sequence
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from typing import Any
 
 import httpx
 import numpy as np
 import pytest
+from fastapi.testclient import TestClient
 
+from app.api.guards import limiter
 from app.estimator.embed import DIMENSIONS, normalise
+from app.main import create_app
 from app.providers.cache import ResponseCache
 from app.providers.client import ProviderClient
 from app.rag.ingest import load_index
@@ -203,3 +206,26 @@ def services(
     store = TraceStore(tmp_path / "traces.sqlite")
     yield Services(pipeline_settings, client, FakeEmbedder(), retriever, store)
     store.close()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits() -> None:
+    """The rate limiter keeps its counters per process; start every test from zero."""
+    limiter.reset()
+
+
+@pytest.fixture
+def make_api(
+    pipeline_settings: Settings, retriever: Retriever, fake: FakeProviders
+) -> Callable[..., TestClient]:
+    """A test client for the full app with mocked providers; keyword arguments override Env."""
+
+    def make(**env: Any) -> TestClient:
+        settings = pipeline_settings.model_copy(
+            update={"env": pipeline_settings.env.model_copy(update=env)}
+        )
+        http = httpx.AsyncClient(transport=httpx.MockTransport(fake.handler))
+        app = create_app(settings, http_client=http, embedder=FakeEmbedder(), retriever=retriever)
+        return TestClient(app)
+
+    return make
