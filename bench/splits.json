@@ -1,0 +1,63 @@
+{
+  "seed": 7,
+  "calibration_share": 0.4,
+  "items_sha256": "53c0a6cd718ea6ef97dfd6077af4586eedc30b5654a03067522ff5a680d7984d",
+  "counts": {
+    "complex": {
+      "calibration": 5,
+      "test": 8
+    },
+    "easy": {
+      "calibration": 6,
+      "test": 8
+    },
+    "moderate": {
+      "calibration": 5,
+      "test": 8
+    }
+  },
+  "calibration": [
+    "easy-001",
+    "easy-004",
+    "easy-008",
+    "easy-011",
+    "easy-013",
+    "easy-014",
+    "mod-002",
+    "mod-003",
+    "mod-004",
+    "mod-008",
+    "mod-012",
+    "cpx-002",
+    "cpx-004",
+    "cpx-007",
+    "cpx-009",
+    "cpx-gsm-0443"
+  ],
+  "test": [
+    "easy-002",
+    "easy-003",
+    "easy-005",
+    "easy-006",
+    "easy-007",
+    "easy-009",
+    "easy-010",
+    "easy-012",
+    "mod-001",
+    "mod-005",
+    "mod-006",
+    "mod-007",
+    "mod-009",
+    "mod-010",
+    "mod-011",
+    "mod-013",
+    "cpx-001",
+    "cpx-003",
+    "cpx-005",
+    "cpx-006",
+    "cpx-008",
+    "cpx-gsm-0007",
+    "cpx-gsm-0708",
+    "cpx-gsm-1073"
+  ]
+}
