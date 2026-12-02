@@ -10,8 +10,9 @@ It escalates only when it is unsure, and shows a receipt for every answer.
 >   question analyzer, handbook search over 40 pages, a calculator tool, the planner and executor,
 >   `/v1/route` with a full trace at `/v1/traces/{id}`, and a bare Playground: a support chat on the
 >   left, the raw trace of each answer on the right.
-> - **Under way:** the benchmark's fixed runs (small, medium and large model over 150 questions).
->   This README shows no benchmark numbers until the runs are complete and summarised.
+> - **Done:** the benchmark's four fixed baseline runs (small, medium and large model with the
+>   handbook, and the large model without it), logged in [`bench/raw/`](bench/raw/). This README
+>   shows no benchmark numbers until the report that compares NeuroRoute with them exists.
 > - **Next:** escalating when unsure and double-checking answers (M3), the benchmark report (M4),
 >   the receipt and graph view (M5).
 
