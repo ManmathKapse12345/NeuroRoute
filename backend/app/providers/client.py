@@ -6,7 +6,9 @@ the answer came from the cache, and which model answered (blueprint 6.1). A call
 1. Build the request for the role from tiers.yaml: model, parameters, provider-specific fields.
 2. If CACHE_MODE allows and this exact request was seen before, return the stored response.
 3. Call the provider with the role's timeout. On a 429, a 5xx or a connection error, retry once,
-   waiting Retry-After if the provider sent it, else 0.8 s plus jitter (policy.yaml).
+   waiting Retry-After if the provider sent it, else 0.8 s plus jitter (policy.yaml). A model
+   with `throttle_rpm` in tiers.yaml (rate_limits) first waits for its next free slot, so its
+   requests start at least 60/throttle_rpm seconds apart and a per-minute cap is never hit.
 4. If that still fails, or the call timed out, try the role's fallback model once. Benchmark calls
    skip fallbacks marked live_only, so benchmark numbers never mix in a different tier.
 5. If that fails too, raise ProviderError. Other errors (a 400, a bad key) are raised at once,
@@ -120,14 +122,17 @@ class ProviderClient:
         http_client: httpx.AsyncClient | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         rand: Callable[[], float] = random.random,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
-        """`http_client`, `sleep` and `rand` can be replaced in tests (mock transport, no waits)."""
+        """`http_client`, `sleep`, `rand` and `clock` can be replaced in tests (no real waits)."""
         self._settings = settings
         self._cache = cache
         self._http_client = http_client
         self._sleep = sleep
         self._rand = rand
+        self._clock = clock
         self._sdk: dict[str, AsyncOpenAI] = {}
+        self._next_slot: dict[str, float] = {}  # throttled "provider/model" -> next free start
 
     async def complete(
         self,
@@ -202,6 +207,7 @@ class ProviderClient:
         attempts = 0
         while True:
             attempts += 1
+            await self._pace(spec)
             started = time.perf_counter()
             try:
                 completion = await sdk.chat.completions.create(
@@ -261,6 +267,20 @@ class ProviderClient:
                 api_key=api_key, base_url=cfg.base_url, max_retries=0, http_client=self._http_client
             )
         return self._sdk[provider]
+
+    async def _pace(self, spec: ModelSpec) -> None:
+        """Wait for this model's next request slot, if tiers.yaml gives it a throttle_rpm.
+
+        The slot is reserved before any await, so concurrent callers queue one slot apart.
+        """
+        rpm = self._settings.tiers.rate_limits.get(spec.key, {}).get("throttle_rpm")
+        if not rpm:
+            return
+        now = self._clock()
+        start = max(now, self._next_slot.get(spec.key, now))
+        self._next_slot[spec.key] = start + 60 / rpm
+        if start > now:
+            await self._sleep(start - now)
 
     def _retry_wait(self, error: Exception) -> float:
         policy = self._settings.policy.provider_retry

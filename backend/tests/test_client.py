@@ -1,4 +1,7 @@
-"""Provider client: request shape, retry then fallback, and error handling (blueprint 6.1)."""
+"""Provider client: request shape, retries, fallbacks, pacing and errors (blueprint 6.1)."""
+
+import asyncio
+from typing import Any
 
 import httpx
 import pytest
@@ -107,6 +110,51 @@ async def test_retry_wait_is_capped(client, fake, sleeps):
     fake.add(OPENROUTER, error(429, headers={"retry-after": "600"}), ok())
     await client.complete("S", MESSAGES)
     assert sleeps == [20.0]  # policy.yaml provider_retry.max_wait_s
+
+
+@pytest.fixture
+async def paced(settings, fake):
+    """A client on a clock that stands still unless the test moves it; waits are recorded."""
+    clock: dict[str, Any] = {"now": 100.0, "waits": []}
+
+    async def record(seconds: float) -> None:
+        clock["waits"].append(seconds)
+
+    http = httpx.AsyncClient(transport=httpx.MockTransport(fake.handler))
+    cache = ResponseCache(settings.env.sqlite_path, settings.env.cache_mode)
+    client = ProviderClient(
+        settings,
+        cache,
+        http_client=http,
+        sleep=record,
+        rand=lambda: 0.0,
+        clock=lambda: clock["now"],
+    )
+    yield client, clock
+    await client.aclose()
+    await http.aclose()
+    cache.close()
+
+
+L_SLOT_S = 60 / 18  # tiers.yaml: throttle_rpm 18 for tier L's model
+
+
+async def test_throttled_model_queues_requests_one_slot_apart(paced, fake):
+    client, clock = paced
+    fake.add(OPENROUTER, ok(), ok(), ok())
+    questions = [[{"role": "user", "content": f"Question {i}"}] for i in range(3)]
+    await asyncio.gather(*(client.complete("L", q) for q in questions))
+    assert clock["waits"] == pytest.approx([L_SLOT_S, 2 * L_SLOT_S])
+
+
+async def test_throttle_counts_time_already_passed_and_skips_other_models(paced, fake):
+    client, clock = paced
+    fake.add(OPENROUTER, ok(), ok(), ok())
+    await client.complete("L", [{"role": "user", "content": "First"}])
+    clock["now"] += L_SLOT_S  # the first call took a whole slot
+    await client.complete("L", [{"role": "user", "content": "Second"}])
+    await client.complete("S", [{"role": "user", "content": "Third"}])  # S has no throttle_rpm
+    assert clock["waits"] == []
 
 
 async def test_two_5xx_use_the_fallback_and_record_it(client, fake, sleeps):
