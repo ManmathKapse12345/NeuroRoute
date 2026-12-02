@@ -175,6 +175,12 @@ class NodeTimeouts(_Config):
     analyze: float = Field(gt=0)
 
 
+class RulesPolicy(_Config):
+    chitchat_max_words: int = Field(ge=1)
+    short_max_words: int = Field(ge=1)
+    fresh_from_year: int  # a year from this one on is a fresh-information cue
+
+
 class PolicyConfig(_Config):
     budget: Budget
     knn: KnnPolicy
@@ -189,6 +195,7 @@ class PolicyConfig(_Config):
     chunking: ChunkingPolicy
     api: ApiPolicy
     node_timeout_s: NodeTimeouts
+    rules: RulesPolicy
 
 
 class Settings(_Config):

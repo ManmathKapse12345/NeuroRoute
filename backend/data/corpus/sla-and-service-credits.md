@@ -1,5 +1,8 @@
 # Uptime commitment and service credits
 
+Acme Cloud's service level agreement (SLA) sets a monthly uptime commitment for each plan, and the
+service credits you receive when we miss it.
+
 ## Uptime commitments
 
 | Plan | Monthly uptime commitment | Service credits |

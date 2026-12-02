@@ -37,3 +37,8 @@ api: {rate_limit: "10/minute", max_input_chars: 4000}
 # Each model call also has its own timeout in tiers.yaml; these are backstops for a whole node,
 # which can make several calls (the calculator loop).
 node_timeout_s: {retrieve: 10, generate: 150, analyze: 20}
+
+# Rules pass (blueprint 6.2): the analyzer model is skipped for chit-chat of at most
+# chitchat_max_words, a bare arithmetic expression, or a question of at most short_max_words
+# with no cue at all. A year from fresh_from_year on is a fresh-information cue.
+rules: {chitchat_max_words: 8, short_max_words: 12, fresh_from_year: 2026}
