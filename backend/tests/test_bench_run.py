@@ -1,0 +1,173 @@
+"""Benchmark runner (bench/run.py): logging, resuming, the spend cap, provider failures, replay.
+
+Providers are mocked; the raw logs go to a temporary folder.
+"""
+
+import json
+
+import pytest
+
+from app.providers.cache import ResponseCache
+from app.providers.client import ProviderClient
+from app.services import Services
+from bench.run import (
+    SpendGuard,
+    call_stats,
+    estimate,
+    import_calls,
+    load_records,
+    record_keys,
+    refusing_http_client,
+    replay,
+    run_items,
+    run_live,
+)
+from tests.conftest import GROQ, OPENROUTER, FakeEmbedder, error, ok
+
+ITEMS = [
+    {"id": "easy-1", "split": "test", "category": "easy", "query": "What does SLA stand for?",
+     "grader": "exact_norm", "gold": "service level agreement"},
+    {"id": "mod-1", "split": "calibration", "category": "moderate",
+     "query": "How long do I have to ask for a refund on a monthly plan?",
+     "grader": "key_facts", "gold": "7 days", "key_facts": ["7 days"]},
+    {"id": "cpx-1", "split": "test", "category": "complex",
+     "query": "Starter to Pro with 15 of 30 days left: what do I pay, with GST?",
+     "grader": "numeric", "gold": "1770"},
+    {"id": "easy-2", "split": "calibration", "category": "easy", "query": "Hi there!",
+     "grader": "constraint", "gold": "(a greeting)", "constraints": {"must_include_any": ["help"]}},
+]  # fmt: skip
+SLA = ok(text="SLA means service level agreement.\nFINAL: service level agreement")
+REFUND = ok(text="You have 7 days from the charge.\nFINAL: 7 days")
+
+
+def usage(*readings: float):
+    """A stand-in for OpenRouter's usage figure: these readings, in order."""
+    values = iter(readings)
+
+    async def read() -> float:
+        return next(values)
+
+    return read
+
+
+@pytest.fixture
+def cache(pipeline_settings):
+    """A second connection to the test's response cache, as the runner opens one."""
+    cache = ResponseCache(pipeline_settings.env.sqlite_path, "readwrite")
+    yield cache
+    cache.close()
+
+
+async def started_guard(cap: float = 6.0, spent: float = 0.5) -> SpendGuard:
+    guard = SpendGuard(cap, usage(spent))
+    await guard.start()
+    return guard
+
+
+def test_run_items_alternate_categories_and_keep_to_the_split():
+    every = ["easy-1", "mod-1", "cpx-1", "easy-2"]
+    assert [i["id"] for i in run_items("fixed_S_rag", ITEMS)] == every
+    assert [i["id"] for i in run_items("fixed_L_plain", ITEMS)] == ["easy-1", "cpx-1"]
+
+
+async def test_a_run_logs_grades_exports_and_resumes(services, fake, cache, tmp_path):
+    raw = tmp_path / "raw"
+    fake.add(OPENROUTER, SLA, REFUND)
+    guard = await started_guard()
+    outcome = await run_live("fixed_S_rag", ITEMS, services, cache, guard, raw=raw, limit=2)
+
+    assert (outcome.finished, outcome.correct, outcome.stop_reason) == (2, 2, None)
+    records = load_records("fixed_S_rag", raw)
+    assert list(records) == ["easy-1", "mod-1"]
+    assert records["mod-1"]["final"] == "7 days"
+    assert records["mod-1"]["tier"] == "S"
+    assert records["mod-1"]["new_cost_usd"] > 0
+    assert guard.added_usd == pytest.approx(sum(r["new_cost_usd"] for r in records.values()))
+    calls = [json.loads(line) for line in (raw / "calls.jsonl").read_text("utf-8").splitlines()]
+    assert {c["key"] for c in calls} == {k for r in records.values() for k in record_keys(r)}
+
+    fake.add(OPENROUTER, ok(text="FINAL: ₹1,770"), ok(text="Hello! How can I help?\nFINAL: Hi!"))
+    outcome = await run_live("fixed_S_rag", ITEMS, services, cache, guard, raw=raw)
+    assert outcome.finished == 2  # only the two missing items ran
+    assert len(fake.requests) == 4
+    records = load_records("fixed_S_rag", raw)
+    assert list(records) == ["easy-1", "mod-1", "cpx-1", "easy-2"]
+    assert records["cpx-1"]["correct"] and not records["easy-2"]["correct"]  # "Hi!" lacks "help"
+
+
+async def test_a_provider_failure_stops_the_run_unlogged(services, fake, cache, tmp_path):
+    raw = tmp_path / "raw"
+    fake.add(OPENROUTER, error(429), error(429))
+    fake.add(GROQ, error(429), error(429))  # tier S's fallback fails as well
+    outcome = await run_live("fixed_S_rag", ITEMS, services, cache, await started_guard(), raw=raw)
+    assert outcome.finished == 0
+    assert outcome.stop_reason.startswith("provider failure on easy-1: r0.generate")
+    assert load_records("fixed_S_rag", raw) == {}  # rerunning starts from this item
+
+
+async def test_a_model_failure_is_logged_as_wrong(services, fake, cache, tmp_path):
+    raw = tmp_path / "raw"
+    fake.add(OPENROUTER, ok(text="", finish_reason="length"))
+    guard = await started_guard()
+    await run_live("fixed_S_rag", ITEMS, services, cache, guard, raw=raw, limit=1)
+    record = load_records("fixed_S_rag", raw)["easy-1"]
+    assert (record["correct"], record["grade"], record["final"]) == (False, "no FINAL line", None)
+
+
+async def test_the_spend_cap_stops_a_run_before_it_spends(services, fake, cache, tmp_path):
+    guard = await started_guard(cap=0.001, spent=0.001)
+    outcome = await run_live("fixed_S_rag", ITEMS, services, cache, guard, raw=tmp_path / "raw")
+    assert outcome.finished == 0
+    assert outcome.stop_reason.startswith("spend cap")
+    assert fake.requests == []
+
+
+async def test_spend_guard_takes_the_larger_of_reported_and_own_totals():
+    guard = SpendGuard(2.0, usage(1.0, 1.2))
+    await guard.start()
+    guard.add(0.5)
+    await guard.refresh()  # OpenRouter's figure lags behind our own
+    assert guard.spent_usd == 1.5
+    assert guard.allows(0.5)
+    assert not guard.allows(0.51)
+
+
+async def test_replay_from_bench_raw_needs_no_provider(services, fake, cache, tmp_path):
+    raw = tmp_path / "raw"
+    fake.add(OPENROUTER, SLA, REFUND)
+    await run_live("fixed_S_rag", ITEMS, services, cache, await started_guard(), raw=raw, limit=2)
+
+    async def no_wait(seconds: float) -> None:
+        return None
+
+    fresh = ResponseCache(tmp_path / "fresh.sqlite", "read")  # a fresh clone's empty cache
+    refusing = refusing_http_client()
+    client = ProviderClient(services.settings, fresh, http_client=refusing, sleep=no_wait)
+    clone = Services(services.settings, client, FakeEmbedder(), services.retriever)
+    try:
+        assert await replay(["fixed_S_rag"], ITEMS, clone, raw=raw) == 2  # nothing cached yet
+        assert import_calls(fresh, raw) == 2
+        assert import_calls(fresh, raw) == 0  # loading twice adds nothing
+        assert await replay(["fixed_S_rag"], ITEMS, clone, raw=raw) == 0
+    finally:
+        await refusing.aclose()
+        fresh.close()
+
+
+async def test_estimate_uses_priors_then_what_the_run_logged(
+    services, fake, cache, tmp_path, capsys
+):
+    raw = tmp_path / "raw"
+    policy = services.settings.policy
+    prior = call_stats("fixed_S_rag", {}, policy)
+    assert prior.measured_items == 0
+    assert prior.tokens_out == policy.benchmark.prior_tokens_out["S"]
+
+    fake.add(OPENROUTER, SLA)
+    await run_live("fixed_S_rag", ITEMS, services, cache, await started_guard(), raw=raw, limit=1)
+    measured = call_stats("fixed_S_rag", load_records("fixed_S_rag", raw), policy)
+    assert (measured.measured_items, measured.tokens_in, measured.tokens_out) == (1, 100, 40)
+
+    left = await estimate(ITEMS, services.settings, raw, usage(0.25))
+    assert left > 0
+    assert "fits" in capsys.readouterr().out

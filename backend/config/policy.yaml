@@ -39,6 +39,20 @@ api: {rate_limit: "10/minute"}
 # which can make several calls (the calculator loop).
 node_timeout_s: {retrieve: 10, generate: 150, analyze: 20, finalize: 5}
 
+# Benchmark runner (bench/run.py, blueprint 9). A run never lets total paid spend pass spend_cap_usd
+# (CLAUDE.md rule 6): it reads OpenRouter's usage figure for our key every usage_refresh_items items.
+# The estimate uses the per-call token means a run has logged (means, because cost adds up), and
+# these priors per model call until it has logged any. S and M output priors sit above the medians
+# of the calls cached on 3 Dec (81 and 125 tokens); L has no measurements yet, so its guess is
+# deliberately high. Those calls took about 1,450 tokens in with a 12-chunk context; top_k 5 is less.
+benchmark:
+  spend_cap_usd: 6.0
+  concurrency: 4
+  usage_refresh_items: 20
+  prior_calls_per_item: {rag: 1.3, plain: 1.0}
+  prior_tokens_in: {rag: 1000, plain: 250}
+  prior_tokens_out: {S: 150, M: 300, L: 800}
+
 # Rules pass (blueprint 6.2): the analyzer model is skipped for chit-chat of at most
 # chitchat_max_words, a bare arithmetic expression, or a question of at most short_max_words
 # with no cue at all. A year from fresh_from_year on is a fresh-information cue.

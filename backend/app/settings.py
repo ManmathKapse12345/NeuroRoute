@@ -181,6 +181,15 @@ class RulesPolicy(_Config):
     fresh_from_year: int  # a year from this one on is a fresh-information cue
 
 
+class BenchmarkPolicy(_Config):
+    spend_cap_usd: float = Field(gt=0)  # total paid spend, all calls on our OpenRouter key
+    concurrency: int = Field(ge=1)  # items in flight at once
+    usage_refresh_items: int = Field(ge=1)  # re-read OpenRouter's usage after this many items
+    prior_calls_per_item: dict[Literal["rag", "plain"], float]
+    prior_tokens_in: dict[Literal["rag", "plain"], int]  # per model call
+    prior_tokens_out: dict[Tier, int]  # per model call, hidden reasoning included
+
+
 class PolicyConfig(_Config):
     budget: Budget
     knn: KnnPolicy
@@ -196,6 +205,7 @@ class PolicyConfig(_Config):
     api: ApiPolicy
     node_timeout_s: NodeTimeouts
     rules: RulesPolicy
+    benchmark: BenchmarkPolicy
 
 
 class Settings(_Config):

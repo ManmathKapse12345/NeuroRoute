@@ -29,12 +29,22 @@ api:
 ui:
 	cd frontend && npm run dev
 
-# Stubs until M2 builds bench/run.py. They fail on purpose so nothing pretends to have run.
+# Benchmark (bench/run.py). bench-estimate makes no model calls. `make bench` replays every logged
+# run from the cache with live calls refused (CACHE_MODE=read, the default); with
+# CACHE_MODE=readwrite RUN=<run> [LIMIT=n] it runs that run's missing items, which spends credit.
+CACHE_MODE ?= read
+RUN ?= fixed_S_rag
+LIMIT ?=
+
 bench-estimate:
-	@$(PY) -c "import sys; sys.exit('bench-estimate arrives in M2 (bench/run.py)')"
+	$(PY) bench/run.py estimate
 
 bench:
-	@$(PY) -c "import sys; sys.exit('bench arrives in M2 (bench/run.py); CACHE_MODE=read replays it')"
+ifeq ($(CACHE_MODE),readwrite)
+	$(PY) bench/run.py run $(RUN) $(if $(LIMIT),--limit $(LIMIT))
+else
+	$(PY) bench/run.py replay
+endif
 
 demo-check:
 	$(PY) scripts/demo_check.py --base-url $(BASE_URL)
