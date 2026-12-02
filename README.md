@@ -10,6 +10,12 @@ It escalates only when it is unsure, and shows a receipt for every answer.
 > health endpoint; a status page. **Next:** the planner, the OpenAI-compatible endpoint and the
 > benchmark. No benchmark numbers exist yet, so this README shows none.
 
+## Live
+
+- UI: https://neuroroute-shn.vercel.app (Vercel)
+- API: https://neuroroute-api-aru4.onrender.com/health (Render free instance: after about 15 minutes
+  idle, the first request takes up to a minute while it wakes up)
+
 ## Quick start
 
 Requirements: Python 3.14 and Node 24.
@@ -41,7 +47,7 @@ The `Makefile` wraps these (`make test`, `make lint`, `make smoke`, `make api`, 
 | Small (S) | gpt-oss-20b, low reasoning effort | Groq |
 | Medium (M) | gpt-oss-120b, medium or high effort | Groq |
 | Large (L) | GPT-6.2 Sol, low effort | OpenRouter |
-| Double-check | Gemini 3.8 Flash, low effort | Google Gemini API |
+| Double-check | Gemini 3.8 Flash, low effort | Google Gemini API; the same model through OpenRouter if Google's API is overloaded (live app only, never in the benchmark) |
 
 Prices, with their sources and the date each was checked, are in
 [`backend/config/prices.yaml`](backend/config/prices.yaml). Model settings, fallbacks and published
