@@ -139,6 +139,9 @@ class NodeRecord(BaseModel):
     error: str | None = None
     summary: str = ""
     chunks: list[ChunkRef] = Field(default_factory=list)  # retrieve nodes only
+    # Cache keys of the node's model calls, in order: benchmark logs export these responses to
+    # bench/raw/ so a fresh clone can replay every run from the cache.
+    cache_keys: list[str] = Field(default_factory=list)
 
 
 class RoundRecord(BaseModel):

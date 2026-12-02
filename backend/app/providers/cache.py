@@ -54,6 +54,22 @@ def cache_key(
     return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
 
 
+def _row_dict(row: tuple[Any, ...]) -> dict[str, Any]:
+    """One llm_cache row as an exportable dict, with the JSON columns parsed."""
+    key, provider, model, request, response, tokens_in, tokens_out, latency_ms, created_at = row
+    return {
+        "key": key,
+        "provider": provider,
+        "model": model,
+        "request": json.loads(request),
+        "response": json.loads(response),
+        "tokens_in": tokens_in,
+        "tokens_out": tokens_out,
+        "latency_ms": latency_ms,
+        "created_at": created_at,
+    }
+
+
 @dataclass(frozen=True)
 class CachedResponse:
     response: dict[str, Any]  # the provider's chat-completion JSON, as received
@@ -109,6 +125,53 @@ class ResponseCache:
             if self._db is not None:
                 self._db.close()
                 self._db = None
+
+    # The three methods below serve the benchmark command line (bench/run.py), not the event loop:
+    # they copy entries between this table and bench/raw/calls.jsonl, so a fresh clone can replay.
+
+    def keys(self) -> set[str]:
+        """Every cached key, so the benchmark can tell a new (paid) call from a reused one."""
+        with self._lock:
+            if self._db is None:
+                return set()
+            return {row[0] for row in self._db.execute("SELECT key FROM llm_cache")}
+
+    def export_rows(self, keys: list[str]) -> list[dict[str, Any]]:
+        """These keys' entries as plain dicts, in the given order; unknown keys are skipped."""
+        rows = []
+        with self._lock:
+            if self._db is None:
+                return []
+            for key in keys:
+                row = self._db.execute("SELECT * FROM llm_cache WHERE key = ?", (key,)).fetchone()
+                if row:
+                    rows.append(_row_dict(row))
+        return rows
+
+    def import_rows(self, rows: list[dict[str, Any]]) -> int:
+        """Add exported entries that are missing, even in "read" mode; returns how many were new."""
+        added = 0
+        with self._lock:
+            if self._db is None:
+                return 0
+            for r in rows:
+                cursor = self._db.execute(
+                    "INSERT OR IGNORE INTO llm_cache VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        r["key"],
+                        r["provider"],
+                        r["model"],
+                        canonical_json(r["request"]),
+                        canonical_json(r["response"]),
+                        r["tokens_in"],
+                        r["tokens_out"],
+                        r["latency_ms"],
+                        r["created_at"],
+                    ),
+                )
+                added += cursor.rowcount
+            self._db.commit()
+        return added
 
     def _get(self, key: str) -> CachedResponse | None:
         with self._lock:

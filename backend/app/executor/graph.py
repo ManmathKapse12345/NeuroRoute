@@ -121,4 +121,5 @@ def make_record(
         error=result.error,
         summary=result.summary,
         chunks=result.chunks,
+        cache_keys=[call.cache_key for call in calls],
     )
