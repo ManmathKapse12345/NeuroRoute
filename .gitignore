@@ -1,0 +1,27 @@
+# secrets
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# runtime data (benchmark raw logs in bench/raw/ ARE committed)
+*.sqlite
+*.sqlite3
+*.db
+backend/models/
+
+# node
+node_modules/
+frontend/dist/
+
+# os
+.DS_Store
+Thumbs.db
