@@ -1,14 +1,14 @@
 {
   "metrics": {
     "basis": "measured: 5-fold cross-validation grouped by question, out of fold",
-    "auroc": 0.7712,
+    "auroc": 0.7792,
     "auroc_95": [
-      0.612,
-      0.9954
+      0.6364,
+      0.9953
     ],
     "auroc_prior_only": 0.7582,
-    "brier": 0.0476,
-    "ece": 0.0158,
+    "brier": 0.0437,
+    "ece": 0.021,
     "rows": 809,
     "questions": 60,
     "base_rate": 0.9221,
@@ -17,17 +17,17 @@
       "S": {
         "rows": 170,
         "accuracy": 0.8059,
-        "auroc": 0.8848
+        "auroc": 0.8792
       },
       "M": {
         "rows": 384,
         "accuracy": 0.9531,
-        "auroc": 0.5458
+        "auroc": 0.5804
       },
       "L": {
         "rows": 255,
         "accuracy": 0.9529,
-        "auroc": 0.704
+        "auroc": 0.6835
       }
     }
   },
@@ -36,53 +36,53 @@
       "from": 0.0,
       "to": 0.2,
       "rows": 11,
-      "mean_p": 0.1274,
+      "mean_p": 0.1336,
       "accuracy": 0.0
     },
     {
       "from": 0.2,
       "to": 0.4,
-      "rows": 5,
-      "mean_p": 0.3129,
+      "rows": 12,
+      "mean_p": 0.3322,
       "accuracy": 0.0
     },
     {
       "from": 0.4,
       "to": 0.6,
-      "rows": 8,
-      "mean_p": 0.4666,
-      "accuracy": 0.125
+      "rows": 7,
+      "mean_p": 0.5275,
+      "accuracy": 0.0
     },
     {
       "from": 0.6,
       "to": 0.8,
-      "rows": 31,
-      "mean_p": 0.7524,
-      "accuracy": 0.7097
+      "rows": 21,
+      "mean_p": 0.7706,
+      "accuracy": 0.9048
     },
     {
       "from": 0.8,
       "to": 1.0,
-      "rows": 754,
-      "mean_p": 0.9512,
-      "accuracy": 0.9589
+      "rows": 758,
+      "mean_p": 0.9525,
+      "accuracy": 0.9591
     }
   ],
   "tau": {
     "S": {
-      "cost": 0.2461,
-      "balanced": 0.6803,
-      "quality": 0.7765
+      "cost": 0.2211,
+      "balanced": 0.7333,
+      "quality": 0.8012
     },
     "M": {
-      "cost": 0.3779,
-      "balanced": 0.3779,
-      "quality": 0.4684
+      "cost": 0.3249,
+      "balanced": 0.3249,
+      "quality": 0.3249
     },
     "L": {
-      "cost": 0.4341,
-      "balanced": 0.4341,
-      "quality": 0.4341
+      "cost": 0.3986,
+      "balanced": 0.3986,
+      "quality": 0.3986
     }
   },
   "curve": [
@@ -106,9 +106,9 @@
       "preference": "cost",
       "tier": "S",
       "tau": 0.1,
-      "accepted": 67,
+      "accepted": 68,
       "of": 68,
-      "accuracy": 0.806
+      "accuracy": 0.7941
     },
     {
       "preference": "cost",
@@ -186,25 +186,25 @@
       "preference": "cost",
       "tier": "S",
       "tau": 0.6,
-      "accepted": 60,
+      "accepted": 59,
       "of": 68,
-      "accuracy": 0.8833
+      "accuracy": 0.9153
     },
     {
       "preference": "cost",
       "tier": "S",
       "tau": 0.65,
-      "accepted": 58,
+      "accepted": 59,
       "of": 68,
-      "accuracy": 0.9138
+      "accuracy": 0.9153
     },
     {
       "preference": "cost",
       "tier": "S",
       "tau": 0.7,
-      "accepted": 57,
+      "accepted": 58,
       "of": 68,
-      "accuracy": 0.9123
+      "accuracy": 0.9138
     },
     {
       "preference": "cost",
@@ -218,9 +218,9 @@
       "preference": "cost",
       "tier": "S",
       "tau": 0.8,
-      "accepted": 48,
+      "accepted": 50,
       "of": 68,
-      "accuracy": 0.9375
+      "accuracy": 0.9
     },
     {
       "preference": "cost",
@@ -314,105 +314,105 @@
       "preference": "cost",
       "tier": "M",
       "tau": 0.35,
-      "accepted": 128,
+      "accepted": 126,
       "of": 128,
-      "accuracy": 0.9531
+      "accuracy": 0.9683
     },
     {
       "preference": "cost",
       "tier": "M",
       "tau": 0.4,
-      "accepted": 127,
+      "accepted": 126,
       "of": 128,
-      "accuracy": 0.9606
+      "accuracy": 0.9683
     },
     {
       "preference": "cost",
       "tier": "M",
       "tau": 0.45,
-      "accepted": 127,
+      "accepted": 126,
       "of": 128,
-      "accuracy": 0.9606
+      "accuracy": 0.9683
     },
     {
       "preference": "cost",
       "tier": "M",
       "tau": 0.5,
-      "accepted": 127,
+      "accepted": 126,
       "of": 128,
-      "accuracy": 0.9606
+      "accuracy": 0.9683
     },
     {
       "preference": "cost",
       "tier": "M",
       "tau": 0.55,
-      "accepted": 127,
+      "accepted": 126,
       "of": 128,
-      "accuracy": 0.9606
+      "accuracy": 0.9683
     },
     {
       "preference": "cost",
       "tier": "M",
       "tau": 0.6,
-      "accepted": 127,
+      "accepted": 126,
       "of": 128,
-      "accuracy": 0.9606
+      "accuracy": 0.9683
     },
     {
       "preference": "cost",
       "tier": "M",
       "tau": 0.65,
-      "accepted": 127,
+      "accepted": 126,
       "of": 128,
-      "accuracy": 0.9606
+      "accuracy": 0.9683
     },
     {
       "preference": "cost",
       "tier": "M",
       "tau": 0.7,
-      "accepted": 127,
+      "accepted": 126,
       "of": 128,
-      "accuracy": 0.9606
+      "accuracy": 0.9683
     },
     {
       "preference": "cost",
       "tier": "M",
       "tau": 0.75,
-      "accepted": 127,
+      "accepted": 126,
       "of": 128,
-      "accuracy": 0.9606
+      "accuracy": 0.9683
     },
     {
       "preference": "cost",
       "tier": "M",
       "tau": 0.8,
-      "accepted": 125,
+      "accepted": 126,
       "of": 128,
-      "accuracy": 0.96
+      "accuracy": 0.9683
     },
     {
       "preference": "cost",
       "tier": "M",
       "tau": 0.85,
-      "accepted": 123,
+      "accepted": 124,
       "of": 128,
-      "accuracy": 0.9593
+      "accuracy": 0.9677
     },
     {
       "preference": "cost",
       "tier": "M",
       "tau": 0.9,
-      "accepted": 112,
+      "accepted": 114,
       "of": 128,
-      "accuracy": 0.9554
+      "accuracy": 0.9649
     },
     {
       "preference": "cost",
       "tier": "M",
       "tau": 0.95,
-      "accepted": 79,
+      "accepted": 88,
       "of": 128,
-      "accuracy": 0.962
+      "accuracy": 0.9545
     },
     {
       "preference": "cost",
@@ -490,9 +490,9 @@
       "preference": "cost",
       "tier": "L",
       "tau": 0.4,
-      "accepted": 64,
+      "accepted": 63,
       "of": 64,
-      "accuracy": 0.9531
+      "accuracy": 0.9683
     },
     {
       "preference": "cost",
@@ -578,9 +578,9 @@
       "preference": "cost",
       "tier": "L",
       "tau": 0.95,
-      "accepted": 43,
+      "accepted": 44,
       "of": 64,
-      "accuracy": 0.9767
+      "accuracy": 0.9773
     },
     {
       "preference": "cost",
@@ -610,9 +610,9 @@
       "preference": "balanced",
       "tier": "S",
       "tau": 0.1,
-      "accepted": 55,
+      "accepted": 56,
       "of": 56,
-      "accuracy": 0.8
+      "accuracy": 0.7857
     },
     {
       "preference": "balanced",
@@ -690,9 +690,9 @@
       "preference": "balanced",
       "tier": "S",
       "tau": 0.6,
-      "accepted": 50,
+      "accepted": 48,
       "of": 56,
-      "accuracy": 0.88
+      "accuracy": 0.9167
     },
     {
       "preference": "balanced",
@@ -706,9 +706,9 @@
       "preference": "balanced",
       "tier": "S",
       "tau": 0.7,
-      "accepted": 47,
+      "accepted": 48,
       "of": 56,
-      "accuracy": 0.9149
+      "accuracy": 0.9167
     },
     {
       "preference": "balanced",
@@ -722,9 +722,9 @@
       "preference": "balanced",
       "tier": "S",
       "tau": 0.8,
-      "accepted": 40,
+      "accepted": 41,
       "of": 56,
-      "accuracy": 0.925
+      "accuracy": 0.9024
     },
     {
       "preference": "balanced",
@@ -818,73 +818,73 @@
       "preference": "balanced",
       "tier": "M",
       "tau": 0.35,
-      "accepted": 127,
+      "accepted": 125,
       "of": 127,
-      "accuracy": 0.9528
+      "accuracy": 0.968
     },
     {
       "preference": "balanced",
       "tier": "M",
       "tau": 0.4,
-      "accepted": 126,
+      "accepted": 125,
       "of": 127,
-      "accuracy": 0.9603
+      "accuracy": 0.968
     },
     {
       "preference": "balanced",
       "tier": "M",
       "tau": 0.45,
-      "accepted": 126,
+      "accepted": 125,
       "of": 127,
-      "accuracy": 0.9603
+      "accuracy": 0.968
     },
     {
       "preference": "balanced",
       "tier": "M",
       "tau": 0.5,
-      "accepted": 126,
+      "accepted": 125,
       "of": 127,
-      "accuracy": 0.9603
+      "accuracy": 0.968
     },
     {
       "preference": "balanced",
       "tier": "M",
       "tau": 0.55,
-      "accepted": 126,
+      "accepted": 125,
       "of": 127,
-      "accuracy": 0.9603
+      "accuracy": 0.968
     },
     {
       "preference": "balanced",
       "tier": "M",
       "tau": 0.6,
-      "accepted": 126,
+      "accepted": 125,
       "of": 127,
-      "accuracy": 0.9603
+      "accuracy": 0.968
     },
     {
       "preference": "balanced",
       "tier": "M",
       "tau": 0.65,
-      "accepted": 126,
+      "accepted": 125,
       "of": 127,
-      "accuracy": 0.9603
+      "accuracy": 0.968
     },
     {
       "preference": "balanced",
       "tier": "M",
       "tau": 0.7,
-      "accepted": 126,
+      "accepted": 125,
       "of": 127,
-      "accuracy": 0.9603
+      "accuracy": 0.968
     },
     {
       "preference": "balanced",
       "tier": "M",
       "tau": 0.75,
-      "accepted": 126,
+      "accepted": 125,
       "of": 127,
-      "accuracy": 0.9603
+      "accuracy": 0.968
     },
     {
       "preference": "balanced",
@@ -892,7 +892,7 @@
       "tau": 0.8,
       "accepted": 125,
       "of": 127,
-      "accuracy": 0.96
+      "accuracy": 0.968
     },
     {
       "preference": "balanced",
@@ -900,23 +900,23 @@
       "tau": 0.85,
       "accepted": 123,
       "of": 127,
-      "accuracy": 0.9593
+      "accuracy": 0.9675
     },
     {
       "preference": "balanced",
       "tier": "M",
       "tau": 0.9,
-      "accepted": 111,
+      "accepted": 112,
       "of": 127,
-      "accuracy": 0.955
+      "accuracy": 0.9643
     },
     {
       "preference": "balanced",
       "tier": "M",
       "tau": 0.95,
-      "accepted": 79,
+      "accepted": 87,
       "of": 127,
-      "accuracy": 0.962
+      "accuracy": 0.954
     },
     {
       "preference": "balanced",
@@ -994,9 +994,9 @@
       "preference": "balanced",
       "tier": "L",
       "tau": 0.4,
-      "accepted": 65,
+      "accepted": 64,
       "of": 65,
-      "accuracy": 0.9538
+      "accuracy": 0.9688
     },
     {
       "preference": "balanced",
@@ -1082,9 +1082,9 @@
       "preference": "balanced",
       "tier": "L",
       "tau": 0.95,
-      "accepted": 43,
+      "accepted": 44,
       "of": 65,
-      "accuracy": 0.9767
+      "accuracy": 0.9773
     },
     {
       "preference": "balanced",
@@ -1114,9 +1114,9 @@
       "preference": "quality",
       "tier": "S",
       "tau": 0.1,
-      "accepted": 45,
+      "accepted": 46,
       "of": 46,
-      "accuracy": 0.8667
+      "accuracy": 0.8478
     },
     {
       "preference": "quality",
@@ -1146,9 +1146,9 @@
       "preference": "quality",
       "tier": "S",
       "tau": 0.3,
-      "accepted": 44,
+      "accepted": 43,
       "of": 46,
-      "accuracy": 0.8864
+      "accuracy": 0.907
     },
     {
       "preference": "quality",
@@ -1210,9 +1210,9 @@
       "preference": "quality",
       "tier": "S",
       "tau": 0.7,
-      "accepted": 43,
+      "accepted": 41,
       "of": 46,
-      "accuracy": 0.907
+      "accuracy": 0.9512
     },
     {
       "preference": "quality",
@@ -1226,17 +1226,17 @@
       "preference": "quality",
       "tier": "S",
       "tau": 0.8,
-      "accepted": 40,
+      "accepted": 41,
       "of": 46,
-      "accuracy": 0.95
+      "accuracy": 0.9512
     },
     {
       "preference": "quality",
       "tier": "S",
       "tau": 0.85,
-      "accepted": 35,
+      "accepted": 37,
       "of": 46,
-      "accuracy": 0.9429
+      "accuracy": 0.9459
     },
     {
       "preference": "quality",
@@ -1250,9 +1250,9 @@
       "preference": "quality",
       "tier": "S",
       "tau": 0.95,
-      "accepted": 21,
+      "accepted": 22,
       "of": 46,
-      "accuracy": 0.9524
+      "accuracy": 0.9545
     },
     {
       "preference": "quality",
@@ -1322,105 +1322,105 @@
       "preference": "quality",
       "tier": "M",
       "tau": 0.35,
-      "accepted": 129,
+      "accepted": 128,
       "of": 129,
-      "accuracy": 0.9535
+      "accuracy": 0.9609
     },
     {
       "preference": "quality",
       "tier": "M",
       "tau": 0.4,
-      "accepted": 129,
+      "accepted": 128,
       "of": 129,
-      "accuracy": 0.9535
+      "accuracy": 0.9609
     },
     {
       "preference": "quality",
       "tier": "M",
       "tau": 0.45,
-      "accepted": 129,
+      "accepted": 127,
       "of": 129,
-      "accuracy": 0.9535
+      "accuracy": 0.9685
     },
     {
       "preference": "quality",
       "tier": "M",
       "tau": 0.5,
-      "accepted": 128,
+      "accepted": 127,
       "of": 129,
-      "accuracy": 0.9609
+      "accuracy": 0.9685
     },
     {
       "preference": "quality",
       "tier": "M",
       "tau": 0.55,
-      "accepted": 128,
+      "accepted": 127,
       "of": 129,
-      "accuracy": 0.9609
+      "accuracy": 0.9685
     },
     {
       "preference": "quality",
       "tier": "M",
       "tau": 0.6,
-      "accepted": 128,
+      "accepted": 127,
       "of": 129,
-      "accuracy": 0.9609
+      "accuracy": 0.9685
     },
     {
       "preference": "quality",
       "tier": "M",
       "tau": 0.65,
-      "accepted": 128,
+      "accepted": 127,
       "of": 129,
-      "accuracy": 0.9609
+      "accuracy": 0.9685
     },
     {
       "preference": "quality",
       "tier": "M",
       "tau": 0.7,
-      "accepted": 128,
+      "accepted": 127,
       "of": 129,
-      "accuracy": 0.9609
+      "accuracy": 0.9685
     },
     {
       "preference": "quality",
       "tier": "M",
       "tau": 0.75,
-      "accepted": 128,
+      "accepted": 127,
       "of": 129,
-      "accuracy": 0.9609
+      "accuracy": 0.9685
     },
     {
       "preference": "quality",
       "tier": "M",
       "tau": 0.8,
-      "accepted": 128,
+      "accepted": 127,
       "of": 129,
-      "accuracy": 0.9609
+      "accuracy": 0.9685
     },
     {
       "preference": "quality",
       "tier": "M",
       "tau": 0.85,
-      "accepted": 126,
+      "accepted": 127,
       "of": 129,
-      "accuracy": 0.9603
+      "accuracy": 0.9685
     },
     {
       "preference": "quality",
       "tier": "M",
       "tau": 0.9,
-      "accepted": 117,
+      "accepted": 119,
       "of": 129,
-      "accuracy": 0.9573
+      "accuracy": 0.9664
     },
     {
       "preference": "quality",
       "tier": "M",
       "tau": 0.95,
-      "accepted": 86,
+      "accepted": 92,
       "of": 129,
-      "accuracy": 0.9651
+      "accuracy": 0.9565
     },
     {
       "preference": "quality",
@@ -1498,9 +1498,9 @@
       "preference": "quality",
       "tier": "L",
       "tau": 0.4,
-      "accepted": 126,
+      "accepted": 124,
       "of": 126,
-      "accuracy": 0.9524
+      "accuracy": 0.9677
     },
     {
       "preference": "quality",
@@ -1586,9 +1586,9 @@
       "preference": "quality",
       "tier": "L",
       "tau": 0.95,
-      "accepted": 88,
+      "accepted": 90,
       "of": 126,
-      "accuracy": 0.9773
+      "accuracy": 0.9778
     },
     {
       "preference": "quality",

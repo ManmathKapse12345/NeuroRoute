@@ -15,38 +15,38 @@
     "effort_high",
     "depth"
   ],
-  "intercept": -0.889217,
+  "intercept": -0.978877,
   "weights": [
-    0.201957,
-    0.347446,
-    -0.135715,
-    1.385921,
-    -0.480563,
-    0.441086,
-    -1.505467,
-    0.186948,
-    -0.418794,
-    3.396516,
-    0.732141,
-    0.562736,
-    -0.408057,
-    0.783487
+    0.210845,
+    0.389704,
+    -0.105375,
+    1.231948,
+    -0.403365,
+    0.301353,
+    -1.438309,
+    -0.036664,
+    -0.086068,
+    3.494706,
+    0.783022,
+    0.539388,
+    -0.230595,
+    0.617805
   ],
   "tau": {
     "S": {
-      "cost": 0.2461,
-      "balanced": 0.6803,
-      "quality": 0.7765
+      "cost": 0.2211,
+      "balanced": 0.7333,
+      "quality": 0.8012
     },
     "M": {
-      "cost": 0.3779,
-      "balanced": 0.3779,
-      "quality": 0.4684
+      "cost": 0.3249,
+      "balanced": 0.3249,
+      "quality": 0.3249
     },
     "L": {
-      "cost": 0.4341,
-      "balanced": 0.4341,
-      "quality": 0.4341
+      "cost": 0.3986,
+      "balanced": 0.3986,
+      "quality": 0.3986
     }
   },
   "medians": {
@@ -68,14 +68,14 @@
   },
   "metrics": {
     "basis": "measured: 5-fold cross-validation grouped by question, out of fold",
-    "auroc": 0.7712,
+    "auroc": 0.7792,
     "auroc_95": [
-      0.612,
-      0.9954
+      0.6364,
+      0.9953
     ],
     "auroc_prior_only": 0.7582,
-    "brier": 0.0476,
-    "ece": 0.0158,
+    "brier": 0.0437,
+    "ece": 0.021,
     "rows": 809,
     "questions": 60,
     "base_rate": 0.9221,
@@ -84,23 +84,23 @@
       "S": {
         "rows": 170,
         "accuracy": 0.8059,
-        "auroc": 0.8848
+        "auroc": 0.8792
       },
       "M": {
         "rows": 384,
         "accuracy": 0.9531,
-        "auroc": 0.5458
+        "auroc": 0.5804
       },
       "L": {
         "rows": 255,
         "accuracy": 0.9529,
-        "auroc": 0.704
+        "auroc": 0.6835
       }
     }
   },
   "fitted": {
-    "commit": "8969697+dirty",
-    "date": "2026-12-03T19:49:50+00:00",
+    "commit": "85f23db+dirty",
+    "date": "2026-12-03T20:00:34+00:00",
     "data": "bench/raw/calibration_walks.jsonl: 180 walks",
     "C": 0.5
   },
