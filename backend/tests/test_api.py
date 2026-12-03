@@ -5,13 +5,28 @@ from fastapi.testclient import TestClient
 
 from app.main import create_app
 from app.settings import load_settings
-from tests.conftest import OPENROUTER, FakeEmbedder, FakeProviders, make_env, ok
+from tests.conftest import (
+    OPENROUTER,
+    FakeEmbedder,
+    FakeProviders,
+    confidence_model,
+    knn_index,
+    make_env,
+    ok,
+)
 
 
 def _client(tmp_path, fake: FakeProviders | None = None, **env) -> TestClient:
     settings = load_settings(env=make_env(tmp_path, **env))
     http = httpx.AsyncClient(transport=httpx.MockTransport((fake or FakeProviders()).handler))
-    return TestClient(create_app(settings, http_client=http, embedder=FakeEmbedder()))
+    app = create_app(
+        settings,
+        http_client=http,
+        embedder=FakeEmbedder(),
+        knn=knn_index(),
+        confidence=confidence_model(),
+    )
+    return TestClient(app)
 
 
 def test_health(tmp_path):

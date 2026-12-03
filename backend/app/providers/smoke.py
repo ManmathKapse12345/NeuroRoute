@@ -1,7 +1,8 @@
 """Provider smoke test: one live call per role, printed as a table (blueprint section 15).
 
 Run from backend/:
-    python -m app.providers.smoke            # analyzer (JSON mode), S, M, L, verifier: 1 call each
+    python -m app.providers.smoke            # analyzer (JSON mode), S, M, L, verifier (JSON
+                                             # schema, parsed as a verdict): 1 call each
     python -m app.providers.smoke --tools    # also one calculator round trip on S, M and L
 
 It spends real credit (well under $0.01 in total) and bypasses the response cache, so every row is
@@ -18,6 +19,7 @@ import json
 import sys
 from typing import Any
 
+from app.executor.nodes.verify import VERDICT_FORMAT, build_verify_messages, parse_verdict
 from app.providers.cache import ResponseCache
 from app.providers.client import LLMResult, ProviderClient, ProviderError
 from app.schemas import Role
@@ -32,15 +34,10 @@ ANSWER_MESSAGES = [
     {"role": "user", "content": "In one sentence, what is a refund window?"},
 ]
 
-VERIFIER_MESSAGES = [
-    {
-        "role": "user",
-        "content": "Check the PROPOSED ANSWER to the QUESTION.\n"
-        'Return JSON: {"verdict": "correct"|"incorrect"|"unsure", '
-        '"supported": true|false|null, "issue": "<one sentence or empty>"}\n\n'
-        "QUESTION: What is 12 x 7?\nPROPOSED ANSWER: 84",
-    }
-]
+# The verify node's own request (blueprint 6.9), so the smoke test proves its JSON schema works.
+VERIFIER_MESSAGES = build_verify_messages(
+    "What is 12 x 7?", None, None, ["calculate(12 * 7) = 84"], "12 x 7 is 84.\nFINAL: 84"
+)
 
 CALCULATE_TOOL = {
     "type": "function",
@@ -75,13 +72,14 @@ ANALYZER_MESSAGES = [
 ]
 JSON_MODE = {"type": "json_object"}
 
-# Each role's smoke call: its messages, and whether it asks for JSON mode (the analyzer does).
+# Each role's smoke call: its messages, and the JSON output it asks for: JSON mode for the
+# analyzer, the verdict's JSON schema for the verifier (the verify node's exact request).
 ROLE_CALLS: dict[Role, tuple[list[dict[str, Any]], dict[str, Any] | None]] = {
     "analyzer": (ANALYZER_MESSAGES, JSON_MODE),
     "S": (ANSWER_MESSAGES, None),
     "M": (ANSWER_MESSAGES, None),
     "L": (ANSWER_MESSAGES, None),
-    "verifier": (VERIFIER_MESSAGES, None),
+    "verifier": (VERIFIER_MESSAGES, VERDICT_FORMAT),
 }
 
 
@@ -133,7 +131,11 @@ async def _answers(client: ProviderClient) -> tuple[list[list[str]], float, bool
             failed = True
             continue
         row = _row(result)
-        if response_format is not None:
+        if role == "verifier":
+            verdict = parse_verdict(result.text)
+            row[-1] += f"; verdict {verdict.verdict}" if verdict else "; NOT A VERDICT"
+            failed = failed or verdict is None
+        elif response_format is not None:
             json_ok = _is_json_object(result.text)
             row[-1] += "; JSON ok" if json_ok else "; NOT JSON"
             failed = failed or not json_ok

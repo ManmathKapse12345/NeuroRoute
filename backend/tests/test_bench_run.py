@@ -115,6 +115,20 @@ async def test_a_model_failure_is_logged_as_wrong(services, fake, cache, tmp_pat
     assert (record["correct"], record["grade"], record["final"]) == (False, "no FINAL line", None)
 
 
+async def test_a_tool_call_the_plan_did_not_offer_is_logged_as_wrong(
+    services, fake, cache, tmp_path
+):
+    """No calculator offered, the model calls one anyway and Groq answers 400: graded, not fatal."""
+    raw = tmp_path / "raw"
+    fake.add(OPENROUTER, error(400))
+    outcome = await run_live(
+        "fixed_L_plain", ITEMS, services, cache, await started_guard(), raw=raw, limit=1
+    )
+    assert outcome.stop_reason is None
+    record = load_records("fixed_L_plain", raw)["easy-1"]
+    assert (record["correct"], record["final"]) == (False, None)
+
+
 async def test_the_spend_cap_stops_a_run_before_it_spends(services, fake, cache, tmp_path):
     guard = await started_guard(cap=0.001, spent=0.001)
     outcome = await run_live("fixed_S_rag", ITEMS, services, cache, guard, raw=tmp_path / "raw")

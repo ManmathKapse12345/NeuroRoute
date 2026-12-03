@@ -8,5 +8,7 @@ src = ["backend", "."]  # so `app`, `tests` and `bench` sort as first-party impo
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC"]
 
 [lint.per-file-ignores]
-# The benchmark runner puts backend/ on sys.path before it imports the app.
+# The benchmark scripts put backend/ on sys.path before they import the app.
 "bench/run.py" = ["E402"]
+"bench/oracle.py" = ["E402"]
+"bench/calibrate.py" = ["E402"]

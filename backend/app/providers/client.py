@@ -111,6 +111,7 @@ class _Request:
     tools: list[dict[str, Any]] | None
     effort: Effort | None
     response_format: dict[str, Any] | None
+    sample: int
 
 
 class ProviderClient:
@@ -143,14 +144,21 @@ class ProviderClient:
         effort: Effort | None = None,
         response_format: dict[str, Any] | None = None,
         benchmark: bool = False,
+        sample: int = 0,
     ) -> LLMResult:
         """Call one role.
 
         `effort` overrides reasoning_effort (the planner's M high-effort move). `response_format`
-        asks for JSON mode, {"type": "json_object"}, which the analyzer uses (blueprint 6.2).
+        asks for JSON output: {"type": "json_object"} for the analyzer (blueprint 6.2), a JSON
+        schema for the verifier (6.9).
+
+        `sample` > 0 asks for another answer to the same request (the ladder's second sample,
+        6.11). It changes only the cache key, so the cache can't hand back the first answer; the
+        request itself is unchanged, because tier L accepts no temperature (CLAUDE.md). With the
+        default 0 the key is exactly what it was before samples existed.
         """
         cfg = self._settings.tiers.roles[role]
-        request = _Request(messages, tools, effort, response_format)
+        request = _Request(messages, tools, effort, response_format, sample)
         try:
             return await self._call(role, cfg, request, cfg.timeout_s, retry=True)
         except _TransientFailure as first:
@@ -187,7 +195,7 @@ class ProviderClient:
         """One model: cache lookup, then up to two attempts (one if `retry` is False)."""
         messages, tools = request.messages, request.tools
         params = self._request_params(spec, request.effort, request.response_format)
-        key = cache_key(spec.provider, spec.model, messages, params, tools)
+        key = cache_key(spec.provider, spec.model, messages, params, tools, sample=request.sample)
         hit = await self._cache.get(key)
         if hit is not None:
             # Rebuilt the way the SDK builds live responses: without strict validation, so a
@@ -233,7 +241,12 @@ class ProviderClient:
             key,
             provider=spec.provider,
             model=spec.model,
-            request={"messages": messages, "params": params, "tools": tools or []},
+            request={
+                "messages": messages,
+                "params": params,
+                "tools": tools or [],
+                **({"sample": request.sample} if request.sample else {}),
+            },
             response=completion.model_dump(mode="json"),
             tokens_in=result.tokens_in,
             tokens_out=result.tokens_out,

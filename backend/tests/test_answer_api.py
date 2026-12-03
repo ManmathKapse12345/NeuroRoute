@@ -1,5 +1,7 @@
 """POST /v1/route, GET /v1/traces/{id} and the guards on the answer endpoints (blueprint 7)."""
 
+import pytest
+
 from tests.conftest import OPENROUTER, ok
 
 HELLO = {"query": "Hi there!"}
@@ -16,7 +18,12 @@ def test_route_answers_and_saves_the_trace(make_api, fake):
     assert body["final"] == "greeting"
     assert body["tier"] == "S"
     assert body["escalations"] == 0
-    assert body["confidence"] is None and body["receipt"] is None  # built in M3
+    assert body["confidence"] == pytest.approx(0.9)  # the fake model's p̂
+    assert not body["low_confidence"]
+    receipt = body["receipt"]
+    assert receipt["cost_usd"] == pytest.approx(body["cost_usd"])
+    assert receipt["fixed_cost_usd"] > 0 and receipt["basis"] == "estimated"
+    assert receipt["reasons"][-1].startswith("Confident enough (0.90, needs 0.50)")
     assert body["cost_usd"] > 0
     assert trace.status_code == 200
     assert trace.json()["rounds"][0]["nodes"][0]["type"] == "generate"

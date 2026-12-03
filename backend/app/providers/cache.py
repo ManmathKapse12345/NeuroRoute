@@ -42,15 +42,23 @@ def cache_key(
     messages: list[dict[str, Any]],
     params: dict[str, Any],
     tools: list[dict[str, Any]] | None,
+    *,
+    sample: int = 0,
 ) -> str:
-    """sha256 of the provider, the model and the canonical JSON of messages, params and tools."""
-    payload = {
+    """sha256 of the provider, the model and the canonical JSON of messages, params and tools.
+
+    A second sample of the same request (`sample` 1, 2, ...) gets a key of its own. Sample 0 adds
+    nothing, so every key logged before samples existed still matches.
+    """
+    payload: dict[str, Any] = {
         "provider": provider,
         "model": model,
         "messages": messages,
         "params": params,
         "tools": tools or [],
     }
+    if sample:
+        payload["sample"] = sample
     return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
 
 

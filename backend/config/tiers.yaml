@@ -111,7 +111,7 @@ roles:
     # demand" and timed out. Google Vertex goes first because it is a separate capacity pool from
     # AI Studio, which the direct call uses. Base slugs never match the flex or priority endpoints
     # (https://openrouter.ai/docs/guides/routing/provider-selection), and max_price holds the call to
-    # the standard list price. live_only keeps benchmark numbers from mixing routes.
+    # the standard list price.
     fallback:
       provider: openrouter
       model: google/gemini-3.8-flash
@@ -121,7 +121,9 @@ roles:
           order: [google-vertex, google-ai-studio]
           allow_fallbacks: false
           max_price: {prompt: 0.75, completion: 3.75}
-      live_only: true
+      # Benchmark calls may use it too (approved 3 Dec, M3): the calibration pilot stopped on 429 and
+      # then 503 from the direct API. Same model at the same list price; fallback_from in the trace
+      # records every call it answered.
 
 # Rate limits: published figures for reference, plus `throttle_rpm` where the model client must space
 # a model's requests itself (providers/client.py). The live demo shares these quotas.
@@ -164,3 +166,14 @@ rate_limits:
       The docs page says paid models have "no platform-level request cap" and mentions no
       new-account limit, so the 429 is the only source for this one. 18 a minute keeps a margin
       under 20. Remove throttle_rpm once the limit no longer applies.
+  openrouter/google/gemini-3.8-flash:
+    throttle_rpm: 18
+    observed: >-
+      HTTP 429 on 4 Dec during the calibration walks: "Rate limit exceeded:
+      new-account-rpm/google/gemini-3.8-flash-20260902. Rate limit reached: new accounts are limited
+      to 20 requests per minute". The same new-account limit as tier L above.
+    source: https://openrouter.ai/docs/api_reference/limits
+    checked: 2026-12-04
+    note: >-
+      The verifier's fallback route. 18 a minute keeps a margin under 20. Remove throttle_rpm once
+      the limit no longer applies.

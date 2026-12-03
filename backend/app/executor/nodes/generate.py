@@ -22,11 +22,16 @@ The wording was chosen on the 60 calibration items (3 Dec), in two steps:
 Calculator loop: when the plan allows it, the model is offered the `calculate` tool. Each call is
 evaluated by tools/calculator.py and logged as a tool_call child node, and the result goes back to
 the model, which may call again: at most `max_calls` tool calls per node, one after another (gpt-oss
-on Groq can't make parallel tool calls, blueprint 16).
+on Groq can't make parallel tool calls, blueprint 16). Each extra model call first asks the budget
+guard (`may_call`), so the request's cap on model calls holds inside the loop too.
 
 CALC fallback (blueprint 16): gpt-oss on Groq sometimes fails a tool call with an HTTP 400. Only
 then does the node ask again without the tool, telling the model to write `CALC: <expression>`
 lines. Those are evaluated and sent back for the final answer. The template itself never changes.
+
+Second sample (blueprint 6.11, ladder step 6): a sample node is this same node with `sample` 1.
+It sends the identical request with a cache key of its own (providers/client.py) and stores its
+answer apart from the round's answer, for the agreement signal only.
 
 Every answer must end with `FINAL: <short answer>`: graders and the receipt read that line, and
 the customer sees the answer without it. The parser also accepts an upper-case FINAL: written
@@ -41,7 +46,7 @@ from typing import Any
 
 from app.executor.graph import Clock, Context, NodeResult
 from app.providers.client import LLMResult, ProviderClient, ProviderError, ToolCall
-from app.rag.retriever import format_context
+from app.rag.retriever import ScoredChunk, format_context
 from app.schemas import Effort, NodeRecord, Tier
 from app.settings import CalculatorPolicy
 from app.tools.calculator import CALCULATE_TOOL, run_expression, run_tool
@@ -86,6 +91,16 @@ def build_messages(
         messages.append({"role": "user", "content": f"CONTEXT:\n{context}"})
     messages.append({"role": "user", "content": query})
     return messages
+
+
+def request_messages(ctx: Context, found: list[ScoredChunk] | None = None) -> list[dict[str, Any]]:
+    """The request an answer is written from: the template, the context, the question.
+
+    `found` replaces the chunks retrieved so far, to project a round that will search first.
+    """
+    chunks = ctx.found if found is None else found
+    context = format_context(chunks) if chunks else None
+    return build_messages(ctx.query, ctx.operator_notes, context)
 
 
 def _final_matches(text: str) -> list[re.Match[str]]:
@@ -162,6 +177,7 @@ class _Calculator:
                 status="ok" if ok else "error",
                 error=None if ok else text,
                 summary=f"calculate({expression[:200]}) = {text}",
+                output=text,
             )
         )
         return text
@@ -188,35 +204,51 @@ def generate_node(
     calculator: bool,
     limits: CalculatorPolicy,
     clock: Clock,
+    sample: int = 0,
+    may_call: Callable[[int], bool] | None = None,
 ) -> Callable[[NodeResult], Awaitable[None]]:
+    """An answer from `tier`; with `sample` > 0, a second answer kept apart for agreement.
+
+    `may_call(n)` says whether the node may make another model call after its first n.
+    """
+
     async def run(out: NodeResult) -> None:
-        context = format_context(ctx.found) if ctx.found else None
-        base = build_messages(ctx.query, ctx.operator_notes, context)
+        base = request_messages(ctx)
         tools = [CALCULATE_TOOL] if calculator else None
         calc = _Calculator(out, node_id, round_, clock, limits)
         messages = base
         result: LLMResult | None = None
-        used_calc_lines = False
+        used_calc_lines = capped = False
         last_turn = limits.max_calls  # each round of tool calls needs one more model call
         for turn in range(last_turn + 1):
             try:
                 result = await client.complete(
-                    tier, messages, tools=tools, effort=effort, benchmark=ctx.benchmark
+                    tier,
+                    messages,
+                    tools=tools,
+                    effort=effort,
+                    benchmark=ctx.benchmark,
+                    sample=sample,
                 )
             except ProviderError as e:
                 if tools is None or e.status_code != 400:
                     raise
-                result = await _calc_fallback(out, ctx, client, base, tier, effort, calc)
+                result = await _calc_fallback(
+                    out, ctx, client, base, tier, effort, calc, sample, may_call
+                )
                 used_calc_lines = True
                 break
             out.calls.append(result)
             if tools is None or not result.tool_calls or turn == last_turn:
                 break  # no tool calls, or no model call left to read their results
+            if may_call is not None and not may_call(len(out.calls)):
+                capped = True  # the request's call cap: no call left to read the results
+                break
             messages = [*messages, result.message]
             for call in result.tool_calls:
                 reply = calc.tool_call(call)
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": reply})
-        _finish(out, ctx, result, calc.count, used_calc_lines)
+        _finish(out, ctx, result, calc.count, used_calc_lines, sample, capped)
 
     return run
 
@@ -229,21 +261,29 @@ async def _calc_fallback(
     tier: Tier,
     effort: Effort | None,
     calc: _Calculator,
+    sample: int,
+    may_call: Callable[[int], bool] | None,
 ) -> LLMResult:
     """Answer without the tool: the model writes CALC: lines, we evaluate them and send results."""
     messages = [*base, {"role": "user", "content": CALC_INSTRUCTIONS}]
-    first = await client.complete(tier, messages, effort=effort, benchmark=ctx.benchmark)
+    first = await client.complete(
+        tier, messages, effort=effort, benchmark=ctx.benchmark, sample=sample
+    )
     out.calls.append(first)
     expressions = _CALC_LINE.findall(first.text)
     if not expressions:
         return first  # it answered without needing arithmetic
+    if may_call is not None and not may_call(len(out.calls)):
+        return first  # the request's call cap: no call left to send the results back
     results = "\n".join(f"{line} = {calc.calc_line(line)}" for line in expressions)
     messages = [
         *messages,
         {"role": "assistant", "content": first.text},
         {"role": "user", "content": CALC_RESULTS.format(results=results)},
     ]
-    second = await client.complete(tier, messages, effort=effort, benchmark=ctx.benchmark)
+    second = await client.complete(
+        tier, messages, effort=effort, benchmark=ctx.benchmark, sample=sample
+    )
     out.calls.append(second)
     return second
 
@@ -254,23 +294,32 @@ def _finish(
     result: LLMResult | None,
     calculator_calls: int,
     used_calc_lines: bool,
+    sample: int,
+    capped: bool,
 ) -> None:
     """Store the answer in the context and summarise the node, or record why there's none."""
     if result is None or not result.text.strip():
-        if result is not None and result.tool_calls:
+        if capped:
+            out.error = "no answer: the request's cap on model calls ended the calculator loop"
+        elif result is not None and result.tool_calls:
             out.error = "no answer: the model was still calling the calculator"
         elif result is not None and result.empty_due_to_length:
             out.error = "no answer: the model spent its whole token budget on reasoning"
         else:
             out.error = "no answer: the model returned no text"
         return
-    ctx.answer = normalise_citations(result.text)
-    ctx.final = parse_final(ctx.answer)
+    answer = normalise_citations(result.text)
+    out.final = parse_final(answer)
+    if sample:
+        ctx.sample_answer, ctx.sample_final = answer, out.final
+    else:
+        ctx.answer, ctx.final = answer, out.final
+        ctx.tool_results = [child.summary for child in out.children]
     how = ""
     if calculator_calls:
         plural = "s" if calculator_calls != 1 else ""
         how = f" after {calculator_calls} calculator call{plural}"
         if used_calc_lines:
             how += " (written as CALC lines: the tool call failed)"
-    final = f"FINAL: {ctx.final}" if ctx.final else "no FINAL line"
-    out.summary = f"answered{how}; {final}"
+    final = f"FINAL: {out.final}" if out.final else "no FINAL line"
+    out.summary = f"{'second sample' if sample else 'answered'}{how}; {final}"

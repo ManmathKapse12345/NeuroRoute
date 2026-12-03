@@ -38,6 +38,12 @@ class Retriever:
         self._policy = policy
         self._chars_per_token = chars_per_token
         self.ids = {chunk.id for chunk in chunks}
+        self._by_id = {chunk.id: chunk for chunk in chunks}
+
+    def chunk_text(self, chunk_id: str) -> str | None:
+        """A chunk as the model saw it, by id; None for an id the handbook doesn't have."""
+        chunk = self._by_id.get(chunk_id)
+        return format_chunk(chunk) if chunk is not None else None
 
     def probe(self, query_vector: np.ndarray) -> float:
         """The top-1 similarity: how close the handbook's best chunk is to the question."""

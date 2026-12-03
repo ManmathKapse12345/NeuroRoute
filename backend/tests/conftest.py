@@ -17,7 +17,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api.guards import limiter
+from app.confidence.model import ConfidenceModel
+from app.confidence.signals import FEATURES
 from app.estimator.embed import DIMENSIONS, normalise
+from app.estimator.knn import KnnIndex
 from app.main import create_app
 from app.providers.cache import ResponseCache
 from app.providers.client import ProviderClient
@@ -199,12 +202,54 @@ def retriever(pipeline_settings: Settings) -> Retriever:
     return Retriever(chunks, vectors, policy.retrieval, chars_per_token)
 
 
+# Labelled past questions for the fake kNN index: every tier answered each one correctly, so
+# the estimate starts every question on tier S.
+PAST_QUESTIONS = [
+    "What does SLA stand for?",
+    "How long do I have to ask for a refund on a monthly plan?",
+    "What is two-factor authentication?",
+]
+
+
+def knn_index(correct: list[tuple[bool, bool, bool]] | None = None) -> KnnIndex:
+    """A small kNN index over PAST_QUESTIONS, embedded with the fake embedder."""
+    rows = correct or [(True, True, True)] * len(PAST_QUESTIONS)
+    return KnnIndex(
+        ids=[f"past-{n}" for n in range(len(PAST_QUESTIONS))],
+        queries=list(PAST_QUESTIONS),
+        vectors=FakeEmbedder().passages(PAST_QUESTIONS),
+        correct=np.array(rows, dtype=bool),
+    )
+
+
+def confidence_model(
+    p: float = 0.9, tau: float = 0.5, weights: dict[str, float] | None = None
+) -> ConfidenceModel:
+    """A frozen model whose p̂ is `p` before `weights` (in logit units) are added; τ everywhere."""
+    logit = float(np.log(p / (1 - p)))
+    return ConfidenceModel(
+        features=list(FEATURES),
+        intercept=logit,
+        weights=[(weights or {}).get(f, 0.0) for f in FEATURES],
+        tau={t: dict.fromkeys(("cost", "balanced", "quality"), tau) for t in ("S", "M", "L")},
+    )
+
+
 @pytest.fixture
 def services(
     pipeline_settings: Settings, client: ProviderClient, retriever: Retriever, tmp_path: Any
 ) -> Iterator[Services]:
+    """The pipeline's services with fakes; its confidence model accepts every answer (p̂ 0.9)."""
     store = TraceStore(tmp_path / "traces.sqlite")
-    yield Services(pipeline_settings, client, FakeEmbedder(), retriever, store)
+    yield Services(
+        pipeline_settings,
+        client,
+        FakeEmbedder(),
+        retriever,
+        store,
+        knn=knn_index(),
+        confidence=confidence_model(),
+    )
     store.close()
 
 
@@ -225,7 +270,14 @@ def make_api(
             update={"env": pipeline_settings.env.model_copy(update=env)}
         )
         http = httpx.AsyncClient(transport=httpx.MockTransport(fake.handler))
-        app = create_app(settings, http_client=http, embedder=FakeEmbedder(), retriever=retriever)
+        app = create_app(
+            settings,
+            http_client=http,
+            embedder=FakeEmbedder(),
+            retriever=retriever,
+            knn=knn_index(),
+            confidence=confidence_model(),
+        )
         return TestClient(app)
 
     return make

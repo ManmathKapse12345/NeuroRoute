@@ -16,12 +16,13 @@ bench/raw/ (committed):
 - calls.jsonl: every model response those traces used (request, response, tokens, latency), so a
   fresh clone can load the response cache and replay every run without an API key.
 
-Spending (CLAUDE.md rule 6): every paid call goes through our OpenRouter key; Groq direct is free.
-The runner reads OpenRouter's own figure for the key (GET /api/v1/key, field "usage", in USD; docs
-checked 3 Dec 2026: https://openrouter.ai/docs/api-reference/api-keys/get-current-key) before a
-run and every few items during it, and adds its own running total in case that figure lags. A run
-doesn't start if its estimate would take total spend past benchmark.spend_cap_usd, and stops when
-the next items could.
+Spending (CLAUDE.md rule 6): the answering tiers are paid through our OpenRouter key. The runner
+reads OpenRouter's own figure for the key (GET /api/v1/key, field "usage", in USD; docs checked
+3 Dec 2026: https://openrouter.ai/docs/api-reference/api-keys/get-current-key) before a run and
+every few items during it, and keeps its own running total in case that figure lags. Calls on
+other keys (the Gemini verifier, Groq direct) are free-tier today, but they are counted at list
+price on top, so the cap holds even if those keys start to bill. A run doesn't start if its
+estimate would take total spend past benchmark.spend_cap_usd, and stops when the next items could.
 
 A provider failure (a quota, a rate limit that outlasts the retry, a timeout, a missing key)
 stops the run, and that item isn't logged, so rerunning resumes there. A model failure (no FINAL
@@ -70,8 +71,12 @@ RUNS: dict[str, str] = {
     "fixed_L_plain": "test",
 }
 CATEGORIES = ("easy", "moderate", "complex")
+PREFERENCES = ("cost", "balanced", "quality")
 # Nodes where a provider failure shows. Calculator errors (tool_call) are the model's mistakes.
-ANSWERING_NODES = {"retrieve", "generate"}
+ANSWERING_NODES = {"retrieve", "generate", "verify", "sample"}
+# Node errors that are the model's own failure, logged and graded rather than retried.
+MODEL_FAILURES = ("no answer", "unparseable verdict", "nothing to check")
+WALKS_FILE = "calibration_walks.jsonl"
 
 UsageReader = Callable[[], Awaitable[float]]
 
@@ -122,9 +127,9 @@ def write_records(
 
 
 def record_keys(record: dict[str, Any]) -> list[str]:
-    """The cache keys of every model call behind one logged answer."""
-    nodes = record["trace"]["rounds"][0]["nodes"]
-    return [key for node in nodes for key in node.get("cache_keys", [])]
+    """The cache keys of every model call behind one logged answer, in every round."""
+    rounds = record["trace"]["rounds"]
+    return [key for r in rounds for node in r["nodes"] for key in node.get("cache_keys", [])]
 
 
 def export_calls(records: list[dict[str, Any]], cache: ResponseCache, raw: Path) -> int:
@@ -170,13 +175,15 @@ async def openrouter_usage(settings: Settings) -> float:
 
 @dataclass
 class SpendGuard:
-    """Total paid spend: OpenRouter's figure, or our own running total when that is higher."""
+    """Total paid spend: OpenRouter's figure, or our own running total when that is higher, plus
+    the calls on other keys (the verifier on Gemini, Groq direct), counted at list price."""
 
     cap_usd: float
     read_usage: UsageReader
     reported_usd: float = 0.0  # OpenRouter's latest figure
     start_usd: float = 0.0  # OpenRouter's figure when the run started
-    added_usd: float = 0.0  # new calls since then, priced by us
+    added_usd: float = 0.0  # new calls since then, priced by us, every provider
+    other_usd: float = 0.0  # the part of added_usd that OpenRouter's figure can't include
 
     async def start(self) -> None:
         self.start_usd = self.reported_usd = await self.read_usage()
@@ -184,12 +191,15 @@ class SpendGuard:
     async def refresh(self) -> None:
         self.reported_usd = await self.read_usage()
 
-    def add(self, usd: float) -> None:
+    def add(self, usd: float, *, other_usd: float = 0.0) -> None:
+        """Count new calls: `usd` in all, of which `other_usd` wasn't on the OpenRouter key."""
         self.added_usd += usd
+        self.other_usd += other_usd
 
     @property
     def spent_usd(self) -> float:
-        return max(self.reported_usd, self.start_usd + self.added_usd)
+        openrouter = self.added_usd - self.other_usd
+        return max(self.reported_usd, self.start_usd + openrouter) + self.other_usd
 
     def allows(self, next_usd: float) -> bool:
         return self.spent_usd + next_usd <= self.cap_usd
@@ -239,6 +249,69 @@ def pending(run: str, items: list[dict[str, Any]], raw: Path) -> list[dict[str, 
     return [item for item in run_items(run, items) if item["id"] not in records]
 
 
+# ---- Calibration walks (bench/calibrate.py) ---------------------------------------------------
+
+
+def walk_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The calibration questions, alternating easy, moderate and complex like a run's items."""
+    chosen = [i for i in items if i["split"] == "calibration"]
+    groups = [[i for i in chosen if i["category"] == c] for c in CATEGORIES]
+    return [item for row in itertools.zip_longest(*groups) for item in row if item is not None]
+
+
+def load_walks(raw: Path = RAW_DIR) -> dict[tuple[str, str], dict[str, Any]]:
+    """Logged calibration walks by (item id, preference)."""
+    path = raw / WALKS_FILE
+    if not path.exists():
+        return {}
+    walks = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line:
+            record = json.loads(line)
+            walks[(record["id"], record["preference"])] = record
+    return walks
+
+
+def walks_left(items: list[dict[str, Any]], raw: Path) -> list[dict[str, Any]]:
+    """Calibration questions that still miss a walk for some preference."""
+    walks = load_walks(raw)
+    return [i for i in walk_items(items) if any((i["id"], p) not in walks for p in PREFERENCES)]
+
+
+def walk_prior_usd(settings: Settings) -> float:
+    """Upper-bound cost of one question's walks (all three preferences), from priors.
+
+    Assumes nothing is cached: three tier-S rounds (start, handbook, calculator), two tier-M
+    rounds (the preferences may reach M with different tools), M at high effort, L, quality's
+    second L sample, the analyzer, and a check on every answer.
+    """
+    policy = settings.policy
+    tokens_in = policy.benchmark.prior_tokens_in["rag"]
+
+    def call(role: str, key: str, prompt: float) -> float:
+        price = price_for(settings.prices, settings.tiers.roles[role].key)  # type: ignore[index]
+        return cost_usd(price, prompt, policy.projection.tokens_out[key])  # type: ignore[index]
+
+    answers = [("S", "S")] * 3 + [("M", "M")] * 2 + [("M", "M_high"), ("L", "L")]
+    total = call("analyzer", "S", tokens_in) + call("L", "L", tokens_in)  # + the sample
+    total += sum(call(role, key, tokens_in) for role, key in answers)
+    total += len(answers) * call("verifier", "verifier", policy.projection.verifier_tokens_in)
+    return total
+
+
+def walk_estimate(
+    items: list[dict[str, Any]], settings: Settings, raw: Path
+) -> tuple[int, float, str]:
+    """(questions left, USD left, basis): measured per question once some were walked."""
+    walks = load_walks(raw)
+    left = walks_left(items, raw)
+    done = [i["id"] for i in walk_items(items) if i not in left]
+    if done:
+        spent = [sum(walks[(d, p)]["new_cost_usd"] for p in PREFERENCES) for d in done]
+        return len(left), len(left) * statistics.fmean(spent), f"{len(done)} walked questions"
+    return len(left), len(left) * walk_prior_usd(settings), "priors (upper bound)"
+
+
 async def estimate(
     items: list[dict[str, Any]], settings: Settings, raw: Path, read_usage: UsageReader
 ) -> float:
@@ -262,6 +335,13 @@ async def estimate(
             f"{run:14} {len(run_items(run, items)):5} {len(records):5} {left:5}  {tokens:>24}  "
             f"{stats.calls_per_item:10.2f}  {basis:16} {cost:>13}"
         )
+    walk_left, walk_usd, walk_basis = walk_estimate(items, settings, raw)
+    total_left += walk_usd
+    print(
+        f"{'walks':14} {len(walk_items(items)):5} {len(walk_items(items)) - walk_left:5} "
+        f"{walk_left:5}  {'(calibration, 3 preferences)':>24}  {'':10}  {walk_basis:16} "
+        f"{'$' + format(walk_usd, '.4f'):>13}"
+    )
     cap = settings.policy.benchmark.spend_cap_usd
     try:
         spent = await read_usage()
@@ -280,28 +360,48 @@ async def estimate(
 
 
 def provider_failure(trace: Trace) -> str | None:
-    """The provider's failure rather than the model's: such an item is retried, never graded."""
-    for node in trace.rounds[0].nodes:
-        if node.type not in ANSWERING_NODES or node.status == "ok":
+    """The provider's failure rather than the model's: such an item is retried, never graded.
+
+    A 400 on an answering call is the model's malformed tool call (blueprint 16); on the verifier
+    it means our request is wrong, so it stops the run like any other provider failure.
+    """
+    for node in (n for r in trace.rounds for n in r.nodes):
+        if node.type not in ANSWERING_NODES or node.status in ("ok", "skipped_budget"):
             continue
         error = node.error or node.status
         if node.status == "timeout":
             return f"{node.id} timed out ({error})"
-        if error.startswith("no answer") or " returned 400" in error:
+        if error.startswith(MODEL_FAILURES):
             continue  # the model's own failure: graded as wrong
+        if " returned HTTP 400" in error and node.type in ("generate", "sample"):
+            continue
         return f"{node.id}: {error}"
     return None
 
 
-def new_cost_usd(trace: Trace, known: set[str], cache: ResponseCache, settings: Settings) -> float:
-    """What this answer's new calls cost: those whose response wasn't cached before the run."""
-    new_keys = [k for node in trace.rounds[0].nodes for k in node.cache_keys if k not in known]
-    total = 0.0
+def new_costs(
+    trace: Trace, known: set[str], cache: ResponseCache, settings: Settings
+) -> dict[str, float]:
+    """What this answer's new calls cost per provider: calls not cached before the run."""
+    keys = [k for r in trace.rounds for node in r.nodes for k in node.cache_keys]
+    new_keys = list(dict.fromkeys(k for k in keys if k not in known))
+    totals: dict[str, float] = {}
     for row in cache.export_rows(new_keys):
         price = price_for(settings.prices, f"{row['provider']}/{row['model']}")
-        total += cost_usd(price, row["tokens_in"], row["tokens_out"])
+        usd = cost_usd(price, row["tokens_in"], row["tokens_out"])
+        totals[row["provider"]] = totals.get(row["provider"], 0.0) + usd
     known.update(new_keys)
-    return total
+    return totals
+
+
+def new_cost_usd(trace: Trace, known: set[str], cache: ResponseCache, settings: Settings) -> float:
+    """What this answer's new calls cost: those whose response wasn't cached before the run."""
+    return sum(new_costs(trace, known, cache, settings).values())
+
+
+def off_openrouter(costs: dict[str, float]) -> float:
+    """The part of new costs on keys other than OpenRouter's, which its usage figure misses."""
+    return sum(usd for provider, usd in costs.items() if provider != "openrouter")
 
 
 def item_record(run: str, item: dict[str, Any], trace: Trace, new_usd: float) -> dict[str, Any]:
@@ -372,8 +472,9 @@ async def run_live(
                 return
             request = RouteRequest(query=item["query"], mode=run)
             trace = await pipeline.route(request, services, benchmark=True)
-            usd = new_cost_usd(trace, known, cache, settings)
-            guard.add(usd)
+            costs = new_costs(trace, known, cache, settings)
+            usd = sum(costs.values())
+            guard.add(usd, other_usd=off_openrouter(costs))
             outcome.new_cost_usd += usd
             failure = provider_failure(trace)
             if failure is not None:

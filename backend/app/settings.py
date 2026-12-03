@@ -21,6 +21,8 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = BACKEND_DIR / "config"
 
 CacheMode = Literal["off", "read", "readwrite"]
+# What a budget projection is keyed on: the answering tier (M at high effort apart) or the verifier.
+ProjectionKey = Literal["S", "M", "M_high", "L", "verifier"]
 
 
 class Env(BaseSettings):
@@ -173,6 +175,41 @@ class NodeTimeouts(_Config):
     generate: float = Field(gt=0)
     analyze: float = Field(gt=0)
     finalize: float = Field(gt=0)
+    verify: float = Field(gt=0)
+    sample: float = Field(gt=0)
+
+
+class SignalsPolicy(_Config):
+    """Thresholds the confidence signals use (blueprint 6.10)."""
+
+    agree_tolerance: float = Field(gt=0)  # relative: numbers this close agree
+    agree_min_f1: float = Field(gt=0, le=1)  # word overlap at which two texts agree
+    min_term_chars: int = Field(ge=1)  # FINAL-line words at least this long are key terms
+    max_final_chars: int = Field(ge=1)  # a longer FINAL line is not a short answer
+    weak_support: float = Field(ge=0, le=1)  # below this, a "why" line says the handbook didn't
+    refusal_patterns: list[str]  # regular expressions; a FINAL line matching one is a refusal
+
+
+class CalibrationPolicy(_Config):
+    """How bench/calibrate.py fits and scores the confidence model (blueprint 6.10)."""
+
+    C: float = Field(gt=0)  # inverse regularisation strength, scikit-learn's name for it
+    folds: int = Field(ge=2)
+    seed: int
+    ece_bins: int = Field(ge=2)
+    min_accepted_rows: int = Field(ge=1)  # τ needs at least this many accepted rows
+    never_accept: float = Field(gt=1)  # τ when no threshold qualifies
+    bootstrap: int = Field(ge=100)  # resamples for the AUROC interval
+    min_auroc: float = Field(gt=0.5, le=1)  # below this, the learned gate is not used
+    walk_budget: Budget  # caps for one calibration walk: roomy, so the walk reaches the top
+
+
+class ProjectionPolicy(_Config):
+    """Priors for budget projections, used where data/confidence.json has no measured median."""
+
+    tokens_out: dict[ProjectionKey, int]  # per call, hidden reasoning included
+    latency_ms: dict[ProjectionKey, float]  # per call
+    verifier_tokens_in: int = Field(ge=1)  # a check's prompt, before its answer exists
 
 
 class RulesPolicy(_Config):
@@ -206,6 +243,9 @@ class PolicyConfig(_Config):
     node_timeout_s: NodeTimeouts
     rules: RulesPolicy
     benchmark: BenchmarkPolicy
+    signals: SignalsPolicy
+    calibration: CalibrationPolicy
+    projection: ProjectionPolicy
 
 
 class Settings(_Config):

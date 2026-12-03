@@ -226,11 +226,13 @@ async def test_verifier_falls_back_to_gemini_on_openrouter(client, fake):
     assert result.fallback_from == "gemini/gemini-3.8-flash"
 
 
-async def test_benchmark_verifier_never_switches_route(client, fake):
+async def test_benchmark_verifier_falls_back_to_the_same_model(client, fake):
+    """Approved 3 Dec (M3): Gemini's direct API failed the calibration walks with 429 and 503."""
     fake.add(GEMINI, error(503), error(503))
-    with pytest.raises(ProviderError):
-        await client.complete("verifier", MESSAGES, benchmark=True)
-    assert fake.bodies(OPENROUTER) == []
+    fake.add(OPENROUTER, ok(text='{"verdict": "correct", "supported": null, "issue": ""}'))
+    result = await client.complete("verifier", MESSAGES, benchmark=True)
+    assert result.fallback_from == "gemini/gemini-3.8-flash"
+    assert fake.bodies(OPENROUTER)[0]["model"] == "google/gemini-3.8-flash"
 
 
 async def test_missing_key_is_a_clear_error(tmp_path, fake):

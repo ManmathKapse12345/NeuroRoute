@@ -25,13 +25,12 @@ async def route_question(request: Request, body: RouteRequest) -> RouteResponse:
     if await spend_cap_reached(services):
         raise HTTPException(status_code=429, detail=SPEND_CAP_MESSAGE)
     trace = await route(body, services)
-    last = trace.rounds[-1]
     return RouteResponse(
         trace_id=trace.id,
         answer=trace.answer,
-        final=last.final,
-        tier=last.plan.tier,
-        escalations=len(trace.rounds) - 1,
+        final=trace.rounds[trace.answer_round].final,
+        tier=trace.answer_tier,
+        escalations=trace.escalations,
         confidence=trace.confidence,
         low_confidence=trace.low_confidence,
         cost_usd=trace.totals.cost_usd,

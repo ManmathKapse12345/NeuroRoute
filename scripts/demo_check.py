@@ -28,11 +28,14 @@ TIMEOUT_S = 90
 # The demo questions (blueprint 17, strategy 14). None is special-cased anywhere in the code.
 # Moment 2's question comes from how the system behaves with the frozen retrieval gate (gate_sim
 # 0.70, 3 Dec): the handbook now has a security page, so "What is two-factor authentication?"
-# searches it (top-1 similarity 0.83), while "What is phishing?" (0.64) stays below the gate.
-# Moment 4's question is provisional: M3 picks one that actually escalates under the frozen
-# thresholds.
+# searches it (top-1 similarity 0.83). From M3 the start tier also comes from the most similar
+# calibration questions (4 Dec): "What is phishing?" now starts at M, because its loosely similar
+# neighbours (0.52-0.54) include one that S got wrong, while "What does SSL stand for?" sits near
+# the "What does X stand for?" items that S answered right, and draws one S node.
+# Moment 4's question is still provisional: none of six billing questions tried on 4 Dec escalated,
+# used the calculator and was double-checked in one answer under the frozen thresholds.
 SWITCH_QUESTION = "Can I get a refund 20 days after upgrading to Pro?"
-GENERAL_QUESTION = "What is phishing?"
+GENERAL_QUESTION = "What does SSL stand for?"
 HANDBOOK_QUESTION = "Can I get a refund 20 days after upgrading to Pro?"
 BILLING_QUESTION = (
     "I'm on Pro and want to move to Business with 12 days left in my 30-day billing cycle. "
@@ -40,7 +43,6 @@ BILLING_QUESTION = (
 )
 
 NOT_BUILT_YET = [
-    ("4", "A billing question escalates and is double-checked", "M3"),
     ("5", "A receipt beside every answer", "M5"),
     ("6", "The before/after card matches results.json", "M4"),
     ("7", "Recorded fallback replays, labelled recorded", "M5"),
@@ -152,6 +154,25 @@ def check_handbook(api: Api) -> tuple[bool, str]:
     return ok, detail
 
 
+ESCALATING_MOVES = {"tier_M", "effort_high", "tier_L"}  # as in backend/app/schemas.py
+
+
+def check_billing(api: Api) -> tuple[bool, str]:
+    """Moment 4: a billing question uses the calculator, escalates and is double-checked."""
+    trace = api.trace(BILLING_QUESTION)
+    calculations = nodes(trace, "tool_call")
+    moves = [r["plan"].get("move") for r in trace["rounds"][1:]]
+    escalations = [m for m in moves if m in ESCALATING_MOVES]
+    verdicts = [n["verdict"]["verdict"] for n in nodes(trace, "verify") if n.get("verdict")]
+    ok = bool(calculations) and bool(escalations) and bool(verdicts)
+    path = " -> ".join(r["plan"]["tier"] for r in trace["rounds"])
+    detail = (
+        f"rounds {path}; {len(calculations)} calculator call(s); "
+        f"escalations {escalations or 'none'}; verdicts {verdicts or 'none'}"
+    )
+    return ok, detail
+
+
 def check_three_graphs(api: Api) -> tuple[bool, str]:
     """M2 "done when": the questions of moments 2, 3 and 4 draw three different graphs."""
     questions = (GENERAL_QUESTION, HANDBOOK_QUESTION, BILLING_QUESTION)
@@ -164,6 +185,7 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("1", "The two-line switch (OpenAI SDK gets an answer and a trace header)", check_switch),
     ("2", "A general question draws one small-model node", check_general),
     ("3", "A refund question searches the handbook and cites real chunks", check_handbook),
+    ("4", "A billing question escalates and is double-checked", check_billing),
     ("2-4", "The three demo questions draw three different graphs", check_three_graphs),
 ]
 

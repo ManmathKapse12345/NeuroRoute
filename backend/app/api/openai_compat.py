@@ -59,7 +59,7 @@ def trace_headers(trace: Trace) -> dict[str, str]:
     return {
         "X-NeuroRoute-Trace": trace.id,
         "X-NeuroRoute-Cost-USD": f"{trace.totals.cost_usd:.8f}",
-        "X-NeuroRoute-Tier": trace.rounds[-1].plan.tier,
+        "X-NeuroRoute-Tier": trace.answer_tier,  # the tier that wrote the returned answer
     }
 
 

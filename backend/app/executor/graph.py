@@ -1,8 +1,14 @@
 """A round's plan as a graph of typed nodes, and the state the nodes share (blueprint 6.4, 6.5).
 
-A node is an id, a type, the ids it waits for, a timeout, and a `run` coroutine. `run` fills in a
-NodeResult as it goes (model calls, chunks, a summary), so the runner can record what a node did
-even when it times out half-way.
+A node is an id, a type, the ids it waits for, a timeout, a `run` coroutine and, for nodes that
+call a model, an `estimate` of what it will cost. `run` fills in a NodeResult as it goes (model
+calls, chunks, a summary), so the runner can record what a node did even when it times out
+half-way. `estimate` is called just before the node would start, when its prompt is known, so the
+budget guard can refuse it (6.5, 6.11).
+
+The Context lives for the whole request. Retrieved chunks persist from round to round; the answer,
+its calculator results and its verdict belong to one round and are cleared before a round that
+writes a new answer.
 
 Dependencies on ids outside the graph (the analyzer, or an earlier round's nodes) are already
 done. They are kept so the UI can draw the edges, and the runner skips them when scheduling.
@@ -16,7 +22,7 @@ import numpy as np
 
 from app.providers.client import LLMResult
 from app.rag.retriever import ScoredChunk
-from app.schemas import ChunkRef, NodeRecord, NodeStatus, NodeType, Tier
+from app.schemas import ChunkRef, NodeRecord, NodeStatus, NodeType, Tier, Verdict
 
 
 class Clock:
@@ -38,8 +44,31 @@ class Context:
     query_vector: np.ndarray
     benchmark: bool  # benchmark calls never use live-only fallbacks
     found: list[ScoredChunk] = field(default_factory=list)  # set by retrieve
+    retrieved: bool = False  # retrieval has run; its chunks serve every later round
     answer: str | None = None  # set by generate: the full text, FINAL line included
     final: str | None = None  # the FINAL line's text
+    tool_results: list[str] = field(default_factory=list)  # "calculate(...) = ..." behind answer
+    verdict: Verdict | None = None  # set by verify
+    sample_answer: str | None = None  # set by sample: a second answer, for the agreement signal
+    sample_final: str | None = None
+
+    def new_answer(self) -> None:
+        """Forget the previous round's answer, before a round that writes its own."""
+        self.answer = self.final = self.verdict = None
+        self.tool_results = []
+        self.new_sample()
+
+    def new_sample(self) -> None:
+        self.sample_answer = self.sample_final = None
+
+
+@dataclass(frozen=True)
+class Projection:
+    """What a node is expected to use before it runs (blueprint 6.11)."""
+
+    cost_usd: float = 0.0
+    model_calls: int = 0
+    latency_ms: float = 0.0
 
 
 @dataclass
@@ -51,6 +80,8 @@ class NodeResult:
     chunks: list[ChunkRef] = field(default_factory=list)
     children: list[NodeRecord] = field(default_factory=list)  # tool_call nodes
     error: str | None = None
+    final: str | None = None  # generate and sample: the answer's FINAL line
+    verdict: Verdict | None = None  # verify
 
 
 @dataclass
@@ -61,6 +92,7 @@ class Node:
     run: Callable[[NodeResult], Awaitable[None]]
     timeout_s: float
     tier: Tier | None = None
+    estimate: Callable[[], Projection] | None = None  # None: the node calls no model
 
 
 @dataclass
@@ -121,5 +153,7 @@ def make_record(
         error=result.error,
         summary=result.summary,
         chunks=result.chunks,
+        final=result.final,
+        verdict=result.verdict,
         cache_keys=[call.cache_key for call in calls],
     )

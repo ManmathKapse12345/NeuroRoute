@@ -7,6 +7,7 @@ from scripts.demo_check import (
     GENERAL_QUESTION,
     HANDBOOK_QUESTION,
     Api,
+    check_billing,
     check_general,
     check_handbook,
     check_three_graphs,
@@ -99,3 +100,32 @@ def test_three_questions_need_three_different_graphs_and_are_asked_once():
         {GENERAL_QUESTION: trace(), HANDBOOK_QUESTION: trace(), BILLING_QUESTION: billing}
     )
     assert not check_three_graphs(same)[0]
+
+
+def billing_trace(*, calculate=True, escalate=True, verdict="correct") -> dict[str, Any]:
+    first = trace(retrieve=True, calculator=True)["rounds"][0]
+    if calculate:
+        first = {**first, "nodes": [*first["nodes"], {"type": "tool_call", "status": "ok"}]}
+    rounds = [first]
+    if escalate:
+        second = {
+            "plan": {"tier": "M", "retrieve": True, "calculator": True, "move": "tier_M"},
+            "nodes": [{"type": "generate", "tier": "M", "status": "ok"}],
+            "answer": "FINAL: 1770",
+        }
+        if verdict:
+            second["nodes"].append({"type": "verify", "verdict": {"verdict": verdict}})
+        rounds.append(second)
+    return {"rounds": rounds}
+
+
+def test_moment_4_wants_a_calculation_an_escalation_and_a_verdict():
+    def run(**kw) -> tuple[bool, str]:
+        return check_billing(CannedApi({BILLING_QUESTION: billing_trace(**kw)}))
+
+    ok, detail = run()
+    assert ok and "S -> M" in detail and "tier_M" in detail
+    assert not run(calculate=False)[0]
+    assert not run(escalate=False)[0]
+    assert not run(verdict=None)[0]
+    assert run(verdict="incorrect")[0]  # the moment shows the check, whatever it found

@@ -20,10 +20,10 @@ def test_real_config_loads(settings):
     assert roles["L"].fallback is not None and roles["L"].fallback.live_only
 
 
-def test_verifier_falls_back_to_the_same_model_live_only(settings):
-    """The double-check survives a Gemini outage, and the benchmark never mixes routes."""
+def test_verifier_falls_back_to_the_same_model(settings):
+    """The double-check survives a Gemini outage, in the benchmark too (approved 3 Dec, M3)."""
     fallback = settings.tiers.roles["verifier"].fallback
-    assert fallback is not None and fallback.live_only
+    assert fallback is not None and not fallback.live_only
     assert fallback.key == "openrouter/google/gemini-3.8-flash"
     price = settings.prices.models[fallback.key]
     assert fallback.extra_body["provider"]["max_price"] == {

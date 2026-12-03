@@ -1,5 +1,11 @@
-# Development tools: tests and lint. Render installs only requirements.txt.
+# Development tools: tests, lint and the benchmark's calibration. Render installs only
+# requirements.txt.
 -r requirements.txt
 pytest==9.2.0
 pytest-asyncio==1.5.0
 ruff==0.17.6
+# Calibration (M3, approved 3 Dec): bench/calibrate.py fits the confidence model with
+# LogisticRegression and scores it with cross-validated AUROC. The API never imports it: it applies
+# the frozen weights from data/confidence.json with NumPy. Brings scipy, joblib, threadpoolctl,
+# narwhals and cloudpickle.
+scikit-learn==1.9.1

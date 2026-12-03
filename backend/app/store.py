@@ -38,11 +38,11 @@ class TraceStore:
             trace.created_at.isoformat(),
             trace.query,
             trace.preference,
-            trace.rounds[-1].plan.tier if trace.rounds else None,
+            trace.answer_tier if trace.rounds else None,
             trace.confidence,
             trace.totals.cost_usd,
             trace.totals.latency_ms,
-            max(len(trace.rounds) - 1, 0),
+            trace.escalations,
             trace.model_dump_json(),
         )
         await asyncio.to_thread(self._write, row)

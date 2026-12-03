@@ -5,6 +5,9 @@ embedder and a small retriever. Start-up builds the long-lived services once (ap
 - the embedding model (a few seconds); its load time and the process's memory are logged,
   because a 512 MB Render instance is the tightest limit we have (blueprint 11);
 - the handbook index, which must match the pages on disk, or the app refuses to start;
+- the kNN index of labelled calibration questions (data/knn.npz) and the frozen confidence model
+  (data/confidence.json): without them no answer can be routed or judged, so the app refuses to
+  start, with a message that names the command that builds the missing file;
 - the provider client with its response cache, and the trace store.
 """
 
@@ -24,7 +27,9 @@ from app import __version__
 from app.api import debug, openai_compat
 from app.api import route as route_api
 from app.api.guards import limiter, rate_limit_exceeded
+from app.confidence.model import ConfidenceModel
 from app.estimator.embed import Embedder, TextEmbedder, embed_query
+from app.estimator.knn import KnnIndex
 from app.providers.cache import ResponseCache
 from app.providers.client import ProviderClient
 from app.rag.ingest import load_index
@@ -93,12 +98,23 @@ def create_app(
     http_client: httpx.AsyncClient | None = None,
     embedder: TextEmbedder | None = None,
     retriever: Retriever | None = None,
+    knn: KnnIndex | None = None,
+    confidence: ConfidenceModel | None = None,
 ) -> FastAPI:
+    """The API. Tests pass their own settings, transport, embedder, retriever, index and model."""
     settings = settings or get_settings()
     logging.basicConfig(level=settings.env.log_level.upper())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # Loaded first: a missing file stops start-up before anything slow happens.
+        knn_index = knn if knn is not None else KnnIndex.load()
+        model = confidence if confidence is not None else ConfidenceModel.load()
+        log.info(
+            "kNN index: %d questions; confidence model fitted at %s",
+            len(knn_index.ids),
+            model.fitted.get("commit", "?"),
+        )
         cache = ResponseCache(settings.env.sqlite_path, settings.env.cache_mode)
         client = ProviderClient(settings, cache, http_client=http_client)
         store = TraceStore(settings.env.sqlite_path)
@@ -110,6 +126,8 @@ def create_app(
             embedder=embedder if embedder is not None else await _load_embedder(),
             retriever=retriever if retriever is not None else _load_retriever(settings),
             store=store,
+            knn=knn_index,
+            confidence=model,
         )
         try:
             yield

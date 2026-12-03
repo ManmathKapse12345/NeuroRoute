@@ -17,6 +17,16 @@ Differences approved 3 Dec (M2):
 - NodeRecord counts its model calls (a generate node with tool calls makes several) and lists the
   handbook chunks a retrieve node found, so checks can confirm that cited chunk ids exist.
 - RouteResponse is the body of POST /v1/route (section 7 lists its fields but defines no class).
+
+Differences approved 3 Dec (M3):
+- Verdict is the verifier's reply (6.9). NodeRecord also keeps a generate or sample node's FINAL
+  line, a calculator call's result and a verify node's verdict, so every confidence signal can be
+  recomputed from a saved trace (the calibration fit does exactly that).
+- Plan.move names the ladder step that made a round; RoundRecord.threshold is the τ it was judged
+  against; Trace.answer_round says which round's answer was returned, since that is not always the
+  last one (6.11), and Trace.handbook_match keeps the handbook's top-1 similarity for the reasons.
+- An escalation is a move to a bigger model or a higher effort (tier_M, effort_high, tier_L).
+  Adding the handbook or the calculator asks the same model again and is not one.
 """
 
 from datetime import datetime
@@ -36,6 +46,9 @@ NodeStatus = Literal["ok", "error", "timeout", "skipped_budget"]
 StopReason = Literal[
     "budget_cost", "budget_time", "max_calls", "max_escalations", "ladder_exhausted"
 ]
+# The escalation ladder's steps (blueprint 6.11), cheapest first.
+Move = Literal["retrieval", "calculator", "tier_M", "effort_high", "tier_L", "sample"]
+ESCALATING_MOVES: frozenset[str] = frozenset({"tier_M", "effort_high", "tier_L"})
 
 
 class Budget(BaseModel):
@@ -106,6 +119,7 @@ class Plan(BaseModel):
     verify: bool
     sample: bool
     reason: str  # human-readable
+    move: Move | None = None  # the ladder step that made this round; None in round 0
 
 
 class ChunkRef(BaseModel):
@@ -114,6 +128,15 @@ class ChunkRef(BaseModel):
     id: str  # "c17", as cited in answers
     heading: str  # "Refunds › Refund windows"
     score: float  # cosine similarity to the question
+
+
+class Verdict(BaseModel):
+    """The verifier's reply (blueprint 6.9). Anything that doesn't parse as this counts as "did
+    not run" (6.5)."""
+
+    verdict: Literal["correct", "incorrect", "unsure"]
+    supported: bool | None = None  # does CONTEXT (or a tool result) back the answer?
+    issue: str = ""
 
 
 class NodeRecord(BaseModel):
@@ -139,6 +162,9 @@ class NodeRecord(BaseModel):
     error: str | None = None
     summary: str = ""
     chunks: list[ChunkRef] = Field(default_factory=list)  # retrieve nodes only
+    final: str | None = None  # generate and sample nodes: the FINAL line of their answer
+    output: str | None = None  # tool_call nodes: what the calculator returned
+    verdict: Verdict | None = None  # verify nodes: the parsed verdict
     # Cache keys of the node's model calls, in order: benchmark logs export these responses to
     # bench/raw/ so a fresh clone can replay every run from the cache.
     cache_keys: list[str] = Field(default_factory=list)
@@ -150,9 +176,10 @@ class RoundRecord(BaseModel):
     answer: str | None
     final: str | None  # the FINAL: line, which graders and the receipt read (blueprint 6.8)
     signals: dict[str, float]
-    p_correct: float | None  # None until the confidence model exists (M3)
-    decision: Literal["accept", "escalate", "stop"] | None  # None until the ladder exists (M3)
+    p_correct: float | None  # None in fixed runs and calibration walks, which judge nothing
+    decision: Literal["accept", "escalate", "stop"] | None  # None in fixed runs
     stop_reason: StopReason | None
+    threshold: float | None = None  # τ for this round's tier and the preference (blueprint 6.10)
 
 
 class Receipt(BaseModel):
@@ -181,14 +208,26 @@ class Trace(BaseModel):
     query: str
     preference: Preference
     analysis: Analysis
-    estimate: Estimate | None  # None until the kNN estimator exists (M3)
+    estimate: Estimate | None  # None in fixed runs, which never estimate
     rounds: list[RoundRecord]
     answer: str  # what the customer sees: the best answer without its FINAL line
-    confidence: float | None  # None until the confidence model exists (M3)
+    confidence: float | None  # p̂ of the returned answer; None in fixed runs
     low_confidence: bool
     recorded: bool = False  # True when replayed from backend/data/recorded/
     totals: Totals
-    receipt: Receipt | None  # None until receipts exist (M3)
+    receipt: Receipt | None  # None in fixed runs: the benchmark measures cost itself
+    answer_round: int = 0  # the round whose answer was returned
+    handbook_match: float | None = None  # the handbook's top-1 similarity to the question
+
+    @property
+    def answer_tier(self) -> Tier:
+        """The tier that wrote the returned answer."""
+        return self.rounds[self.answer_round].plan.tier
+
+    @property
+    def escalations(self) -> int:
+        """Moves to a bigger model or a higher effort in this request."""
+        return sum(r.plan.move in ESCALATING_MOVES for r in self.rounds)
 
 
 class RouteResponse(BaseModel):

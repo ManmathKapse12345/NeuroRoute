@@ -1,9 +1,11 @@
 # Thresholds and limits (blueprint section 3). Code reads them from here and never hard-codes them.
-# These are starting values; the start-tier and confidence thresholds are tuned on the calibration
-# split in M3.
+# The confidence thresholds (τ) are not here: bench/calibrate.py chooses them on the calibration
+# split and freezes them, with the model's weights, in backend/data/confidence.json.
 
-# max_cost_usd allows one L call (~$0.009) plus a check (~$0.004) at 2 Dec prices. The worst-case full
-# ladder projects to about $0.02, right at the cap; recheck with real token medians in M3.
+# max_cost_usd allows one L call (~$0.009) plus a check (~$0.004) at 2 Dec prices. Rechecked 4 Dec
+# (M3) on the 180 calibration walks, which climb the whole ladder and check every round, so they cost
+# more than any real plan: median $0.006, highest $0.015 for cost and balanced and $0.022 for quality
+# (1 of 60 over $0.02; measured at list prices). Kept at $0.02.
 budget:     {max_cost_usd: 0.02, max_latency_ms: 30000, max_model_calls: 6, max_escalations: 3}
 knn:        {k: 7, temperature: 0.05, min_sim: 0.50}
 start_tier: {cost: 0.60, balanced: 0.75, quality: 0.85}   # P(correct) needed to start at a tier
@@ -43,8 +45,8 @@ api: {rate_limit: "10/minute"}
 
 # Executor (blueprint 6.5): a node that runs longer than this is stopped and marked "timeout".
 # Each model call also has its own timeout in tiers.yaml; these are backstops for a whole node,
-# which can make several calls (the calculator loop).
-node_timeout_s: {retrieve: 10, generate: 150, analyze: 20, finalize: 5}
+# which can make several calls (the calculator loop, or a verifier retry and its fallback).
+node_timeout_s: {retrieve: 10, generate: 150, analyze: 20, finalize: 5, verify: 40, sample: 150}
 
 # Benchmark runner (bench/run.py, blueprint 9). A run never lets total paid spend pass spend_cap_usd
 # (CLAUDE.md rule 6): it reads OpenRouter's usage figure for our key every usage_refresh_items items.
@@ -64,3 +66,52 @@ benchmark:
 # chitchat_max_words, a bare arithmetic expression, or a question of at most short_max_words
 # with no cue at all. A year from fresh_from_year on is a fresh-information cue.
 rules: {chitchat_max_words: 8, short_max_words: 12, fresh_from_year: 2026}
+
+# Confidence signals (blueprint 6.10), computed from a round's trace by confidence/signals.py.
+# - agree: two FINAL lines agree when their numbers are within agree_tolerance (the numeric
+#   grader's 0.5%), or, without numbers on both sides, when their word overlap (token F1) reaches
+#   agree_min_f1.
+# - support: FINAL-line words of at least min_term_chars letters are the key terms looked up in
+#   the cited handbook chunks.
+# - format_ok: a FINAL line of at most max_final_chars characters that matches no refusal pattern.
+#   The patterns are common ways of saying "I can't answer"; negative answers such as "No, they
+#   cannot be combined" must not match (checked against the fixed runs' FINAL lines, 3 Dec).
+# - weak_support only words the receipt: below it, a "why" line says the handbook didn't back
+#   the answer. The model weighs the support signal itself.
+signals:
+  agree_tolerance: 0.005
+  agree_min_f1: 0.8
+  min_term_chars: 4
+  max_final_chars: 300
+  weak_support: 0.5
+  refusal_patterns:
+    - "\\b(?:not enough|insufficient) (?:\\w+ )?(?:information|data|details|context)\\b"
+    - "\\b(?:cannot|can't|unable to) (?:determine|calculate|compute|verify|confirm|answer|tell)\\b"
+    - "\\bno (?:\\w+ ){0,2}(?:information|documentation|details) (?:is |was |were )?(?:available|provided|given)\\b"
+    - "\\b(?:do not|don't|does not|doesn't) have (?:that|this|the|any|enough) (?:information|data|details)\\b"
+    - "\\b(?:isn't|is not|aren't|are not|not) (?:specified|stated|mentioned|confirmed|covered|listed) (?:in|by) the\\b"
+    - "\\bno (?:\\w+ ){0,2}(?:is|are|was|were) (?:specified|stated|mentioned|listed|given)\\b"
+    - "\\bi (?:do not|don't) know\\b"
+
+# Confidence model fit (bench/calibrate.py, blueprint 6.10): logistic regression with C = 0.5,
+# scored by 5-fold cross-validation grouped by question (a question's rounds stay in one fold).
+# τ for each tier and preference is the lowest p̂ at which the accepted rows are at least as accurate
+# as Fixed-L+RAG on the calibration split minus delta, with at least min_accepted_rows of them;
+# otherwise never_accept (1.01). If the pooled cross-validated AUROC is below min_auroc, the
+# signals don't rank answers well enough and the learned gate is not used (strategy risk 5).
+# A calibration walk runs under walk_budget instead of the live caps, so it reaches the top of the
+# ladder: the fit must see the rounds a preference could reach, and spend is capped per run instead.
+calibration: {C: 0.5, folds: 5, seed: 7, ece_bins: 5, min_accepted_rows: 5, never_accept: 1.01,
+              bootstrap: 2000, min_auroc: 0.65,
+              walk_budget: {max_cost_usd: 0.25, max_latency_ms: 600000, max_model_calls: 20,
+                            max_escalations: 3}}
+
+# Budget projections (blueprint 6.11): before a node runs, and before the ladder picks a move, its
+# cost is projected as prompt tokens x input price + median output tokens x output price, and its
+# time as the median latency of one call. bench/calibrate.py measures the medians from the
+# calibration walks into data/confidence.json; these priors fill any gap. M_high is tier M at high
+# effort, which writes more hidden reasoning.
+projection:
+  tokens_out: {S: 150, M: 300, M_high: 800, L: 800, verifier: 400}
+  latency_ms: {S: 2000, M: 4000, M_high: 8000, L: 12000, verifier: 5000}
+  verifier_tokens_in: 1500

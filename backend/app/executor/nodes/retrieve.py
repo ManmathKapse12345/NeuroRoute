@@ -14,6 +14,7 @@ from app.schemas import ChunkRef
 def retrieve_node(ctx: Context, retriever: Retriever) -> Callable[[NodeResult], Awaitable[None]]:
     async def run(out: NodeResult) -> None:
         ctx.found = retriever.search(ctx.query_vector)
+        ctx.retrieved = True
         out.chunks = [
             ChunkRef(id=s.chunk.id, heading=s.chunk.heading, score=s.score) for s in ctx.found
         ]
