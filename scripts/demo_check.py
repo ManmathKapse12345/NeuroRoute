@@ -32,8 +32,9 @@ TIMEOUT_S = 90
 # calibration questions (4 Dec): "What is phishing?" now starts at M, because its loosely similar
 # neighbours (0.52-0.54) include one that S got wrong, while "What does SSL stand for?" sits near
 # the "What does X stand for?" items that S answered right, and draws one S node.
-# Moment 4's question is still provisional: none of six billing questions tried on 4 Dec escalated,
-# used the calculator and was double-checked in one answer under the frozen thresholds.
+# Moment 4's question is still provisional: none of seven billing questions tried on 4 Dec, before
+# and after the refusal-pattern refit, escalated, used the calculator and was double-checked in one
+# answer under the frozen thresholds (balanced accepts well-formed M answers from p̂ 0.32).
 SWITCH_QUESTION = "Can I get a refund 20 days after upgrading to Pro?"
 GENERAL_QUESTION = "What does SSL stand for?"
 HANDBOOK_QUESTION = "Can I get a refund 20 days after upgrading to Pro?"

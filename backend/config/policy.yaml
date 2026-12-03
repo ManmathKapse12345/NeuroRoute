@@ -92,6 +92,11 @@ signals:
     - "\\b(?:isn't|is not|aren't|are not|not) (?:specified|stated|mentioned|confirmed|covered|listed) (?:in|by) the\\b"
     - "\\bno (?:\\w+ ){0,2}(?:is|are|was|were) (?:specified|stated|mentioned|listed|given)\\b"
     - "\\bi (?:do not|don't) know\\b"
+    # Added 4 Dec (M3): "Information not available." was accepted live at p̂ 0.88, and "The full
+    # bill cannot be determined without ..." was missed in the calibration walks. Only
+    # information-like nouns, so "Phone support is not available on Starter" is still an answer.
+    - "\\b(?:cannot|can't|could not|couldn't) be (?:determined|calculated|computed|verified|confirmed|answered)\\b"
+    - "\\b(?:information|data|details)\\b(?: \\w+){0,3} (?:is |are |was |were )?not (?:available|provided|given)\\b"
 
 # Confidence model fit (bench/calibrate.py, blueprint 6.10): logistic regression with C = 0.5,
 # scored by 5-fold cross-validation grouped by question (a question's rounds stay in one fold).
