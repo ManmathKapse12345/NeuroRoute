@@ -1,0 +1,108 @@
+{
+  "features": [
+    "prior",
+    "verify",
+    "verify_ran",
+    "agree",
+    "agree_ran",
+    "support",
+    "support_ran",
+    "tool_ok",
+    "tool_ran",
+    "format_ok",
+    "tier_M",
+    "tier_L",
+    "effort_high",
+    "depth"
+  ],
+  "intercept": -0.889217,
+  "weights": [
+    0.201957,
+    0.347446,
+    -0.135715,
+    1.385921,
+    -0.480563,
+    0.441086,
+    -1.505467,
+    0.186948,
+    -0.418794,
+    3.396516,
+    0.732141,
+    0.562736,
+    -0.408057,
+    0.783487
+  ],
+  "tau": {
+    "S": {
+      "cost": 0.2461,
+      "balanced": 0.6803,
+      "quality": 0.7765
+    },
+    "M": {
+      "cost": 0.3779,
+      "balanced": 0.3779,
+      "quality": 0.4684
+    },
+    "L": {
+      "cost": 0.4341,
+      "balanced": 0.4341,
+      "quality": 0.4341
+    }
+  },
+  "medians": {
+    "tokens_out": {
+      "L": 26.0,
+      "verifier": 16.0,
+      "M": 123.0,
+      "M_high": 383.0,
+      "S": 54.0
+    },
+    "latency_ms": {
+      "L": 1781.3793999957852,
+      "verifier": 2339.261599998281,
+      "M": 498.49885000730865,
+      "M_high": 1004.2553999955999,
+      "S": 531.482499995036
+    },
+    "verifier_tokens_in": 630.0
+  },
+  "metrics": {
+    "basis": "measured: 5-fold cross-validation grouped by question, out of fold",
+    "auroc": 0.7712,
+    "auroc_95": [
+      0.612,
+      0.9954
+    ],
+    "auroc_prior_only": 0.7582,
+    "brier": 0.0476,
+    "ece": 0.0158,
+    "rows": 809,
+    "questions": 60,
+    "base_rate": 0.9221,
+    "fixed_L_rag_accuracy": 0.95,
+    "per_tier": {
+      "S": {
+        "rows": 170,
+        "accuracy": 0.8059,
+        "auroc": 0.8848
+      },
+      "M": {
+        "rows": 384,
+        "accuracy": 0.9531,
+        "auroc": 0.5458
+      },
+      "L": {
+        "rows": 255,
+        "accuracy": 0.9529,
+        "auroc": 0.704
+      }
+    }
+  },
+  "fitted": {
+    "commit": "8969697+dirty",
+    "date": "2026-12-03T19:49:50+00:00",
+    "data": "bench/raw/calibration_walks.jsonl: 180 walks",
+    "C": 0.5
+  },
+  "gate": "learned"
+}
