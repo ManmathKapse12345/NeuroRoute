@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { fetchTrace, sendChat, type ChatReply, type ChatTurn, type TraceSummary } from './api.ts'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
+import { fetchTrace, sendChat, type ChatReply, type ChatTurn, type Trace } from './api.ts'
 
-// The bare two-pane Playground (M2): on the left, Acme Cloud's support chat calling
-// /v1/chat/completions like any OpenAI app; on the right, the raw trace of the selected answer,
-// fetched by the X-NeuroRoute-Trace header. The graph view and receipts replace the raw JSON later.
+// The two-pane Playground: on the left, Acme Cloud's support chat calling /v1/chat/completions
+// like any OpenAI app; on the right, the selected answer's trace (fetched by the
+// X-NeuroRoute-Trace header), replayed as a graph (M4). The receipt and badge arrive in M5.
+
+// Loaded with the first trace: the graph library is most of its weight.
+const GraphReplay = lazy(() => import('./GraphReplay.tsx'))
 
 // Plain words first, the technical term in a tooltip.
 const TIER_WORDS: Record<string, string> = {
@@ -23,7 +26,7 @@ type Message =
 type TraceView =
   | { kind: 'empty' }
   | { kind: 'loading'; id: string }
-  | { kind: 'ok'; trace: TraceSummary }
+  | { kind: 'ok'; trace: Trace }
   | { kind: 'error'; id: string; reason: string }
 
 function tierWords(tier: string | null): string {
@@ -211,7 +214,8 @@ export default function Playground() {
             What happened
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            The full record of the selected answer (the raw trace), straight from the API.
+            Each step NeuroRoute ran for the selected answer, replayed. Hover a step for its
+            tokens, cost and time.
           </p>
         </header>
         <TracePane view={traceView} />
@@ -261,9 +265,17 @@ function TracePane({ view }: { view: TraceView }) {
           </span>
         ))}
       </p>
-      <pre className="m-4 min-h-0 flex-1 overflow-auto rounded-lg bg-slate-50 p-3 text-xs dark:bg-slate-900">
-        {JSON.stringify(trace, null, 2)}
-      </pre>
+      <Suspense fallback={<p className="px-4 py-2 text-sm text-slate-500">Loading the graph…</p>}>
+        <GraphReplay key={trace.id} trace={trace} />
+      </Suspense>
+      <details className="mx-4 mb-3 text-xs">
+        <summary className="cursor-pointer text-slate-500 dark:text-slate-400">
+          The full record (raw trace JSON)
+        </summary>
+        <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
+          {JSON.stringify(trace, null, 2)}
+        </pre>
+      </details>
     </div>
   )
 }

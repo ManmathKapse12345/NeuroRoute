@@ -4,6 +4,52 @@
   color-scheme: light dark;
 }
 
+/*
+ * Chart and graph colours, by role. Each set was checked with the dataviz palette validator (CVD
+ * separation, normal-vision floor, contrast) in both modes; dark mode has its own steps.
+ * - NeuroRoute's three preferences and the three model tiers are ordered, so each is a one-hue
+ *   ramp, light to dark (cost first / small model is lightest).
+ * - Shuffled control and oracle take the next categorical slots (orange, aqua); fixed setups are
+ *   a neutral grey. Charts never rely on colour alone: legends, labels, shapes and a table view.
+ */
+:root {
+  --surface: #ffffff;
+  --ink-2: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --fixed: #8a8a8a;
+  --nr-cost: #6aabf1;
+  --nr-balanced: #257de0;
+  --nr-quality: #0f4a96;
+  --shuffled: #f47230;
+  --oracle: #00b894;
+  --split-test: #257de0;
+  --split-cal: #00b894;
+  --tier-s: #6aabf1;
+  --tier-m: #257de0;
+  --tier-l: #0f4a96;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #020617;
+    --ink-2: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --fixed: #8a8a8a;
+    --nr-cost: #1b64be;
+    --nr-balanced: #338ced;
+    --nr-quality: #9dc8f7;
+    --shuffled: #e76624;
+    --oracle: #00a888;
+    --split-test: #338ced;
+    --split-cal: #00a888;
+    --tier-s: #1b64be;
+    --tier-m: #338ced;
+    --tier-l: #9dc8f7;
+  }
+}
+
 body {
   @apply bg-white text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
 }

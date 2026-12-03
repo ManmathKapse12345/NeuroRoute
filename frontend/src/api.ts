@@ -1,3 +1,6 @@
+import type { components } from './api-types.ts'
+import type { BenchmarkResults } from './results.ts'
+
 /**
  * Calls to the NeuroRoute API. The base URL comes from VITE_API_URL at build time (set it in
  * Vercel's project settings); without it the UI talks to a local API.
@@ -65,21 +68,26 @@ function errorMessage(body: unknown): string | null {
   return typeof detail === 'string' ? detail : null
 }
 
-/**
- * The few trace fields the Playground summarises; it shows the whole trace as raw JSON.
- * Hand-written for now: M4 generates the API's types from its OpenAPI schema.
- */
-export type TraceSummary = {
-  id: string
-  rounds: { plan: { tier: string; retrieve: boolean; calculator: boolean } }[]
-  totals: { cost_usd: number; latency_ms: number; model_calls: number }
-}
+// The API's own types, generated from its OpenAPI schema (`npm run api-types` with the API running).
+export type Trace = components['schemas']['Trace']
+export type RoundRecord = components['schemas']['RoundRecord']
+export type NodeRecord = components['schemas']['NodeRecord']
 
 /** GET /v1/traces/{id}: everything NeuroRoute did for one answer. */
-export async function fetchTrace(id: string, signal: AbortSignal): Promise<TraceSummary> {
+export async function fetchTrace(id: string, signal: AbortSignal): Promise<Trace> {
   const response = await fetch(`${API_URL}/v1/traces/${encodeURIComponent(id)}`, { signal })
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`)
   }
-  return (await response.json()) as TraceSummary
+  return (await response.json()) as Trace
+}
+
+/** GET /v1/benchmark: the committed results.json, exactly as bench/analyze.py wrote it. */
+export async function fetchBenchmark(signal: AbortSignal): Promise<BenchmarkResults> {
+  const response = await fetch(`${API_URL}/v1/benchmark`, { signal })
+  const body: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
+  }
+  return body as BenchmarkResults
 }
