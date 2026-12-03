@@ -216,3 +216,20 @@ def test_the_projection_needs_a_mix_and_says_it_is_projected(quick, tmp_path):
     text = projection(results, 1000, parse_mix("1:1:1"), 30)
     assert text.startswith("Projected (not measured)")
     assert "Saved: -50%" in text  # this synthetic NeuroRoute costs 1.5x the baseline
+
+
+def test_the_committed_results_match_the_api_copy_and_label_the_tau_curve():
+    """The page reads backend/data/results.json through the API, so it must be the file analyze.py
+    wrote; and each τ-curve point must say it is calibration data and carry its own labels."""
+    from bench.analyze import API_COPY, RESULTS_FILE
+
+    assert API_COPY.read_bytes() == RESULTS_FILE.read_bytes()
+    results = json.loads(RESULTS_FILE.read_text("utf-8"))
+    assert results["schema"] == 2  # frontend/src/results.ts reads this format
+    curve = results["tau_curve"]
+    assert {point["preference"] for point in curve} == {"cost", "balanced", "quality"}
+    for point in curve:
+        assert (point["label"], point["split"]) == ("measured", "calibration")
+        assert point["accuracy"]["label"] == point["escalation"]["label"] == "measured"
+        assert point["inr_per_1k"]["label"] == point["cost_usd"]["label"] == "estimated"
+    assert any(point["shift"] == 0 for point in curve)  # the ringed point: τ as frozen

@@ -1,5 +1,5 @@
 {
- "schema": 1,
+ "schema": 2,
  "labels": {
   "measured": "counted from the raw logs of this benchmark",
   "estimated": "tokens x published list price, whether the call was cached or not",
@@ -9,12 +9,12 @@
  "questions": 90,
  "partial": false,
  "generated": {
-  "commit": "3b5456c49aee7fb007c06e20be63b72045d89032",
-  "at": "2026-12-03T20:41:38+00:00"
+  "commit": "cab567858d5518fe3bfd29bdc4fda48438cc2480",
+  "at": "2026-12-03T21:14:30+00:00"
  },
  "frozen": {
-  "at": "2026-12-03T20:41:50+00:00",
-  "commit": "3b5456c49aee7fb007c06e20be63b72045d89032",
+  "at": "2026-12-03T21:14:39+00:00",
+  "commit": "cab567858d5518fe3bfd29bdc4fda48438cc2480",
   "dataset_sha256": "d62d49f03f51dce8187ed69d8ad6c1755c6cfa2235a7529904f7d075ad1052cf",
   "raw_sha256": {
    "fixed_S_rag.jsonl": "1e72edc7919ed38ae7a859ad82e3c89ec7d0023dff4917045d1d757c662690c1",
@@ -2579,451 +2579,1126 @@
    "preference": "cost",
    "shift": -0.5,
    "questions": 60,
-   "accuracy": 0.8667,
-   "cost_usd": 0.00038988,
-   "escalation": 0.0,
+   "accuracy": {
+    "value": 0.866667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00039,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 36.064208,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.0,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": -0.5,
    "questions": 60,
-   "accuracy": 0.9333,
-   "cost_usd": 0.0005489,
-   "escalation": 0.0333,
+   "accuracy": {
+    "value": 0.933333,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000549,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 50.77345,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.033333,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": -0.5,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00121982,
-   "escalation": 0.0167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00122,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 112.83372,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.016667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": -0.4,
    "questions": 60,
-   "accuracy": 0.8667,
-   "cost_usd": 0.00038988,
-   "escalation": 0.0,
+   "accuracy": {
+    "value": 0.866667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00039,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 36.064208,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.0,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": -0.4,
    "questions": 60,
-   "accuracy": 0.9333,
-   "cost_usd": 0.0005489,
-   "escalation": 0.0333,
+   "accuracy": {
+    "value": 0.933333,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000549,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 50.77345,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.033333,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": -0.4,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00121982,
-   "escalation": 0.0167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00122,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 112.83372,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.016667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": -0.3,
    "questions": 60,
-   "accuracy": 0.8667,
-   "cost_usd": 0.00038988,
-   "escalation": 0.0,
+   "accuracy": {
+    "value": 0.866667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00039,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 36.064208,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.0,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": -0.3,
    "questions": 60,
-   "accuracy": 0.9333,
-   "cost_usd": 0.0005489,
-   "escalation": 0.0333,
+   "accuracy": {
+    "value": 0.933333,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000549,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 50.77345,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.033333,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": -0.3,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00121982,
-   "escalation": 0.0167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00122,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 112.83372,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.016667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": -0.2,
    "questions": 60,
-   "accuracy": 0.8667,
-   "cost_usd": 0.00038988,
-   "escalation": 0.0,
+   "accuracy": {
+    "value": 0.866667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00039,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 36.064208,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.0,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": -0.2,
    "questions": 60,
-   "accuracy": 0.9333,
-   "cost_usd": 0.00055102,
-   "escalation": 0.0333,
+   "accuracy": {
+    "value": 0.933333,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000551,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 50.96935,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.033333,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": -0.2,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00121982,
-   "escalation": 0.0167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00122,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 112.83372,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.016667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": -0.15,
    "questions": 60,
-   "accuracy": 0.8667,
-   "cost_usd": 0.00038988,
-   "escalation": 0.0,
+   "accuracy": {
+    "value": 0.866667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00039,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 36.064208,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.0,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": -0.15,
    "questions": 60,
-   "accuracy": 0.9333,
-   "cost_usd": 0.00055102,
-   "escalation": 0.0333,
+   "accuracy": {
+    "value": 0.933333,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000551,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 50.96935,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.033333,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": -0.15,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00121982,
-   "escalation": 0.0167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00122,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 112.83372,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.016667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": -0.1,
    "questions": 60,
-   "accuracy": 0.8667,
-   "cost_usd": 0.00038988,
-   "escalation": 0.0,
+   "accuracy": {
+    "value": 0.866667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00039,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 36.064208,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.0,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": -0.1,
    "questions": 60,
-   "accuracy": 0.9333,
-   "cost_usd": 0.00055102,
-   "escalation": 0.0333,
+   "accuracy": {
+    "value": 0.933333,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000551,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 50.96935,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.033333,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": -0.1,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00121982,
-   "escalation": 0.0167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00122,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 112.83372,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.016667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": -0.05,
    "questions": 60,
-   "accuracy": 0.9167,
-   "cost_usd": 0.00042033,
-   "escalation": 0.05,
+   "accuracy": {
+    "value": 0.916667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00042,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 38.880217,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.05,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": -0.05,
    "questions": 60,
-   "accuracy": 0.9333,
-   "cost_usd": 0.00055102,
-   "escalation": 0.0333,
+   "accuracy": {
+    "value": 0.933333,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000551,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 50.96935,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.033333,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": -0.05,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00121982,
-   "escalation": 0.0167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00122,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 112.83372,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.016667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": 0.0,
    "questions": 60,
-   "accuracy": 0.9167,
-   "cost_usd": 0.00042033,
-   "escalation": 0.05,
+   "accuracy": {
+    "value": 0.916667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00042,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 38.880217,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.05,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": 0.0,
    "questions": 60,
-   "accuracy": 0.9333,
-   "cost_usd": 0.00055102,
-   "escalation": 0.0333,
+   "accuracy": {
+    "value": 0.933333,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000551,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 50.96935,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.033333,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": 0.0,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00121982,
-   "escalation": 0.0167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00122,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 112.83372,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.016667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": 0.05,
    "questions": 60,
-   "accuracy": 0.9167,
-   "cost_usd": 0.00044833,
-   "escalation": 0.0667,
+   "accuracy": {
+    "value": 0.916667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000448,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 41.470494,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.066667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": 0.05,
    "questions": 60,
-   "accuracy": 0.9333,
-   "cost_usd": 0.00057902,
-   "escalation": 0.05,
+   "accuracy": {
+    "value": 0.933333,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000579,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 53.559628,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.05,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": 0.05,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00125228,
-   "escalation": 0.0167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.001252,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 115.836008,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.016667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": 0.1,
    "questions": 60,
-   "accuracy": 0.9167,
-   "cost_usd": 0.00044833,
-   "escalation": 0.0667,
+   "accuracy": {
+    "value": 0.916667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000448,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 41.470494,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.066667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": 0.1,
    "questions": 60,
-   "accuracy": 0.9333,
-   "cost_usd": 0.00066082,
-   "escalation": 0.1333,
+   "accuracy": {
+    "value": 0.933333,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000661,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 61.125434,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.133333,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": 0.1,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00133072,
-   "escalation": 0.0167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.001331,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 123.091569,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.016667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": 0.15,
    "questions": 60,
-   "accuracy": 0.9167,
-   "cost_usd": 0.00044833,
-   "escalation": 0.0667,
+   "accuracy": {
+    "value": 0.916667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000448,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 41.470494,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.066667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": 0.15,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00069721,
-   "escalation": 0.1833,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000697,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 64.491555,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.183333,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": 0.15,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.0014221,
-   "escalation": 0.05,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.001422,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 131.543849,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.05,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": 0.2,
    "questions": 60,
-   "accuracy": 0.9167,
-   "cost_usd": 0.00044833,
-   "escalation": 0.0667,
+   "accuracy": {
+    "value": 0.916667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000448,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 41.470494,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.066667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": 0.2,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00073489,
-   "escalation": 0.3,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000735,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 67.976893,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.3,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": 0.2,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00151647,
-   "escalation": 0.1167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.001516,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 140.273228,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.116667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": 0.3,
    "questions": 60,
-   "accuracy": 0.9167,
-   "cost_usd": 0.00045045,
-   "escalation": 0.0667,
+   "accuracy": {
+    "value": 0.916667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00045,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 41.666394,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.066667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": 0.3,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00084583,
-   "escalation": 0.5167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000846,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 78.239398,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.516667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": 0.3,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00151647,
-   "escalation": 0.1167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.001516,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 140.273228,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.116667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": 0.4,
    "questions": 60,
-   "accuracy": 0.9167,
-   "cost_usd": 0.00045045,
-   "escalation": 0.0667,
+   "accuracy": {
+    "value": 0.916667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00045,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 41.666394,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.066667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": 0.4,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00084583,
-   "escalation": 0.5167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000846,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 78.239398,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.516667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": 0.4,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00151647,
-   "escalation": 0.1167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.001516,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 140.273228,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.116667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "cost",
    "shift": 0.5,
    "questions": 60,
-   "accuracy": 0.9167,
-   "cost_usd": 0.00046817,
-   "escalation": 0.0833,
+   "accuracy": {
+    "value": 0.916667,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000468,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 43.305571,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.083333,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "balanced",
    "shift": 0.5,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.00084583,
-   "escalation": 0.5167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000846,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 78.239398,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.516667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   },
   {
    "preference": "quality",
    "shift": 0.5,
    "questions": 60,
-   "accuracy": 0.95,
-   "cost_usd": 0.0015964,
-   "escalation": 0.1167,
+   "accuracy": {
+    "value": 0.95,
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.001596,
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 147.667062,
+    "label": "estimated"
+   },
+   "escalation": {
+    "value": 0.116667,
+    "label": "measured"
+   },
    "label": "measured",
-   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+   "split": "calibration",
+   "basis": "calibration split, the policy replayed over the walks with every τ moved by `shift`, p̂ out of fold"
   }
  ],
  "notes": [
