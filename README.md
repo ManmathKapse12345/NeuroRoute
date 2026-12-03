@@ -5,16 +5,18 @@ For each question it picks the cheapest plan likely to get it right: which model
 search the company handbook, whether to use a calculator, and whether to double-check the answer.
 It escalates only when it is unsure, and shows a receipt for every answer.
 
-> **Status, 3 Dec 2026 (milestone 2 of 6): the end-to-end slice.**
+> **Status, 4 Dec 2026 (milestone 3 of 6): escalating when unsure.**
 > - **Built, not yet measured:** the OpenAI-compatible endpoint (`/v1/chat/completions`), a
->   question analyzer, handbook search over 40 pages, a calculator tool, the planner and executor,
->   `/v1/route` with a full trace at `/v1/traces/{id}`, and a bare Playground: a support chat on the
->   left, the raw trace of each answer on the right.
-> - **Done:** the benchmark's four fixed baseline runs (small, medium and large model with the
->   handbook, and the large model without it), logged in [`bench/raw/`](bench/raw/). This README
->   shows no benchmark numbers until the report that compares NeuroRoute with them exists.
-> - **Next:** escalating when unsure and double-checking answers (M3), the benchmark report (M4),
->   the receipt and graph view (M5).
+>   question analyzer, handbook search over 40 pages, a calculator tool, `/v1/route` with a full
+>   trace at `/v1/traces/{id}`, and a bare Playground. New in M3: a start-tier estimate from the most
+>   similar calibration questions, a double-check by a second model, a confidence score for every
+>   answer, and an escalation ladder (handbook, calculator, bigger model, more reasoning, the large
+>   model) bounded by the request's budget.
+> - **Done:** the four fixed baseline runs and the calibration walks (every calibration question
+>   up the whole ladder), logged in [`bench/raw/`](bench/raw/). The confidence model is fitted on the
+>   calibration split only and frozen in `backend/data/confidence.json`. This README shows no
+>   benchmark numbers until the report that compares NeuroRoute with the baselines exists.
+> - **Next:** the benchmark report on the 90 test questions (M4), the receipt and graph view (M5).
 
 ## Live
 
@@ -63,7 +65,17 @@ make bench CACHE_MODE=readwrite RUN=fixed_S_rag LIMIT=10   # live, spends credit
                                                            # spend cap or on a provider failure
 make bench                                                 # replay everything from bench/raw
 python bench/run.py summary                                # progress and accuracy so far
+python bench/calibrate.py estimate                         # what the calibration walks have left to spend
+python bench/calibrate.py walk                             # live, spends credit; rerun to continue
+python bench/calibrate.py fit --dry-run                    # fit and score the confidence model; writes nothing
 ```
+
+The confidence model is a logistic regression over 14 signals read from each answer's trace (the
+double-check's verdict, agreement with the previous answer, whether the cited handbook text backs
+the answer, the calculator result, the answer's format and the plan). It is fitted and scored with
+5-fold cross-validation grouped by question on the calibration walks; each tier's acceptance
+threshold is the lowest score at which accepted answers are at least about as accurate as the large
+model with the handbook. Scores are in `bench/results/calibration.json`.
 
 ## Models
 
@@ -72,7 +84,7 @@ python bench/run.py summary                                # progress and accura
 | Small (S) | gpt-oss-20b, low reasoning effort | Groq, reached through OpenRouter (Groq direct as backup) |
 | Medium (M) | gpt-oss-120b, medium or high effort | Groq, reached through OpenRouter (Groq direct as backup) |
 | Large (L) | GPT-6.2 Sol, low effort | OpenRouter |
-| Double-check | Gemini 3.8 Flash, low effort | Google Gemini API; the same model through OpenRouter if Google's API is overloaded (live app only, never in the benchmark) |
+| Double-check | Gemini 3.8 Flash, low effort | Google Gemini API; the same model through OpenRouter if Google's API is overloaded or rate-limited |
 
 Prices, with their sources and the date each was checked, are in
 [`backend/config/prices.yaml`](backend/config/prices.yaml). Model settings, fallbacks and published
@@ -82,7 +94,8 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
 
 ```
 backend/    FastAPI app (app/), config (config/), handbook corpus and recorded traces (data/), tests
-bench/      benchmark items, splits, graders, the runner (run.py) and raw logs (raw/)
+bench/      benchmark items, splits, graders, the runner (run.py), calibration (calibrate.py,
+            oracle.py) and raw logs (raw/)
 frontend/   Vite + React + TypeScript + Tailwind UI: the Playground
 scripts/    demo_check.py: checks each demo moment against a running API
 examples/   switch_demo.py: the one-line OpenAI SDK switch
