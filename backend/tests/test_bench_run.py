@@ -11,11 +11,13 @@ from app.providers.cache import ResponseCache
 from app.providers.client import ProviderClient
 from app.services import Services
 from bench.run import (
+    ROUTED,
     SpendGuard,
     call_stats,
     estimate,
     import_calls,
     load_records,
+    path_text,
     record_keys,
     refusing_http_client,
     replay,
@@ -23,7 +25,7 @@ from bench.run import (
     run_live,
     write_records,
 )
-from tests.conftest import GROQ, OPENROUTER, FakeEmbedder, error, ok
+from tests.conftest import GEMINI, GROQ, OPENROUTER, FakeEmbedder, error, ok
 
 ITEMS = [
     {"id": "easy-1", "split": "test", "category": "easy", "query": "What does SLA stand for?",
@@ -102,7 +104,7 @@ async def test_a_provider_failure_stops_the_run_unlogged(services, fake, cache, 
     fake.add(GROQ, error(429), error(429))  # tier S's fallback fails as well
     outcome = await run_live("fixed_S_rag", ITEMS, services, cache, await started_guard(), raw=raw)
     assert outcome.finished == 0
-    assert outcome.stop_reason.startswith("provider failure on easy-1: r0.generate")
+    assert outcome.stop_reason.startswith("provider failure on easy-1 (fixed_S_rag): r0.generate")
     assert load_records("fixed_S_rag", raw) == {}  # rerunning starts from this item
 
 
@@ -201,3 +203,24 @@ async def test_estimate_uses_priors_then_what_the_run_logged(
     left = await estimate(ITEMS, services.settings, raw, usage(0.25))
     assert left > 0
     assert "fits" in capsys.readouterr().out
+
+
+async def test_the_neuroroute_runs_go_question_by_question(services, fake, cache, tmp_path):
+    """One test question at the three preferences; the later ones reuse the cached calls."""
+    raw = tmp_path / "raw"
+    correct = ok(text=json.dumps({"verdict": "correct", "supported": None, "issue": ""}))
+    fake.add(OPENROUTER, *(SLA,) * 6)
+    fake.add(GEMINI, *(correct,) * 6)
+    guard = await started_guard()
+    outcome = await run_live(
+        list(ROUTED), ITEMS, services, cache, guard, raw=raw, limit=1, item_usd=0.001
+    )
+    assert (outcome.finished, outcome.stop_reason) == (3, None)
+    records = {run: load_records(run, raw) for run in ROUTED}
+    assert all(list(r) == ["easy-1"] for r in records.values())  # the test split only
+    balanced = records["neuroroute_balanced"]["easy-1"]
+    assert balanced["preference"] == "balanced" and balanced["correct"]
+    assert (balanced["tier"], balanced["escalations"], balanced["stop_reason"]) == ("S", 0, None)
+    assert path_text(balanced) == "S+"
+    assert balanced["new_cost_usd"] == 0  # the cost run already made this call
+    assert records["neuroroute_cost"]["easy-1"]["new_cost_usd"] > 0

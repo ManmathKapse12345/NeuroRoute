@@ -57,6 +57,9 @@ node_timeout_s: {retrieve: 10, generate: 150, analyze: 20, finalize: 5, verify: 
 benchmark:
   spend_cap_usd: 6.0
   concurrency: 4
+  # The NeuroRoute runs go one question at a time (approved 4 Dec, M4): the default budget's
+  # time cap is wall-clock, so queueing behind other questions must not eat into it.
+  routed_concurrency: 1
   usage_refresh_items: 20
   prior_calls_per_item: {rag: 1.3, plain: 1.0}
   prior_tokens_in: {rag: 1000, plain: 250}
@@ -120,3 +123,16 @@ projection:
   tokens_out: {S: 150, M: 300, M_high: 800, L: 800, verifier: 400}
   latency_ms: {S: 2000, M: 4000, M_high: 8000, L: 12000, verifier: 5000}
   verifier_tokens_in: 1500
+
+# Benchmark analysis (bench/analyze.py, blueprint 9 and 17; approved 4 Dec, M4). Every interval is
+# a percentile bootstrap over the 90 test questions with the same resamples for every
+# configuration, so differences are paired. The shuffled control deals NeuroRoute's mix of answer
+# tiers to the questions at random with this seed. The τ curve replays the policy over the
+# calibration walks with every τ shifted by each step (out-of-fold p̂). The projection needs the
+# traffic mix and volume on the command line: there is no default mix.
+analysis:
+  bootstrap: 10000
+  seed: 7
+  tau_shifts: [-0.5, -0.4, -0.3, -0.2, -0.15, -0.1, -0.05, 0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5]
+  usd_inr_basis: "USD to INR at the ECB cross rate in prices.yaml"
+  days_per_month: 30

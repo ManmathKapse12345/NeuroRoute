@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from app.providers.cache import ResponseCache
+from app.schemas import Budget
 from bench.calibrate import (
     Rows,
     build_rows,
@@ -16,6 +17,7 @@ from bench.calibrate import (
     reliability,
     run_walks,
 )
+from bench.policy_sim import replay as replay_policy
 from bench.run import PREFERENCES, SpendGuard, load_walks, walks_left
 from tests.conftest import GEMINI, OPENROUTER, ok
 
@@ -155,3 +157,54 @@ def test_reliability_and_ece():
     ece, table = reliability(y, p, bins=2)
     assert ece == pytest.approx(0.5 * 0.4 + 0.5 * 0.1)
     assert [(r["rows"], r["accuracy"]) for r in table] == [(2, 0.5), (2, 1.0)]
+
+
+# ---- The policy replayed over walks (bench/policy_sim.py) ------------------------------------
+
+BALANCED = ("easy-9", "balanced")
+
+
+def replayed(walks, p: list[float], tau: float = 0.5, **caps):
+    """Replay the balanced walk with these p̂ per round and τ everywhere."""
+    budget = Budget(max_cost_usd=1.0, max_latency_ms=60_000, max_model_calls=10, max_escalations=3)
+    p_hat = {(*BALANCED, i): value for i, value in enumerate(p)}
+    taus = {t: dict.fromkeys(PREFERENCES, tau) for t in ("S", "M", "L")}
+    walk = {BALANCED: walks[BALANCED]}
+    return replay_policy(walk, {"easy-9": ITEM}, p_hat, taus, budget.model_copy(update=caps))[0]
+
+
+async def test_the_replay_stops_at_the_first_answer_it_accepts(
+    walk_services, fake, cache, tmp_path
+):
+    await walk_once(walk_services, fake, cache, tmp_path)
+    walks = load_walks(tmp_path)
+    rounds = walks[BALANCED]["trace"]["rounds"]
+    # The walk checked every answer; balanced at low risk doesn't check S or M at medium effort.
+    first_two = sum(n["cost_usd"] for r in rounds[:2] for n in r["nodes"] if n["type"] != "verify")
+
+    accepted = replayed(walks, [0.2, 0.9, 0.9, 0.9])
+    assert (accepted.rounds_paid, accepted.answer_round, accepted.tier) == (2, 1, "M")
+    assert accepted.correct and accepted.escalations == 1
+    assert accepted.cost_usd == pytest.approx(first_two)
+
+
+async def test_the_replay_returns_the_best_answer_when_none_is_accepted(
+    walk_services, fake, cache, tmp_path
+):
+    await walk_once(walk_services, fake, cache, tmp_path)
+    walks = load_walks(tmp_path)
+    doubted = replayed(walks, [0.2, 0.3, 0.45, 0.3])
+    assert (doubted.rounds_paid, doubted.answer_round) == (4, 2)  # Mh, "a password": wrong
+    assert not doubted.correct
+    # Balanced checks M at high effort and L, so their checks are paid for; S and M are not.
+    rounds = walks[BALANCED]["trace"]["rounds"]
+    unchecked = sum(n["cost_usd"] for r in rounds[:2] for n in r["nodes"] if n["type"] == "verify")
+    assert unchecked > 0
+    everything = sum(n["cost_usd"] for r in rounds for n in r["nodes"])
+    assert doubted.cost_usd == pytest.approx(everything - unchecked)
+
+
+async def test_the_replay_keeps_to_the_call_cap(walk_services, fake, cache, tmp_path):
+    await walk_once(walk_services, fake, cache, tmp_path)
+    capped = replayed(load_walks(tmp_path), [0.2, 0.3, 0.45, 0.3], max_model_calls=2)
+    assert (capped.rounds_paid, capped.answer_round, capped.model_calls) == (2, 1, 2)

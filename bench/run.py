@@ -31,6 +31,7 @@ line, an empty answer) is logged and graded as wrong, like any other answer.
 
 import argparse
 import asyncio
+import dataclasses
 import itertools
 import json
 import statistics
@@ -48,14 +49,16 @@ BACKEND = REPO / "backend"
 sys.path[:0] = [p for p in (str(REPO), str(BACKEND)) if p not in sys.path]  # for app and bench
 
 from app import pipeline
+from app.confidence.model import ConfidenceModel
 from app.estimator.embed import Embedder
+from app.estimator.knn import KnnIndex
 from app.planner.compiler import FIXED_MODES
 from app.providers.cache import ResponseCache
 from app.providers.client import ProviderClient
 from app.providers.pricing import cost_usd, inr_per_1k, price_for
 from app.rag.ingest import load_index
 from app.rag.retriever import Retriever
-from app.schemas import RouteRequest, Trace
+from app.schemas import Preference, RouteRequest, Trace
 from app.services import Services
 from app.settings import CacheMode, PolicyConfig, Settings, get_settings
 from bench.graders import grade
@@ -63,13 +66,26 @@ from bench.graders import grade
 ITEMS_PATH = REPO / "bench" / "items.jsonl"
 RAW_DIR = REPO / "bench" / "raw"
 CALLS_FILE = "calls.jsonl"
-# Each fixed run and the split it covers (blueprint 9); tier and tools come from FIXED_MODES.
+# Each run and the split it covers (blueprint 9). A fixed run's tier and tools come from
+# FIXED_MODES; a NeuroRoute run is the full adaptive pipeline at one preference, on the test split
+# only, with the frozen kNN index, confidence model and τ.
 RUNS: dict[str, str] = {
     "fixed_S_rag": "all",
     "fixed_M_rag": "all",
     "fixed_L_rag": "all",
     "fixed_L_plain": "test",
+    "neuroroute_cost": "test",
+    "neuroroute_balanced": "test",
+    "neuroroute_quality": "test",
 }
+ROUTED: dict[str, Preference] = {
+    "neuroroute_cost": "cost",
+    "neuroroute_balanced": "balanced",
+    "neuroroute_quality": "quality",
+}
+# `run neuroroute` runs the three NeuroRoute runs together: each question at the three preferences
+# one after another, so the later ones reuse the earlier ones' cached calls.
+ROUTED_GROUP = "neuroroute"
 CATEGORIES = ("easy", "moderate", "complex")
 PREFERENCES = ("cost", "balanced", "quality")
 # Nodes where a provider failure shows. Calculator errors (tool_call) are the model's mistakes.
@@ -312,19 +328,73 @@ def walk_estimate(
     return len(left), len(left) * walk_prior_usd(settings), "priors (upper bound)"
 
 
+def simulated_question_usd(
+    items: list[dict[str, Any]], settings: Settings, raw: Path
+) -> dict[str, float] | None:
+    """Mean cost of one question per preference, with nothing cached: the frozen policy replayed
+    over the logged calibration walks (bench/policy_sim.py), at the list prices they logged.
+    None without walks to replay."""
+    # Imported here: bench.calibrate imports this module.
+    from bench.calibrate import build_rows, frozen_p, make_retriever
+    from bench.policy_sim import replay as replay_policy
+
+    walks = load_walks(raw)
+    if not walks:
+        return None
+    model = ConfidenceModel.load()
+    by_id = {item["id"]: item for item in items}
+    rows = build_rows(walks, by_id, make_retriever(settings), settings)
+    p_hat = dict(zip(rows.keys(), frozen_p(rows, model).tolist(), strict=True))
+    outcomes = replay_policy(walks, by_id, p_hat, model.tau, settings.policy.budget)
+    return {
+        pref: statistics.fmean(o.cost_usd for o in outcomes if o.preference == pref)
+        for pref in PREFERENCES
+    }
+
+
+def routed_item_usd(
+    run: str, records: dict[str, dict[str, Any]], simulated: dict[str, float] | None
+) -> tuple[float | None, str]:
+    """(USD, basis) for one more question of a NeuroRoute run: measured once it has logged some.
+
+    Measured means new spend per logged question, so cache reuse between the runs counts too.
+    None when there is nothing to base it on (no logged items and no calibration walks).
+    """
+    if records:
+        mean = statistics.fmean(r["new_cost_usd"] for r in records.values())
+        return mean, f"{len(records)} logged items"
+    if simulated is None:
+        return None, "no walks to replay"
+    return simulated[ROUTED[run]], "policy replay"
+
+
 async def estimate(
     items: list[dict[str, Any]], settings: Settings, raw: Path, read_usage: UsageReader
 ) -> float:
     """Print what each run has left to spend; returns the total left (estimated)."""
     print("Estimated at list prices (config/prices.yaml), with no cache hits: an upper bound")
     print(
-        f"{'run':14} {'items':>5} {'done':>5} {'left':>5}  {'tokens in / out per call':>24}  "
+        f"{'run':19} {'items':>5} {'done':>5} {'left':>5}  {'tokens in / out per call':>24}  "
         f"{'calls/item':>10}  {'based on':16} {'left to spend':>13}"
     )
     total_left = 0.0
+    simulated: dict[str, float] | None = None
+    replayed = False
     for run in RUNS:
         records = load_records(run, raw)
         left = len(pending(run, items, raw))
+        if run in ROUTED:
+            if not records and left and not replayed:
+                simulated, replayed = simulated_question_usd(items, settings, raw), True
+            per_item, basis = routed_item_usd(run, records, simulated)
+            left_usd = left * (per_item or 0.0)
+            total_left += left_usd
+            print(
+                f"{run:19} {len(run_items(run, items)):5} {len(records):5} {left:5}  "
+                f"{'(adaptive, default budget)':>24}  {'':10}  {basis:16} "
+                f"{'$' + format(left_usd, '.4f'):>13}"
+            )
+            continue
         stats = call_stats(run, records, settings.policy)
         left_usd = left * item_cost_usd(run, stats, settings)
         total_left += left_usd
@@ -332,13 +402,13 @@ async def estimate(
         tokens = f"{stats.tokens_in:,.0f} / {stats.tokens_out:,.0f}"
         cost = f"${left_usd:.4f}"
         print(
-            f"{run:14} {len(run_items(run, items)):5} {len(records):5} {left:5}  {tokens:>24}  "
+            f"{run:19} {len(run_items(run, items)):5} {len(records):5} {left:5}  {tokens:>24}  "
             f"{stats.calls_per_item:10.2f}  {basis:16} {cost:>13}"
         )
     walk_left, walk_usd, walk_basis = walk_estimate(items, settings, raw)
     total_left += walk_usd
     print(
-        f"{'walks':14} {len(walk_items(items)):5} {len(walk_items(items)) - walk_left:5} "
+        f"{'walks':19} {len(walk_items(items)):5} {len(walk_items(items)) - walk_left:5} "
         f"{walk_left:5}  {'(calibration, 3 preferences)':>24}  {'':10}  {walk_basis:16} "
         f"{'$' + format(walk_usd, '.4f'):>13}"
     )
@@ -404,20 +474,73 @@ def off_openrouter(costs: dict[str, float]) -> float:
     return sum(usd for provider, usd in costs.items() if provider != "openrouter")
 
 
+def request_for(run: str, query: str) -> RouteRequest:
+    """A fixed run's request names its mode; a NeuroRoute run's is a customer's, at a preference
+    and with the default budget (policy.yaml)."""
+    if run in ROUTED:
+        return RouteRequest(query=query, preference=ROUTED[run])
+    return RouteRequest(query=query, mode=run)  # type: ignore[arg-type]
+
+
+def graded_rounds(item: dict[str, Any], trace: Trace) -> list[dict[str, Any]]:
+    """Each round's plan, FINAL line and grade (and, when judged, p̂, τ and the decision)."""
+    rounds = []
+    for r in trace.rounds:
+        verdict = grade(item, r.final)
+        rounds.append(
+            {
+                "tier": r.plan.tier,
+                "effort": r.plan.effort,
+                "move": r.plan.move,
+                "final": r.final,
+                "correct": verdict.correct,
+                "grade": verdict.reason,
+                "p_correct": r.p_correct,
+                "threshold": r.threshold,
+                "decision": r.decision,
+                "stop_reason": r.stop_reason,
+            }
+        )
+    return rounds
+
+
+def path_text(record: dict[str, Any]) -> str:
+    """'S+ M+ Mh- L+': each round's tier, h for high effort, + right and - wrong."""
+    marks = []
+    for r in record["rounds"]:
+        tier = r["tier"] + ("h" if r["effort"] == "high" else "")
+        tier += "~" if r["move"] == "sample" else ""
+        marks.append(tier + ("+" if r["correct"] else "-"))
+    return " ".join(marks)
+
+
 def item_record(run: str, item: dict[str, Any], trace: Trace, new_usd: float) -> dict[str, Any]:
-    """One line of bench/raw/<run>.jsonl."""
-    final = trace.rounds[0].final
-    verdict = grade(item, final)
-    generate = [n for n in trace.rounds[0].nodes if n.type == "generate"]
-    return {
+    """One line of bench/raw/<run>.jsonl. A NeuroRoute record also keeps every round's grade."""
+    answer = trace.rounds[trace.answer_round]  # round 0 in a fixed run
+    verdict = grade(item, answer.final)
+    generate = [n for n in answer.nodes if n.type == "generate"]
+    record: dict[str, Any] = {
         "run": run,
         "id": item["id"],
         "split": item["split"],
         "category": item["category"],
         "correct": verdict.correct,
         "grade": verdict.reason,
-        "final": final,
+        "final": answer.final,
         "tier": generate[-1].tier if generate else None,
+    }
+    if run in ROUTED:
+        record |= {
+            "preference": ROUTED[run],
+            "effort": answer.plan.effort,
+            "answer_round": trace.answer_round,
+            "escalations": trace.escalations,
+            "low_confidence": trace.low_confidence,
+            "confidence": trace.confidence,
+            "stop_reason": trace.rounds[-1].stop_reason,
+            "rounds": graded_rounds(item, trace),
+        }
+    return record | {
         "cost_usd": trace.totals.cost_usd,  # every call at list price, cached or not
         "new_cost_usd": round(new_usd, 8),  # only calls made in this run
         "model_calls": trace.totals.model_calls,
@@ -437,7 +560,7 @@ class RunOutcome:
 
 
 async def run_live(
-    run: str,
+    run: str | list[str],
     items: list[dict[str, Any]],
     services: Services,
     cache: ResponseCache,
@@ -447,55 +570,75 @@ async def run_live(
     limit: int | None = None,
     concurrency: int = 1,
     refresh_every: int = 20,
+    item_usd: float | None = None,
 ) -> RunOutcome:
-    """Run the items the log lacks (the first `limit` of them), logging each as it finishes."""
+    """Run the items a log lacks (the first `limit` of them), logging each as it finishes.
+
+    With several runs (the NeuroRoute ones share a split), each item goes through them one after
+    another, so the later runs reuse the earlier ones' cached calls. `item_usd` is the expected
+    cost of one item in one run; by default it comes from a fixed run's log.
+    """
     settings = services.settings
-    order = run_items(run, items)
-    records = load_records(run, raw)
-    todo = [item for item in order if item["id"] not in records][:limit]
+    runs = [run] if isinstance(run, str) else list(run)
+    order = run_items(runs[0], items)
+    records = {r: load_records(r, raw) for r in runs}
+    todo = [item for item in order if any(item["id"] not in records[r] for r in runs)][:limit]
+    if item_usd is None:
+        stats = call_stats(runs[0], records[runs[0]], settings.policy)
+        item_usd = item_cost_usd(runs[0], stats, settings)
     # Room for the items in flight, at twice the expected cost of one.
-    stats = call_stats(run, records, settings.policy)
-    reserve = 2 * concurrency * item_cost_usd(run, stats, settings)
+    reserve = 2 * concurrency * item_usd
     known = cache.keys()  # responses cached before this run: reusing them costs nothing
     outcome = RunOutcome()
     slots = asyncio.Semaphore(concurrency)
 
     async def one(item: dict[str, Any]) -> None:
         async with slots:
-            if outcome.stop_reason is not None:
-                return
-            if not guard.allows(reserve):
-                outcome.stop_reason = (
-                    f"spend cap: ${guard.spent_usd:.4f} spent, and the next items could take it "
-                    f"past ${guard.cap_usd:.2f}"
+            for name in runs:
+                if item["id"] in records[name]:
+                    continue
+                if outcome.stop_reason is not None:
+                    return
+                if not guard.allows(reserve):
+                    outcome.stop_reason = (
+                        f"spend cap: ${guard.spent_usd:.4f} spent, and the next items could take "
+                        f"it past ${guard.cap_usd:.2f}"
+                    )
+                    return
+                trace = await pipeline.route(
+                    request_for(name, item["query"]), services, benchmark=True
                 )
-                return
-            request = RouteRequest(query=item["query"], mode=run)
-            trace = await pipeline.route(request, services, benchmark=True)
-            costs = new_costs(trace, known, cache, settings)
-            usd = sum(costs.values())
-            guard.add(usd, other_usd=off_openrouter(costs))
-            outcome.new_cost_usd += usd
-            failure = provider_failure(trace)
-            if failure is not None:
-                outcome.stop_reason = f"provider failure on {item['id']}: {failure}"
-                return
-            record = item_record(run, item, trace, usd)
-            records[item["id"]] = record
-            append_record(run, record, raw)
-            outcome.finished += 1
-            outcome.correct += record["correct"]
-            mark = "right" if record["correct"] else "WRONG"
-            print(f"  {item['id']:13} {mark}  ${usd:.5f}  FINAL: {str(record['final'])[:70]}")
-            if outcome.finished % refresh_every == 0:
-                try:
-                    await guard.refresh()
-                except (httpx.HTTPError, RuntimeError, KeyError, ValueError) as e:
-                    print(f"  (OpenRouter usage unavailable: {type(e).__name__}; using our total)")
+                costs = new_costs(trace, known, cache, settings)
+                usd = sum(costs.values())
+                guard.add(usd, other_usd=off_openrouter(costs))
+                outcome.new_cost_usd += usd
+                failure = provider_failure(trace)
+                if failure is not None:
+                    outcome.stop_reason = f"provider failure on {item['id']} ({name}): {failure}"
+                    return
+                record = item_record(name, item, trace, usd)
+                records[name][item["id"]] = record
+                append_record(name, record, raw)
+                outcome.finished += 1
+                outcome.correct += record["correct"]
+                mark = "right" if record["correct"] else "WRONG"
+                how = f"{path_text(record):18}" if name in ROUTED else ""
+                print(
+                    f"  {item['id']:13} {name:19} {mark}  {how}${usd:.5f}  "
+                    f"FINAL: {str(record['final'])[:60]}"
+                )
+                if outcome.finished % refresh_every == 0:
+                    try:
+                        await guard.refresh()
+                    except (httpx.HTTPError, RuntimeError, KeyError, ValueError) as e:
+                        print(
+                            f"  (OpenRouter usage unavailable: {type(e).__name__}; using our total)"
+                        )
 
     await asyncio.gather(*(one(item) for item in todo))
-    write_records(run, records, [item["id"] for item in order], raw)
-    export_calls(list(records.values()), cache, raw)
+    for name in runs:
+        write_records(name, records[name], [item["id"] for item in order], raw)
+        export_calls(list(records[name].values()), cache, raw)
     return outcome
 
 
@@ -518,8 +661,7 @@ async def replay(
 
     async def answer(item: dict[str, Any], run: str) -> Trace:
         async with slots:
-            request = RouteRequest(query=item["query"], mode=run)
-            return await pipeline.route(request, services, benchmark=True)
+            return await pipeline.route(request_for(run, item["query"]), services, benchmark=True)
 
     for run in runs:
         records = load_records(run, raw)
@@ -554,17 +696,20 @@ async def replay(
 def summary(items: list[dict[str, Any]], settings: Settings, raw: Path = RAW_DIR) -> None:
     """Accuracy and cost per run so far: measured numbers, from the raw logs only."""
     rate = settings.prices.usd_inr.rate
-    print("\nFixed runs so far (measured from bench/raw; cost at list prices)")
+    print("\nRuns so far (measured from bench/raw; cost estimated at list prices)")
     print(
-        f"{'run':14} {'done':>9} {'right':>6}  {'easy':>9} {'moderate':>9} {'complex':>9}  "
+        f"{'run':19} {'done':>9} {'right':>6}  {'easy':>9} {'moderate':>9} {'complex':>9}  "
         f"{'INR per 1,000':>13} {'new spend':>10}"
     )
+    routed = []
     for run in RUNS:
         records = load_records(run, raw)
         total = len(run_items(run, items))
         if not records:
-            print(f"{run:14} {0:>4} / {total:<3} not started")
+            print(f"{run:19} {0:>4} / {total:<3} not started")
             continue
+        if run in ROUTED:
+            routed.append((run, list(records.values())))
         rows = list(records.values())
         right = sum(r["correct"] for r in rows)
         parts = []
@@ -574,9 +719,16 @@ def summary(items: list[dict[str, Any]], settings: Settings, raw: Path = RAW_DIR
         per_1k = inr_per_1k(statistics.fmean(r["cost_usd"] for r in rows), rate)
         spend = f"${sum(r['new_cost_usd'] for r in rows):.4f}"
         print(
-            f"{run:14} {len(rows):>4} / {total:<3} {right / len(rows):6.1%}  {parts[0]:>9} "
+            f"{run:19} {len(rows):>4} / {total:<3} {right / len(rows):6.1%}  {parts[0]:>9} "
             f"{parts[1]:>9} {parts[2]:>9}  {per_1k:13,.2f} {spend:>10}"
         )
+    if routed:
+        print(f"\n{'NeuroRoute':19} {'escalated':>9} {'unsure':>7}  answered by S / M / L")
+        for run, rows in routed:
+            escalated = sum(r["escalations"] > 0 for r in rows)
+            unsure = sum(r["low_confidence"] for r in rows)
+            mix = " / ".join(str(sum(r["tier"] == t for r in rows)) for t in ("S", "M", "L"))
+            print(f"{run:19} {escalated:>9} {unsure:>7}  {mix}")
 
 
 # ---- Command line ----------------------------------------------------------------------------
@@ -611,12 +763,21 @@ def build_services(
     return Services(settings, client, Embedder(), retriever), cache
 
 
+def with_judges(services: Services) -> Services:
+    """The kNN index and the frozen confidence model, which the NeuroRoute runs need."""
+    return dataclasses.replace(services, knn=KnnIndex.load(), confidence=ConfidenceModel.load())
+
+
 async def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="NeuroRoute benchmark runner (blueprint 9)")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("estimate", help="what each run has left to spend (no model calls)")
-    run_cmd = commands.add_parser("run", help="run a fixed run's missing items (spends credit)")
-    run_cmd.add_argument("run", choices=list(RUNS))
+    run_cmd = commands.add_parser("run", help="run a run's missing items (spends credit)")
+    run_cmd.add_argument(
+        "run",
+        choices=[*RUNS, ROUTED_GROUP],
+        help=f"a run, or {ROUTED_GROUP!r} for the three NeuroRoute runs together",
+    )
     run_cmd.add_argument("--limit", type=int, help="run at most this many items (a pilot)")
     replay_cmd = commands.add_parser("replay", help="answer logged items again from the cache")
     replay_cmd.add_argument("runs", nargs="*", help="which runs (default: every run)")
@@ -640,6 +801,9 @@ async def main(argv: list[str] | None = None) -> int:
     replaying = args.command == "replay"
     http = refusing_http_client() if replaying else None
     services, cache = build_services(settings, "read" if replaying else "readwrite", http)
+    wanted = (args.runs or list(RUNS)) if replaying else [args.run]
+    if any(r in ROUTED or r == ROUTED_GROUP for r in wanted):
+        services = with_judges(services)
     try:
         loaded = import_calls(cache, RAW_DIR)
         if loaded:
@@ -674,25 +838,40 @@ async def _run_command(
     except (httpx.HTTPError, RuntimeError, KeyError, ValueError) as e:
         print(f"Not started: OpenRouter's usage figure is needed for the spend cap ({e!r}).")
         return 1
-    todo = pending(run, items, RAW_DIR)[:limit]
-    stats = call_stats(run, load_records(run, RAW_DIR), settings.policy)
-    planned = len(todo) * item_cost_usd(run, stats, settings)
+    runs = list(ROUTED) if run == ROUTED_GROUP else [run]
+    if runs[0] in ROUTED:
+        simulated = simulated_question_usd(items, settings, RAW_DIR)
+        found = {r: routed_item_usd(r, load_records(r, RAW_DIR), simulated)[0] for r in runs}
+        if any(usd is None for usd in found.values()):
+            print("Not started: no logged runs or calibration walks to estimate the cost from.")
+            return 1
+        per_run = {r: float(usd or 0.0) for r, usd in found.items()}
+        concurrency = bench.routed_concurrency
+    else:
+        stats = call_stats(run, load_records(run, RAW_DIR), settings.policy)
+        per_run = {run: item_cost_usd(run, stats, settings)}
+        concurrency = bench.concurrency
+    left = {r: {i["id"] for i in pending(r, items, RAW_DIR)} for r in runs}
+    order = [i["id"] for i in run_items(runs[0], items) if any(i["id"] in left[r] for r in runs)]
+    order = order[:limit]
+    planned = sum(per_run[r] * sum(i in left[r] for i in order) for r in runs)
     print(
-        f"{run}: {len(todo)} item(s) to run, about ${planned:.4f} (estimated); "
+        f"{run}: {len(order)} item(s) to run, about ${planned:.4f} (estimated); "
         f"${guard.spent_usd:.4f} spent so far (measured by OpenRouter)"
     )
     if not guard.allows(planned):
         print(f"Not started: that could take total spend past ${bench.spend_cap_usd:.2f}.")
         return 1
     outcome = await run_live(
-        run,
+        runs,
         items,
         services,
         cache,
         guard,
         raw=RAW_DIR,
         limit=limit,
-        concurrency=bench.concurrency,
+        concurrency=concurrency,
+        item_usd=max(per_run.values()),
         refresh_every=bench.usage_refresh_items,
     )
     print(

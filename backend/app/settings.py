@@ -221,10 +221,21 @@ class RulesPolicy(_Config):
 class BenchmarkPolicy(_Config):
     spend_cap_usd: float = Field(gt=0)  # total paid spend, all calls on our OpenRouter key
     concurrency: int = Field(ge=1)  # items in flight at once
+    routed_concurrency: int = Field(ge=1)  # NeuroRoute run questions in flight at once
     usage_refresh_items: int = Field(ge=1)  # re-read OpenRouter's usage after this many items
     prior_calls_per_item: dict[Literal["rag", "plain"], float]
     prior_tokens_in: dict[Literal["rag", "plain"], int]  # per model call
     prior_tokens_out: dict[Tier, int]  # per model call, hidden reasoning included
+
+
+class AnalysisPolicy(_Config):
+    """How bench/analyze.py turns the raw logs into results.json (blueprint 9 and 17)."""
+
+    bootstrap: int = Field(ge=1000)  # paired resamples of the test questions for every interval
+    seed: int  # for the bootstrap and the shuffled control
+    tau_shifts: list[float]  # the τ curve: every τ shifted by each of these
+    usd_inr_basis: str  # how the rupee figures are labelled, from prices.yaml's rate
+    days_per_month: int = Field(ge=28, le=31)  # for the projection
 
 
 class PolicyConfig(_Config):
@@ -246,6 +257,7 @@ class PolicyConfig(_Config):
     signals: SignalsPolicy
     calibration: CalibrationPolicy
     projection: ProjectionPolicy
+    analysis: AnalysisPolicy
 
 
 class Settings(_Config):

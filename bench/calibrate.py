@@ -85,6 +85,7 @@ from bench.run import (
     new_costs,
     off_openrouter,
     openrouter_usage,
+    path_text,
     provider_failure,
     walk_estimate,
     walk_items,
@@ -128,16 +129,6 @@ def walk_record(item: dict[str, Any], preference: str, trace: Trace, new_usd: fl
         "logged_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "trace": trace.model_dump(mode="json"),
     }
-
-
-def path_text(record: dict[str, Any]) -> str:
-    """'S+ M+ Mh- L+': each round's tier, h for high effort, + right and - wrong."""
-    marks = []
-    for r in record["rounds"]:
-        tier = r["tier"] + ("h" if r["effort"] == "high" else "")
-        tier += "~" if r["move"] == "sample" else ""
-        marks.append(tier + ("+" if r["correct"] else "-"))
-    return " ".join(marks)
 
 
 @dataclass
@@ -227,6 +218,13 @@ class Rows:
     questions: np.ndarray  # (n,) item id, for grouped folds and the bootstrap
     tiers: np.ndarray  # (n,) the round's tier
     preferences: np.ndarray  # (n,) the walk's preference
+    rounds: np.ndarray | None = None  # (n,) the round's index in its walk
+
+    def keys(self) -> list[tuple[str, str, int]]:
+        """(item id, preference, round index) per row: how bench/policy_sim.py looks up p̂."""
+        assert self.rounds is not None, "rows built without round indices"
+        columns = self.questions.tolist(), self.preferences.tolist(), self.rounds.tolist()
+        return list(zip(*columns, strict=True))
 
 
 def build_rows(
@@ -236,7 +234,7 @@ def build_rows(
     settings: Settings,
 ) -> Rows:
     """One row per answered round of every walk, with the signals the live pipeline would see."""
-    x, y, questions, tiers, preferences = [], [], [], [], []
+    x, y, questions, tiers, preferences, indices = [], [], [], [], [], []
     for (item_id, preference), record in sorted(walks.items()):
         trace = Trace.model_validate(record["trace"])
         a = trace.analysis
@@ -261,13 +259,22 @@ def build_rows(
             questions.append(item_id)
             tiers.append(r.plan.tier)
             preferences.append(preference)
+            indices.append(index)
     return Rows(
         np.array(x, dtype=float),
         np.array(y, dtype=int),
         np.array(questions),
         np.array(tiers),
         np.array(preferences),
+        np.array(indices, dtype=int),
     )
+
+
+def frozen_p(rows: Rows, model: ConfidenceModel) -> np.ndarray:
+    """p̂ for every row from the frozen model, as the live pipeline computes it (model.predict)."""
+    assert model.features == list(FEATURES), "confidence.json doesn't match the signals"
+    logits = model.intercept + rows.x @ np.array(model.weights)
+    return 1 / (1 + np.exp(-np.clip(logits, -500, 500)))
 
 
 # ---- Fit and scores --------------------------------------------------------------------------
