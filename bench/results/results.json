@@ -1,0 +1,3036 @@
+{
+ "schema": 1,
+ "labels": {
+  "measured": "counted from the raw logs of this benchmark",
+  "estimated": "tokens x published list price, whether the call was cached or not",
+  "projected": "an estimate scaled to an assumed traffic mix and volume"
+ },
+ "split": "test",
+ "questions": 90,
+ "partial": false,
+ "generated": {
+  "commit": "3b5456c49aee7fb007c06e20be63b72045d89032",
+  "at": "2026-12-03T20:41:38+00:00"
+ },
+ "frozen": {
+  "at": "2026-12-03T20:41:50+00:00",
+  "commit": "3b5456c49aee7fb007c06e20be63b72045d89032",
+  "dataset_sha256": "d62d49f03f51dce8187ed69d8ad6c1755c6cfa2235a7529904f7d075ad1052cf",
+  "raw_sha256": {
+   "fixed_S_rag.jsonl": "1e72edc7919ed38ae7a859ad82e3c89ec7d0023dff4917045d1d757c662690c1",
+   "fixed_M_rag.jsonl": "6eb566f10949ec691ed0d714dec9466d4738d3ce1f8a2decb6054b9c3ef536ca",
+   "fixed_L_rag.jsonl": "ab38c8e51d53be2a376eb010081305d6a1544cf2b0d3589f0ae6848e53706530",
+   "fixed_L_plain.jsonl": "06005ba613fe9e52702e122ee4af979b883e9e23dfcc8ccfc503c16f685a9bfc",
+   "neuroroute_cost.jsonl": "b90d298fb08eedff08a288c69ae9094510f9690419adef0f112578b02738d24e",
+   "neuroroute_balanced.jsonl": "0631d16eb636d1125939cc314c59d38f85e492caa6477fabf208bb7483965a40",
+   "neuroroute_quality.jsonl": "3db89f1cc70361652678e8282a1bf062de25bfaed5e8d20a981550b649a7686f",
+   "calls.jsonl": "c08a4af68dda86e23cd9f9743821ec363624b34eca821b693a630b09caea7939",
+   "calibration_walks.jsonl": "231d83ccea06ac09aa0ed76d26c78dd1cce1d3902affa1f8c5dc47d3987a5733"
+  }
+ },
+ "dataset_sha256": "d62d49f03f51dce8187ed69d8ad6c1755c6cfa2235a7529904f7d075ad1052cf",
+ "raw_sha256": {
+  "fixed_S_rag.jsonl": "1e72edc7919ed38ae7a859ad82e3c89ec7d0023dff4917045d1d757c662690c1",
+  "fixed_M_rag.jsonl": "6eb566f10949ec691ed0d714dec9466d4738d3ce1f8a2decb6054b9c3ef536ca",
+  "fixed_L_rag.jsonl": "ab38c8e51d53be2a376eb010081305d6a1544cf2b0d3589f0ae6848e53706530",
+  "fixed_L_plain.jsonl": "06005ba613fe9e52702e122ee4af979b883e9e23dfcc8ccfc503c16f685a9bfc",
+  "neuroroute_cost.jsonl": "b90d298fb08eedff08a288c69ae9094510f9690419adef0f112578b02738d24e",
+  "neuroroute_balanced.jsonl": "0631d16eb636d1125939cc314c59d38f85e492caa6477fabf208bb7483965a40",
+  "neuroroute_quality.jsonl": "3db89f1cc70361652678e8282a1bf062de25bfaed5e8d20a981550b649a7686f",
+  "calls.jsonl": "c08a4af68dda86e23cd9f9743821ec363624b34eca821b693a630b09caea7939",
+  "calibration_walks.jsonl": "231d83ccea06ac09aa0ed76d26c78dd1cce1d3902affa1f8c5dc47d3987a5733"
+ },
+ "usd_inr": {
+  "value": 92.5,
+  "label": "estimated",
+  "basis": "USD to INR at the ECB cross rate in prices.yaml"
+ },
+ "bootstrap": {
+  "resamples": 10000,
+  "seed": 7,
+  "paired": true
+ },
+ "headline": {
+  "baseline": "fixed_L_rag",
+  "neuroroute": "neuroroute_balanced",
+  "shuffled": "shuffled_balanced"
+ },
+ "neuroroute_vs_shuffled": {
+  "value": 0.066667,
+  "ci95": [
+   0.011111,
+   0.133333
+  ],
+  "label": "measured",
+  "paired": true,
+  "basis": "accuracy difference, NeuroRoute balanced minus its shuffled control"
+ },
+ "cheaper_tier_right": {
+  "value": 0.933333,
+  "label": "measured",
+  "basis": "share of test questions that the small or medium fixed run answered correctly"
+ },
+ "order": [
+  "fixed_S_rag",
+  "fixed_M_rag",
+  "fixed_L_rag",
+  "fixed_L_plain",
+  "neuroroute_cost",
+  "neuroroute_balanced",
+  "neuroroute_quality",
+  "shuffled_cost",
+  "shuffled_balanced",
+  "shuffled_quality",
+  "oracle"
+ ],
+ "configs": {
+  "fixed_S_rag": {
+   "name": "Small model + handbook",
+   "kind": "fixed",
+   "n": 90,
+   "accuracy": {
+    "value": 0.8,
+    "ci95": [
+     0.711111,
+     0.877778
+    ],
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000176,
+    "ci95": [
+     0.000157,
+     0.000197
+    ],
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 16.285273,
+    "ci95": [
+     14.49902,
+     18.209289
+    ],
+    "label": "estimated"
+   },
+   "tokens": {
+    "in": {
+     "value": 832.1,
+     "label": "measured",
+     "per": "question"
+    },
+    "out": {
+     "value": 96.111111,
+     "label": "measured",
+     "per": "question"
+    }
+   },
+   "latency_ms": {
+    "p50": {
+     "value": 590.3794,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "p95": {
+     "value": 1327.956275,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "mean": {
+     "value": 666.113722,
+     "label": "measured",
+     "basis": "virtual clock"
+    }
+   },
+   "tier_mix": {
+    "S": {
+     "value": 1.0,
+     "label": "measured"
+    },
+    "M": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "L": {
+     "value": 0.0,
+     "label": "measured"
+    }
+   },
+   "rates": {
+    "escalation": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "tool": {
+     "value": 0.333333,
+     "label": "measured"
+    },
+    "retrieval": {
+     "value": 1.0,
+     "label": "measured"
+    },
+    "verify": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "failure": {
+     "value": 0.144444,
+     "label": "measured",
+     "basis": "no FINAL line"
+    },
+    "unsure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "flagged low confidence"
+    }
+   },
+   "router_overhead": {
+    "ms": {
+     "value": 22.82,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "usd": {
+     "value": 0.0,
+     "label": "estimated",
+     "per": "question"
+    }
+   },
+   "routing": {
+    "questions": 84,
+    "accuracy": {
+     "value": 0.857143,
+     "label": "measured",
+     "basis": "answer tier = oracle tier"
+    },
+    "over": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "a bigger model than needed"
+    },
+    "under": {
+     "value": 0.142857,
+     "label": "measured",
+     "basis": "a smaller model than needed"
+    }
+   },
+   "by_category": {
+    "easy": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.933333,
+      "ci95": [
+       0.833333,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000107,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 9.905856,
+      "label": "estimated"
+     }
+    },
+    "moderate": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.7,
+      "ci95": [
+       0.533333,
+       0.866667
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.00017,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 15.722472,
+      "label": "estimated"
+     }
+    },
+    "complex": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.766667,
+      "ci95": [
+       0.6,
+       0.9
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000251,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 23.22749,
+      "label": "estimated"
+     }
+    }
+   },
+   "vs_baseline": {
+    "accuracy_diff": {
+     "value": -0.122222,
+     "ci95": [
+      -0.2,
+      -0.055556
+     ],
+     "label": "measured",
+     "paired": true
+    },
+    "cost_ratio": {
+     "value": 0.088789,
+     "ci95": [
+      0.081665,
+      0.096912
+     ],
+     "label": "estimated",
+     "paired": true
+    }
+   }
+  },
+  "fixed_M_rag": {
+   "name": "Medium model + handbook",
+   "kind": "fixed",
+   "n": 90,
+   "accuracy": {
+    "value": 0.922222,
+    "ci95": [
+     0.866667,
+     0.977778
+    ],
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00043,
+    "ci95": [
+     0.000375,
+     0.000494
+    ],
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 39.761413,
+    "ci95": [
+     34.713162,
+     45.674197
+    ],
+    "label": "estimated"
+   },
+   "tokens": {
+    "in": {
+     "value": 838.455556,
+     "label": "measured",
+     "per": "question"
+    },
+    "out": {
+     "value": 215.722222,
+     "label": "measured",
+     "per": "question"
+    }
+   },
+   "latency_ms": {
+    "p50": {
+     "value": 575.9887,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "p95": {
+     "value": 1644.576175,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "mean": {
+     "value": 742.38491,
+     "label": "measured",
+     "basis": "virtual clock"
+    }
+   },
+   "tier_mix": {
+    "S": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "M": {
+     "value": 1.0,
+     "label": "measured"
+    },
+    "L": {
+     "value": 0.0,
+     "label": "measured"
+    }
+   },
+   "rates": {
+    "escalation": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "tool": {
+     "value": 0.255556,
+     "label": "measured"
+    },
+    "retrieval": {
+     "value": 1.0,
+     "label": "measured"
+    },
+    "verify": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "failure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "no FINAL line"
+    },
+    "unsure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "flagged low confidence"
+    }
+   },
+   "router_overhead": {
+    "ms": {
+     "value": 23.142222,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "usd": {
+     "value": 0.0,
+     "label": "estimated",
+     "per": "question"
+    }
+   },
+   "routing": {
+    "questions": 84,
+    "accuracy": {
+     "value": 0.142857,
+     "label": "measured",
+     "basis": "answer tier = oracle tier"
+    },
+    "over": {
+     "value": 0.857143,
+     "label": "measured",
+     "basis": "a bigger model than needed"
+    },
+    "under": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "a smaller model than needed"
+    }
+   },
+   "by_category": {
+    "easy": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.966667,
+      "ci95": [
+       0.9,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000298,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 27.525934,
+      "label": "estimated"
+     }
+    },
+    "moderate": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.966667,
+      "ci95": [
+       0.9,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000296,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 27.386105,
+      "label": "estimated"
+     }
+    },
+    "complex": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.833333,
+      "ci95": [
+       0.7,
+       0.966667
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000696,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 64.372199,
+      "label": "estimated"
+     }
+    }
+   },
+   "vs_baseline": {
+    "accuracy_diff": {
+     "value": 0.0,
+     "ci95": [
+      -0.033333,
+      0.033333
+     ],
+     "label": "measured",
+     "paired": true
+    },
+    "cost_ratio": {
+     "value": 0.216784,
+     "ci95": [
+      0.198245,
+      0.238351
+     ],
+     "label": "estimated",
+     "paired": true
+    }
+   }
+  },
+  "fixed_L_rag": {
+   "name": "Large model + handbook (Priya's pipeline today)",
+   "kind": "fixed",
+   "n": 90,
+   "accuracy": {
+    "value": 0.922222,
+    "ci95": [
+     0.866667,
+     0.977778
+    ],
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.001983,
+    "ci95": [
+     0.001729,
+     0.002245
+    ],
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 183.415167,
+    "ci95": [
+     159.967342,
+     207.681411
+    ],
+    "label": "estimated"
+   },
+   "tokens": {
+    "in": {
+     "value": 747.211111,
+     "label": "measured",
+     "per": "question"
+    },
+    "out": {
+     "value": 48.844444,
+     "label": "measured",
+     "per": "question"
+    }
+   },
+   "latency_ms": {
+    "p50": {
+     "value": 2270.1695,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "p95": {
+     "value": 4585.870085,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "mean": {
+     "value": 2751.690014,
+     "label": "measured",
+     "basis": "virtual clock"
+    }
+   },
+   "tier_mix": {
+    "S": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "M": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "L": {
+     "value": 1.0,
+     "label": "measured"
+    }
+   },
+   "rates": {
+    "escalation": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "tool": {
+     "value": 0.366667,
+     "label": "measured"
+    },
+    "retrieval": {
+     "value": 1.0,
+     "label": "measured"
+    },
+    "verify": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "failure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "no FINAL line"
+    },
+    "unsure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "flagged low confidence"
+    }
+   },
+   "router_overhead": {
+    "ms": {
+     "value": 123.607778,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "usd": {
+     "value": 0.0,
+     "label": "estimated",
+     "per": "question"
+    }
+   },
+   "routing": {
+    "questions": 84,
+    "accuracy": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "answer tier = oracle tier"
+    },
+    "over": {
+     "value": 1.0,
+     "label": "measured",
+     "basis": "a bigger model than needed"
+    },
+    "under": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "a smaller model than needed"
+    }
+   },
+   "by_category": {
+    "easy": {
+     "n": 30,
+     "accuracy": {
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.001044,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 96.57,
+      "label": "estimated"
+     }
+    },
+    "moderate": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.933333,
+      "ci95": [
+       0.833333,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.001486,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 137.4735,
+      "label": "estimated"
+     }
+    },
+    "complex": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.833333,
+      "ci95": [
+       0.7,
+       0.966667
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.003418,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 316.202,
+      "label": "estimated"
+     }
+    }
+   }
+  },
+  "fixed_L_plain": {
+   "name": "Large model alone (the brief's fixed pipeline)",
+   "kind": "fixed",
+   "n": 90,
+   "accuracy": {
+    "value": 0.477778,
+    "ci95": [
+     0.377778,
+     0.577778
+    ],
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00056,
+    "ci95": [
+     0.000518,
+     0.000602
+    ],
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 51.783556,
+    "ci95": [
+     47.921167,
+     55.664496
+    ],
+    "label": "estimated"
+   },
+   "tokens": {
+    "in": {
+     "value": 128.355556,
+     "label": "measured",
+     "per": "question"
+    },
+    "out": {
+     "value": 30.311111,
+     "label": "measured",
+     "per": "question"
+    }
+   },
+   "latency_ms": {
+    "p50": {
+     "value": 1898.0987,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "p95": {
+     "value": 2680.958855,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "mean": {
+     "value": 1956.9528,
+     "label": "measured",
+     "basis": "virtual clock"
+    }
+   },
+   "tier_mix": {
+    "S": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "M": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "L": {
+     "value": 1.0,
+     "label": "measured"
+    }
+   },
+   "rates": {
+    "escalation": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "tool": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "retrieval": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "verify": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "failure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "no FINAL line"
+    },
+    "unsure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "flagged low confidence"
+    }
+   },
+   "router_overhead": {
+    "ms": {
+     "value": 123.683333,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "usd": {
+     "value": 0.0,
+     "label": "estimated",
+     "per": "question"
+    }
+   },
+   "routing": {
+    "questions": 84,
+    "accuracy": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "answer tier = oracle tier"
+    },
+    "over": {
+     "value": 1.0,
+     "label": "measured",
+     "basis": "a bigger model than needed"
+    },
+    "under": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "a smaller model than needed"
+    }
+   },
+   "by_category": {
+    "easy": {
+     "n": 30,
+     "accuracy": {
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000377,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 34.841667,
+      "label": "estimated"
+     }
+    },
+    "moderate": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.166667,
+      "ci95": [
+       0.033333,
+       0.3
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000522,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 48.322,
+      "label": "estimated"
+     }
+    },
+    "complex": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.266667,
+      "ci95": [
+       0.133333,
+       0.433333
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.00078,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 72.187,
+      "label": "estimated"
+     }
+    }
+   },
+   "vs_baseline": {
+    "accuracy_diff": {
+     "value": -0.444444,
+     "ci95": [
+      -0.544444,
+      -0.344444
+     ],
+     "label": "measured",
+     "paired": true
+    },
+    "cost_ratio": {
+     "value": 0.28233,
+     "ci95": [
+      0.256995,
+      0.312493
+     ],
+     "label": "estimated",
+     "paired": true
+    }
+   }
+  },
+  "neuroroute_cost": {
+   "name": "NeuroRoute, cost first",
+   "kind": "neuroroute",
+   "n": 90,
+   "accuracy": {
+    "value": 0.922222,
+    "ci95": [
+     0.866667,
+     0.977778
+    ],
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000616,
+    "ci95": [
+     0.000399,
+     0.000869
+    ],
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 57.007812,
+    "ci95": [
+     36.948563,
+     80.375129
+    ],
+    "label": "estimated"
+   },
+   "tokens": {
+    "in": {
+     "value": 1011.544444,
+     "label": "measured",
+     "per": "question"
+    },
+    "out": {
+     "value": 305.322222,
+     "label": "measured",
+     "per": "question"
+    }
+   },
+   "latency_ms": {
+    "p50": {
+     "value": 1121.4737,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "p95": {
+     "value": 6337.7119,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "mean": {
+     "value": 1802.643451,
+     "label": "measured",
+     "basis": "virtual clock"
+    }
+   },
+   "tier_mix": {
+    "S": {
+     "value": 0.644444,
+     "label": "measured"
+    },
+    "M": {
+     "value": 0.288889,
+     "label": "measured"
+    },
+    "L": {
+     "value": 0.066667,
+     "label": "measured"
+    }
+   },
+   "rates": {
+    "escalation": {
+     "value": 0.077778,
+     "label": "measured"
+    },
+    "tool": {
+     "value": 0.188889,
+     "label": "measured"
+    },
+    "retrieval": {
+     "value": 0.644444,
+     "label": "measured"
+    },
+    "verify": {
+     "value": 0.122222,
+     "label": "measured"
+    },
+    "failure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "no FINAL line"
+    },
+    "unsure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "flagged low confidence"
+    }
+   },
+   "router_overhead": {
+    "ms": {
+     "value": 469.690529,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "usd": {
+     "value": 6.7e-05,
+     "label": "estimated",
+     "per": "question"
+    }
+   },
+   "routing": {
+    "questions": 84,
+    "accuracy": {
+     "value": 0.607143,
+     "label": "measured",
+     "basis": "answer tier = oracle tier"
+    },
+    "over": {
+     "value": 0.285714,
+     "label": "measured",
+     "basis": "a bigger model than needed"
+    },
+    "under": {
+     "value": 0.107143,
+     "label": "measured",
+     "basis": "a smaller model than needed"
+    }
+   },
+   "by_category": {
+    "easy": {
+     "n": 30,
+     "accuracy": {
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000138,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 12.732656,
+      "label": "estimated"
+     }
+    },
+    "moderate": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.933333,
+      "ci95": [
+       0.833333,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000389,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 35.939087,
+      "label": "estimated"
+     }
+    },
+    "complex": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.833333,
+      "ci95": [
+       0.7,
+       0.966667
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.001323,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 122.351692,
+      "label": "estimated"
+     }
+    }
+   },
+   "vs_baseline": {
+    "accuracy_diff": {
+     "value": 0.0,
+     "ci95": [
+      -0.044444,
+      0.044444
+     ],
+     "label": "measured",
+     "paired": true
+    },
+    "cost_ratio": {
+     "value": 0.310813,
+     "ci95": [
+      0.209794,
+      0.426165
+     ],
+     "label": "estimated",
+     "paired": true
+    }
+   },
+   "stops": {
+    "label": "measured",
+    "basis": "questions whose last round was stopped by the budget guard or the ladder",
+    "budget_cost": 0,
+    "budget_time": 0,
+    "max_calls": 0,
+    "max_escalations": 0,
+    "ladder_exhausted": 0
+   }
+  },
+  "neuroroute_balanced": {
+   "name": "NeuroRoute, balanced",
+   "kind": "neuroroute",
+   "n": 90,
+   "accuracy": {
+    "value": 0.922222,
+    "ci95": [
+     0.866667,
+     0.977778
+    ],
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000591,
+    "ci95": [
+     0.000411,
+     0.000799
+    ],
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 54.706186,
+    "ci95": [
+     38.010696,
+     73.888443
+    ],
+    "label": "estimated"
+   },
+   "tokens": {
+    "in": {
+     "value": 961.844444,
+     "label": "measured",
+     "per": "question"
+    },
+    "out": {
+     "value": 280.0,
+     "label": "measured",
+     "per": "question"
+    }
+   },
+   "latency_ms": {
+    "p50": {
+     "value": 1144.7858,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "p95": {
+     "value": 5976.338805,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "mean": {
+     "value": 1710.60644,
+     "label": "measured",
+     "basis": "virtual clock"
+    }
+   },
+   "tier_mix": {
+    "S": {
+     "value": 0.522222,
+     "label": "measured"
+    },
+    "M": {
+     "value": 0.4,
+     "label": "measured"
+    },
+    "L": {
+     "value": 0.077778,
+     "label": "measured"
+    }
+   },
+   "rates": {
+    "escalation": {
+     "value": 0.044444,
+     "label": "measured"
+    },
+    "tool": {
+     "value": 0.188889,
+     "label": "measured"
+    },
+    "retrieval": {
+     "value": 0.644444,
+     "label": "measured"
+    },
+    "verify": {
+     "value": 0.122222,
+     "label": "measured"
+    },
+    "failure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "no FINAL line"
+    },
+    "unsure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "flagged low confidence"
+    }
+   },
+   "router_overhead": {
+    "ms": {
+     "value": 468.149417,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "usd": {
+     "value": 6.8e-05,
+     "label": "estimated",
+     "per": "question"
+    }
+   },
+   "routing": {
+    "questions": 84,
+    "accuracy": {
+     "value": 0.52381,
+     "label": "measured",
+     "basis": "answer tier = oracle tier"
+    },
+    "over": {
+     "value": 0.392857,
+     "label": "measured",
+     "basis": "a bigger model than needed"
+    },
+    "under": {
+     "value": 0.083333,
+     "label": "measured",
+     "basis": "a smaller model than needed"
+    }
+   },
+   "by_category": {
+    "easy": {
+     "n": 30,
+     "accuracy": {
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000171,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 15.809823,
+      "label": "estimated"
+     }
+    },
+    "moderate": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.933333,
+      "ci95": [
+       0.833333,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000416,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 38.495879,
+      "label": "estimated"
+     }
+    },
+    "complex": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.833333,
+      "ci95": [
+       0.7,
+       0.966667
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.001187,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 109.812855,
+      "label": "estimated"
+     }
+    }
+   },
+   "vs_baseline": {
+    "accuracy_diff": {
+     "value": 0.0,
+     "ci95": [
+      -0.044444,
+      0.044444
+     ],
+     "label": "measured",
+     "paired": true
+    },
+    "cost_ratio": {
+     "value": 0.298264,
+     "ci95": [
+      0.216251,
+      0.390491
+     ],
+     "label": "estimated",
+     "paired": true
+    }
+   },
+   "stops": {
+    "label": "measured",
+    "basis": "questions whose last round was stopped by the budget guard or the ladder",
+    "budget_cost": 0,
+    "budget_time": 0,
+    "max_calls": 0,
+    "max_escalations": 0,
+    "ladder_exhausted": 0
+   }
+  },
+  "neuroroute_quality": {
+   "name": "NeuroRoute, quality first",
+   "kind": "neuroroute",
+   "n": 90,
+   "accuracy": {
+    "value": 0.922222,
+    "ci95": [
+     0.866667,
+     0.977778
+    ],
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.001276,
+    "ci95": [
+     0.001066,
+     0.001506
+    ],
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 117.983832,
+    "ci95": [
+     98.605433,
+     139.2693
+    ],
+    "label": "estimated"
+   },
+   "tokens": {
+    "in": {
+     "value": 1436.2,
+     "label": "measured",
+     "per": "question"
+    },
+    "out": {
+     "value": 319.155556,
+     "label": "measured",
+     "per": "question"
+    }
+   },
+   "latency_ms": {
+    "p50": {
+     "value": 3861.5246,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "p95": {
+     "value": 7617.48359,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "mean": {
+     "value": 4334.688778,
+     "label": "measured",
+     "basis": "virtual clock"
+    }
+   },
+   "tier_mix": {
+    "S": {
+     "value": 0.444444,
+     "label": "measured"
+    },
+    "M": {
+     "value": 0.4,
+     "label": "measured"
+    },
+    "L": {
+     "value": 0.155556,
+     "label": "measured"
+    }
+   },
+   "rates": {
+    "escalation": {
+     "value": 0.022222,
+     "label": "measured"
+    },
+    "tool": {
+     "value": 0.188889,
+     "label": "measured"
+    },
+    "retrieval": {
+     "value": 0.644444,
+     "label": "measured"
+    },
+    "verify": {
+     "value": 1.0,
+     "label": "measured"
+    },
+    "failure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "no FINAL line"
+    },
+    "unsure": {
+     "value": 0.011111,
+     "label": "measured",
+     "basis": "flagged low confidence"
+    }
+   },
+   "router_overhead": {
+    "ms": {
+     "value": 463.717194,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "usd": {
+     "value": 6.8e-05,
+     "label": "estimated",
+     "per": "question"
+    }
+   },
+   "routing": {
+    "questions": 84,
+    "accuracy": {
+     "value": 0.52381,
+     "label": "measured",
+     "basis": "answer tier = oracle tier"
+    },
+    "over": {
+     "value": 0.440476,
+     "label": "measured",
+     "basis": "a bigger model than needed"
+    },
+    "under": {
+     "value": 0.035714,
+     "label": "measured",
+     "basis": "a smaller model than needed"
+    }
+   },
+   "by_category": {
+    "easy": {
+     "n": 30,
+     "accuracy": {
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000615,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 56.845937,
+      "label": "estimated"
+     }
+    },
+    "moderate": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.933333,
+      "ci95": [
+       0.833333,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.001067,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 98.723523,
+      "label": "estimated"
+     }
+    },
+    "complex": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.833333,
+      "ci95": [
+       0.7,
+       0.966667
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.002145,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 198.382037,
+      "label": "estimated"
+     }
+    }
+   },
+   "vs_baseline": {
+    "accuracy_diff": {
+     "value": 0.0,
+     "ci95": [
+      -0.044444,
+      0.044444
+     ],
+     "label": "measured",
+     "paired": true
+    },
+    "cost_ratio": {
+     "value": 0.643261,
+     "ci95": [
+      0.562848,
+      0.727958
+     ],
+     "label": "estimated",
+     "paired": true
+    }
+   },
+   "stops": {
+    "label": "measured",
+    "basis": "questions whose last round was stopped by the budget guard or the ladder",
+    "budget_cost": 0,
+    "budget_time": 0,
+    "max_calls": 1,
+    "max_escalations": 0,
+    "ladder_exhausted": 0
+   }
+  },
+  "shuffled_cost": {
+   "name": "Shuffled control (cost-first mix)",
+   "kind": "shuffled",
+   "n": 90,
+   "accuracy": {
+    "value": 0.833333,
+    "ci95": [
+     0.755556,
+     0.911111
+    ],
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.00033,
+    "ci95": [
+     0.00026,
+     0.000412
+    ],
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 30.554394,
+    "ci95": [
+     24.009382,
+     38.101206
+    ],
+    "label": "estimated"
+   },
+   "tokens": {
+    "in": {
+     "value": 818.9,
+     "label": "measured",
+     "per": "question"
+    },
+    "out": {
+     "value": 135.866667,
+     "label": "measured",
+     "per": "question"
+    }
+   },
+   "latency_ms": {
+    "p50": {
+     "value": 583.5933,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "p95": {
+     "value": 1858.45842,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "mean": {
+     "value": 785.838938,
+     "label": "measured",
+     "basis": "virtual clock"
+    }
+   },
+   "tier_mix": {
+    "S": {
+     "value": 0.644444,
+     "label": "measured"
+    },
+    "M": {
+     "value": 0.288889,
+     "label": "measured"
+    },
+    "L": {
+     "value": 0.066667,
+     "label": "measured"
+    }
+   },
+   "rates": {
+    "escalation": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "tool": {
+     "value": 0.277778,
+     "label": "measured"
+    },
+    "retrieval": {
+     "value": 1.0,
+     "label": "measured"
+    },
+    "verify": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "failure": {
+     "value": 0.111111,
+     "label": "measured",
+     "basis": "no FINAL line"
+    },
+    "unsure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "flagged low confidence"
+    }
+   },
+   "router_overhead": {
+    "ms": {
+     "value": 30.862222,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "usd": {
+     "value": 0.0,
+     "label": "estimated",
+     "per": "question"
+    }
+   },
+   "routing": {
+    "questions": 84,
+    "accuracy": {
+     "value": 0.571429,
+     "label": "measured",
+     "basis": "answer tier = oracle tier"
+    },
+    "over": {
+     "value": 0.333333,
+     "label": "measured",
+     "basis": "a bigger model than needed"
+    },
+    "under": {
+     "value": 0.095238,
+     "label": "measured",
+     "basis": "a smaller model than needed"
+    }
+   },
+   "by_category": {
+    "easy": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.9,
+      "ci95": [
+       0.766667,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000285,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 26.362346,
+      "label": "estimated"
+     }
+    },
+    "moderate": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.833333,
+      "ci95": [
+       0.7,
+       0.966667
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000308,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 28.503135,
+      "label": "estimated"
+     }
+    },
+    "complex": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.766667,
+      "ci95": [
+       0.6,
+       0.9
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000398,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 36.797703,
+      "label": "estimated"
+     }
+    }
+   },
+   "vs_baseline": {
+    "accuracy_diff": {
+     "value": -0.088889,
+     "ci95": [
+      -0.155556,
+      -0.033333
+     ],
+     "label": "measured",
+     "paired": true
+    },
+    "cost_ratio": {
+     "value": 0.166586,
+     "ci95": [
+      0.129912,
+      0.21005
+     ],
+     "label": "estimated",
+     "paired": true
+    }
+   }
+  },
+  "shuffled_balanced": {
+   "name": "Shuffled control (balanced mix)",
+   "kind": "shuffled",
+   "n": 90,
+   "accuracy": {
+    "value": 0.855556,
+    "ci95": [
+     0.777778,
+     0.922222
+    ],
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000363,
+    "ci95": [
+     0.00029,
+     0.000447
+    ],
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 33.611931,
+    "ci95": [
+     26.814563,
+     41.305009
+    ],
+    "label": "estimated"
+   },
+   "tokens": {
+    "in": {
+     "value": 804.077778,
+     "label": "measured",
+     "per": "question"
+    },
+    "out": {
+     "value": 146.655556,
+     "label": "measured",
+     "per": "question"
+    }
+   },
+   "latency_ms": {
+    "p50": {
+     "value": 590.3826,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "p95": {
+     "value": 1879.28442,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "mean": {
+     "value": 804.481932,
+     "label": "measured",
+     "basis": "virtual clock"
+    }
+   },
+   "tier_mix": {
+    "S": {
+     "value": 0.522222,
+     "label": "measured"
+    },
+    "M": {
+     "value": 0.4,
+     "label": "measured"
+    },
+    "L": {
+     "value": 0.077778,
+     "label": "measured"
+    }
+   },
+   "rates": {
+    "escalation": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "tool": {
+     "value": 0.255556,
+     "label": "measured"
+    },
+    "retrieval": {
+     "value": 1.0,
+     "label": "measured"
+    },
+    "verify": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "failure": {
+     "value": 0.088889,
+     "label": "measured",
+     "basis": "no FINAL line"
+    },
+    "unsure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "flagged low confidence"
+    }
+   },
+   "router_overhead": {
+    "ms": {
+     "value": 30.272222,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "usd": {
+     "value": 0.0,
+     "label": "estimated",
+     "per": "question"
+    }
+   },
+   "routing": {
+    "questions": 84,
+    "accuracy": {
+     "value": 0.5,
+     "label": "measured",
+     "basis": "answer tier = oracle tier"
+    },
+    "over": {
+     "value": 0.428571,
+     "label": "measured",
+     "basis": "a bigger model than needed"
+    },
+    "under": {
+     "value": 0.071429,
+     "label": "measured",
+     "basis": "a smaller model than needed"
+    }
+   },
+   "by_category": {
+    "easy": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.933333,
+      "ci95": [
+       0.833333,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000311,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 28.790748,
+      "label": "estimated"
+     }
+    },
+    "moderate": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.866667,
+      "ci95": [
+       0.733333,
+       0.966667
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000348,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 32.232858,
+      "label": "estimated"
+     }
+    },
+    "complex": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.766667,
+      "ci95": [
+       0.6,
+       0.9
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.00043,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 39.812185,
+      "label": "estimated"
+     }
+    }
+   },
+   "vs_baseline": {
+    "accuracy_diff": {
+     "value": -0.066667,
+     "ci95": [
+      -0.122222,
+      -0.022222
+     ],
+     "label": "measured",
+     "paired": true
+    },
+    "cost_ratio": {
+     "value": 0.183256,
+     "ci95": [
+      0.145467,
+      0.228781
+     ],
+     "label": "estimated",
+     "paired": true
+    }
+   }
+  },
+  "shuffled_quality": {
+   "name": "Shuffled control (quality-first mix)",
+   "kind": "shuffled",
+   "n": 90,
+   "accuracy": {
+    "value": 0.877778,
+    "ci95": [
+     0.811111,
+     0.944444
+    ],
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000496,
+    "ci95": [
+     0.00037,
+     0.000643
+    ],
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 45.86853,
+    "ci95": [
+     34.267219,
+     59.500727
+    ],
+    "label": "estimated"
+   },
+   "tokens": {
+    "in": {
+     "value": 791.033333,
+     "label": "measured",
+     "per": "question"
+    },
+    "out": {
+     "value": 137.422222,
+     "label": "measured",
+     "per": "question"
+    }
+   },
+   "latency_ms": {
+    "p50": {
+     "value": 652.7325,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "p95": {
+     "value": 2276.380905,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "mean": {
+     "value": 967.9716,
+     "label": "measured",
+     "basis": "virtual clock"
+    }
+   },
+   "tier_mix": {
+    "S": {
+     "value": 0.444444,
+     "label": "measured"
+    },
+    "M": {
+     "value": 0.4,
+     "label": "measured"
+    },
+    "L": {
+     "value": 0.155556,
+     "label": "measured"
+    }
+   },
+   "rates": {
+    "escalation": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "tool": {
+     "value": 0.255556,
+     "label": "measured"
+    },
+    "retrieval": {
+     "value": 1.0,
+     "label": "measured"
+    },
+    "verify": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "failure": {
+     "value": 0.077778,
+     "label": "measured",
+     "basis": "no FINAL line"
+    },
+    "unsure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "flagged low confidence"
+    }
+   },
+   "router_overhead": {
+    "ms": {
+     "value": 37.99,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "usd": {
+     "value": 0.0,
+     "label": "estimated",
+     "per": "question"
+    }
+   },
+   "routing": {
+    "questions": 84,
+    "accuracy": {
+     "value": 0.452381,
+     "label": "measured",
+     "basis": "answer tier = oracle tier"
+    },
+    "over": {
+     "value": 0.5,
+     "label": "measured",
+     "basis": "a bigger model than needed"
+    },
+    "under": {
+     "value": 0.047619,
+     "label": "measured",
+     "basis": "a smaller model than needed"
+    }
+   },
+   "by_category": {
+    "easy": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.933333,
+      "ci95": [
+       0.833333,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000391,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 36.162875,
+      "label": "estimated"
+     }
+    },
+    "moderate": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.9,
+      "ci95": [
+       0.766667,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000438,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 40.49428,
+      "label": "estimated"
+     }
+    },
+    "complex": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.8,
+      "ci95": [
+       0.633333,
+       0.933333
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000659,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 60.948435,
+      "label": "estimated"
+     }
+    }
+   },
+   "vs_baseline": {
+    "accuracy_diff": {
+     "value": -0.044444,
+     "ci95": [
+      -0.1,
+      0.0
+     ],
+     "label": "measured",
+     "paired": true
+    },
+    "cost_ratio": {
+     "value": 0.25008,
+     "ci95": [
+      0.188235,
+      0.323896
+     ],
+     "label": "estimated",
+     "paired": true
+    }
+   }
+  },
+  "oracle": {
+   "name": "Oracle: the cheapest model that was right",
+   "kind": "oracle",
+   "n": 90,
+   "accuracy": {
+    "value": 0.933333,
+    "ci95": [
+     0.877778,
+     0.977778
+    ],
+    "label": "measured"
+   },
+   "cost_usd": {
+    "value": 0.000202,
+    "ci95": [
+     0.000175,
+     0.000234
+    ],
+    "label": "estimated",
+    "per": "question"
+   },
+   "inr_per_1k": {
+    "value": 18.662872,
+    "ci95": [
+     16.201634,
+     21.603055
+    ],
+    "label": "estimated"
+   },
+   "tokens": {
+    "in": {
+     "value": 814.277778,
+     "label": "measured",
+     "per": "question"
+    },
+    "out": {
+     "value": 106.7,
+     "label": "measured",
+     "per": "question"
+    }
+   },
+   "latency_ms": {
+    "p50": {
+     "value": 558.0122,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "p95": {
+     "value": 1343.440865,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "mean": {
+     "value": 653.954562,
+     "label": "measured",
+     "basis": "virtual clock"
+    }
+   },
+   "tier_mix": {
+    "S": {
+     "value": 0.866667,
+     "label": "measured"
+    },
+    "M": {
+     "value": 0.133333,
+     "label": "measured"
+    },
+    "L": {
+     "value": 0.0,
+     "label": "measured"
+    }
+   },
+   "rates": {
+    "escalation": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "tool": {
+     "value": 0.3,
+     "label": "measured"
+    },
+    "retrieval": {
+     "value": 1.0,
+     "label": "measured"
+    },
+    "verify": {
+     "value": 0.0,
+     "label": "measured"
+    },
+    "failure": {
+     "value": 0.033333,
+     "label": "measured",
+     "basis": "no FINAL line"
+    },
+    "unsure": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "flagged low confidence"
+    }
+   },
+   "router_overhead": {
+    "ms": {
+     "value": 20.974444,
+     "label": "measured",
+     "basis": "virtual clock"
+    },
+    "usd": {
+     "value": 0.0,
+     "label": "estimated",
+     "per": "question"
+    }
+   },
+   "routing": {
+    "questions": 84,
+    "accuracy": {
+     "value": 1.0,
+     "label": "measured",
+     "basis": "answer tier = oracle tier"
+    },
+    "over": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "a bigger model than needed"
+    },
+    "under": {
+     "value": 0.0,
+     "label": "measured",
+     "basis": "a smaller model than needed"
+    }
+   },
+   "by_category": {
+    "easy": {
+     "n": 30,
+     "accuracy": {
+      "value": 1.0,
+      "ci95": [
+       1.0,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000118,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 10.894835,
+      "label": "estimated"
+     }
+    },
+    "moderate": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.966667,
+      "ci95": [
+       0.9,
+       1.0
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000202,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 18.67168,
+      "label": "estimated"
+     }
+    },
+    "complex": {
+     "n": 30,
+     "accuracy": {
+      "value": 0.833333,
+      "ci95": [
+       0.7,
+       0.966667
+      ],
+      "label": "measured"
+     },
+     "cost_usd": {
+      "value": 0.000286,
+      "label": "estimated",
+      "per": "question"
+     },
+     "inr_per_1k": {
+      "value": 26.422101,
+      "label": "estimated"
+     }
+    }
+   },
+   "vs_baseline": {
+    "accuracy_diff": {
+     "value": 0.011111,
+     "ci95": [
+      0.0,
+      0.033333
+     ],
+     "label": "measured",
+     "paired": true
+    },
+    "cost_ratio": {
+     "value": 0.101752,
+     "ci95": [
+      0.090613,
+      0.114995
+     ],
+     "label": "estimated",
+     "paired": true
+    }
+   }
+  }
+ },
+ "calibration": {
+  "cross_validated": {
+   "label": "measured",
+   "basis": "measured: 5-fold cross-validation grouped by question, out of fold",
+   "auroc": 0.7792,
+   "auroc_95": [
+    0.6364,
+    0.9953
+   ],
+   "auroc_prior_only": 0.7582,
+   "brier": 0.0437,
+   "ece": 0.021,
+   "rows": 809,
+   "questions": 60,
+   "base_rate": 0.9221,
+   "fixed_L_rag_accuracy": 0.95,
+   "per_tier": {
+    "S": {
+     "rows": 170,
+     "accuracy": 0.8059,
+     "auroc": 0.8792
+    },
+    "M": {
+     "rows": 384,
+     "accuracy": 0.9531,
+     "auroc": 0.5804
+    },
+    "L": {
+     "rows": 255,
+     "accuracy": 0.9529,
+     "auroc": 0.6835
+    }
+   },
+   "reliability": [
+    {
+     "from": 0.0,
+     "to": 0.2,
+     "rows": 11,
+     "mean_p": 0.1336,
+     "accuracy": 0.0
+    },
+    {
+     "from": 0.2,
+     "to": 0.4,
+     "rows": 12,
+     "mean_p": 0.3322,
+     "accuracy": 0.0
+    },
+    {
+     "from": 0.4,
+     "to": 0.6,
+     "rows": 7,
+     "mean_p": 0.5275,
+     "accuracy": 0.0
+    },
+    {
+     "from": 0.6,
+     "to": 0.8,
+     "rows": 21,
+     "mean_p": 0.7706,
+     "accuracy": 0.9048
+    },
+    {
+     "from": 0.8,
+     "to": 1.0,
+     "rows": 758,
+     "mean_p": 0.9525,
+     "accuracy": 0.9591
+    }
+   ],
+   "tau": {
+    "S": {
+     "cost": 0.2211,
+     "balanced": 0.7333,
+     "quality": 0.8012
+    },
+    "M": {
+     "cost": 0.3249,
+     "balanced": 0.3249,
+     "quality": 0.3249
+    },
+    "L": {
+     "cost": 0.3986,
+     "balanced": 0.3986,
+     "quality": 0.3986
+    }
+   }
+  },
+  "held_out_test": {
+   "label": "measured",
+   "basis": "every round the NeuroRoute runs judged on the test split (p̂ against its grade)",
+   "rows": 296,
+   "questions": 90,
+   "base_rate": 0.8412,
+   "auroc": 0.9246,
+   "auroc_95": [
+    0.8599,
+    0.9787
+   ],
+   "ece": 0.049,
+   "reliability": [
+    {
+     "from": 0.0,
+     "to": 0.2,
+     "rows": 12,
+     "mean_p": 0.0832,
+     "accuracy": 0.0
+    },
+    {
+     "from": 0.2,
+     "to": 0.4,
+     "rows": 15,
+     "mean_p": 0.2521,
+     "accuracy": 0.0
+    },
+    {
+     "from": 0.4,
+     "to": 0.6,
+     "rows": 3,
+     "mean_p": 0.4526,
+     "accuracy": 0.0
+    },
+    {
+     "from": 0.6,
+     "to": 0.8,
+     "rows": 4,
+     "mean_p": 0.7984,
+     "accuracy": 0.5
+    },
+    {
+     "from": 0.8,
+     "to": 1.0,
+     "rows": 262,
+     "mean_p": 0.9154,
+     "accuracy": 0.9427
+    }
+   ]
+  }
+ },
+ "tau_curve": [
+  {
+   "preference": "cost",
+   "shift": -0.5,
+   "questions": 60,
+   "accuracy": 0.8667,
+   "cost_usd": 0.00038988,
+   "escalation": 0.0,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": -0.5,
+   "questions": 60,
+   "accuracy": 0.9333,
+   "cost_usd": 0.0005489,
+   "escalation": 0.0333,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": -0.5,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00121982,
+   "escalation": 0.0167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": -0.4,
+   "questions": 60,
+   "accuracy": 0.8667,
+   "cost_usd": 0.00038988,
+   "escalation": 0.0,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": -0.4,
+   "questions": 60,
+   "accuracy": 0.9333,
+   "cost_usd": 0.0005489,
+   "escalation": 0.0333,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": -0.4,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00121982,
+   "escalation": 0.0167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": -0.3,
+   "questions": 60,
+   "accuracy": 0.8667,
+   "cost_usd": 0.00038988,
+   "escalation": 0.0,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": -0.3,
+   "questions": 60,
+   "accuracy": 0.9333,
+   "cost_usd": 0.0005489,
+   "escalation": 0.0333,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": -0.3,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00121982,
+   "escalation": 0.0167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": -0.2,
+   "questions": 60,
+   "accuracy": 0.8667,
+   "cost_usd": 0.00038988,
+   "escalation": 0.0,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": -0.2,
+   "questions": 60,
+   "accuracy": 0.9333,
+   "cost_usd": 0.00055102,
+   "escalation": 0.0333,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": -0.2,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00121982,
+   "escalation": 0.0167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": -0.15,
+   "questions": 60,
+   "accuracy": 0.8667,
+   "cost_usd": 0.00038988,
+   "escalation": 0.0,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": -0.15,
+   "questions": 60,
+   "accuracy": 0.9333,
+   "cost_usd": 0.00055102,
+   "escalation": 0.0333,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": -0.15,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00121982,
+   "escalation": 0.0167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": -0.1,
+   "questions": 60,
+   "accuracy": 0.8667,
+   "cost_usd": 0.00038988,
+   "escalation": 0.0,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": -0.1,
+   "questions": 60,
+   "accuracy": 0.9333,
+   "cost_usd": 0.00055102,
+   "escalation": 0.0333,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": -0.1,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00121982,
+   "escalation": 0.0167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": -0.05,
+   "questions": 60,
+   "accuracy": 0.9167,
+   "cost_usd": 0.00042033,
+   "escalation": 0.05,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": -0.05,
+   "questions": 60,
+   "accuracy": 0.9333,
+   "cost_usd": 0.00055102,
+   "escalation": 0.0333,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": -0.05,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00121982,
+   "escalation": 0.0167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": 0.0,
+   "questions": 60,
+   "accuracy": 0.9167,
+   "cost_usd": 0.00042033,
+   "escalation": 0.05,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": 0.0,
+   "questions": 60,
+   "accuracy": 0.9333,
+   "cost_usd": 0.00055102,
+   "escalation": 0.0333,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": 0.0,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00121982,
+   "escalation": 0.0167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": 0.05,
+   "questions": 60,
+   "accuracy": 0.9167,
+   "cost_usd": 0.00044833,
+   "escalation": 0.0667,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": 0.05,
+   "questions": 60,
+   "accuracy": 0.9333,
+   "cost_usd": 0.00057902,
+   "escalation": 0.05,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": 0.05,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00125228,
+   "escalation": 0.0167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": 0.1,
+   "questions": 60,
+   "accuracy": 0.9167,
+   "cost_usd": 0.00044833,
+   "escalation": 0.0667,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": 0.1,
+   "questions": 60,
+   "accuracy": 0.9333,
+   "cost_usd": 0.00066082,
+   "escalation": 0.1333,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": 0.1,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00133072,
+   "escalation": 0.0167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": 0.15,
+   "questions": 60,
+   "accuracy": 0.9167,
+   "cost_usd": 0.00044833,
+   "escalation": 0.0667,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": 0.15,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00069721,
+   "escalation": 0.1833,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": 0.15,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.0014221,
+   "escalation": 0.05,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": 0.2,
+   "questions": 60,
+   "accuracy": 0.9167,
+   "cost_usd": 0.00044833,
+   "escalation": 0.0667,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": 0.2,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00073489,
+   "escalation": 0.3,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": 0.2,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00151647,
+   "escalation": 0.1167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": 0.3,
+   "questions": 60,
+   "accuracy": 0.9167,
+   "cost_usd": 0.00045045,
+   "escalation": 0.0667,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": 0.3,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00084583,
+   "escalation": 0.5167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": 0.3,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00151647,
+   "escalation": 0.1167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": 0.4,
+   "questions": 60,
+   "accuracy": 0.9167,
+   "cost_usd": 0.00045045,
+   "escalation": 0.0667,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": 0.4,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00084583,
+   "escalation": 0.5167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": 0.4,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00151647,
+   "escalation": 0.1167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "cost",
+   "shift": 0.5,
+   "questions": 60,
+   "accuracy": 0.9167,
+   "cost_usd": 0.00046817,
+   "escalation": 0.0833,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "balanced",
+   "shift": 0.5,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.00084583,
+   "escalation": 0.5167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  },
+  {
+   "preference": "quality",
+   "shift": 0.5,
+   "questions": 60,
+   "accuracy": 0.95,
+   "cost_usd": 0.0015964,
+   "escalation": 0.1167,
+   "label": "measured",
+   "basis": "calibration split, policy replayed over the walks, p̂ out of fold; cost estimated at list prices"
+  }
+ ],
+ "notes": [
+  "Fixed runs were made on 3 Dec 2026 and the NeuroRoute runs on 4 Dec; calls the NeuroRoute runs shared with the fixed runs keep their 3 Dec latency.",
+  "The shuffled control scores M answers with the medium fixed run (medium effort), also where NeuroRoute's M answer was written at high effort.",
+  "Latency is on a virtual clock: model calls at their first live latency, the rest at measured local time; time lost to a failed attempt before a fallback is not counted.",
+  "Cost is estimated at the list prices in backend/config/prices.yaml for every call, cached or not; actual spend was lower.",
+  "Stopped before sure, on the test split: NeuroRoute, cost first: none; NeuroRoute, balanced: none; NeuroRoute, quality first: 1 at the model-call cap (max_calls)."
+ ]
+}
