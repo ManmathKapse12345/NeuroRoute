@@ -119,13 +119,13 @@ def billing_trace(*, calculate=True, escalate=True, verdict="correct") -> dict[s
     return {"rounds": rounds}
 
 
-def test_moment_4_wants_a_calculation_an_escalation_and_a_verdict():
+def test_moment_4_wants_an_escalation_and_a_verdict():
     def run(**kw) -> tuple[bool, str]:
         return check_billing(CannedApi({BILLING_QUESTION: billing_trace(**kw)}))
 
     ok, detail = run()
-    assert ok and "S -> M" in detail and "tier_M" in detail
-    assert not run(calculate=False)[0]
+    assert ok and "S -> M" in detail and "tier_M" in detail and "1 calculator call" in detail
+    assert run(calculate=False)[0]  # relaxed 4 Dec: the calculator is reported, not required
     assert not run(escalate=False)[0]
     assert not run(verdict=None)[0]
     assert run(verdict="incorrect")[0]  # the moment shows the check, whatever it found
