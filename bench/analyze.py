@@ -416,6 +416,7 @@ def tau_curve(items: list[dict[str, Any]], settings: Settings, raw: Path) -> lis
     by_id = {i["id"]: i for i in items}
     rows = build_rows(walks, by_id, make_retriever(settings), settings)
     p_hat = dict(zip(rows.keys(), out_of_fold(rows, cal).tolist(), strict=True))
+    rate = settings.prices.usd_inr.rate
     curve = []
     for shift in settings.policy.analysis.tau_shifts:
         taus = {
@@ -428,17 +429,20 @@ def tau_curve(items: list[dict[str, Any]], settings: Settings, raw: Path) -> lis
         outcomes = replay_policy(walks, by_id, p_hat, taus, settings.policy.budget)
         for pref in PREFERENCES:
             mine = [o for o in outcomes if o.preference == pref]
+            cost = float(np.mean([o.cost_usd for o in mine]))
             curve.append(
                 {
                     "preference": pref,
                     "shift": shift,
                     "questions": len(mine),
-                    "accuracy": round(float(np.mean([o.correct for o in mine])), 4),
-                    "cost_usd": round(float(np.mean([o.cost_usd for o in mine])), 8),
-                    "escalation": round(float(np.mean([o.escalations > 0 for o in mine])), 4),
+                    "accuracy": num(np.mean([o.correct for o in mine]), "measured"),
+                    "cost_usd": num(cost, "estimated", per="question"),
+                    "inr_per_1k": num(inr_per_1k(cost, rate), "estimated"),
+                    "escalation": num(np.mean([o.escalations > 0 for o in mine]), "measured"),
                     "label": "measured",
-                    "basis": "calibration split, policy replayed over the walks, p̂ out of fold;"
-                    " cost estimated at list prices",
+                    "split": "calibration",
+                    "basis": "calibration split, the policy replayed over the walks with every τ"
+                    " moved by `shift`, p̂ out of fold",
                 }
             )
     return curve
@@ -524,7 +528,7 @@ def analyse(
     head = git("rev-parse", "HEAD")
     dirty = bool(git("status", "--porcelain", "--untracked-files=no"))
     return {
-        "schema": 1,
+        "schema": 2,  # 2 (4 Dec): each τ-curve figure carries its own label; ₹ per 1,000 added
         "labels": LABELS,
         "split": "test",
         "questions": len(ids),
