@@ -20,10 +20,14 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 # A sleeping free Render instance takes about a minute to wake up.
 TIMEOUT_S = 90
+# What the API should serve at /v1/benchmark: the committed analysis (bench/analyze.py).
+RESULTS_FILE = Path(__file__).resolve().parent.parent / "bench" / "results" / "results.json"
+LABELS = {"measured", "estimated", "projected"}
 
 # The demo questions (blueprint 17, strategy 14). None is special-cased anywhere in the code.
 # Moment 2's question comes from how the system behaves with the frozen retrieval gate (gate_sim
@@ -47,7 +51,6 @@ BILLING_QUESTION = (
 
 NOT_BUILT_YET = [
     ("5", "A receipt beside every answer", "M5"),
-    ("6", "The before/after card matches results.json", "M4"),
     ("7", "Recorded fallback replays, labelled recorded", "M5"),
 ]
 
@@ -176,6 +179,38 @@ def check_billing(api: Api) -> tuple[bool, str]:
     return ok, detail
 
 
+def unlabelled(value: Any, labelled: bool = False, path: str = "") -> list[str]:
+    """Where results.json has a number that no label covers. Counts (integers) need none."""
+    if isinstance(value, dict):
+        labelled = labelled or value.get("label") in LABELS
+        return [p for k, v in value.items() for p in unlabelled(v, labelled, f"{path}.{k}")]
+    if isinstance(value, list):
+        return [p for n, v in enumerate(value) for p in unlabelled(v, labelled, f"{path}[{n}]")]
+    if isinstance(value, float) and not labelled:
+        return [path or "."]
+    return []
+
+
+def check_benchmark(api: Api) -> tuple[bool, str]:
+    """Moment 6: the before/after card's source, /v1/benchmark, is the committed results.json,
+    every number in it carries a label, and it covers every test question."""
+    served = api.request("/v1/benchmark")
+    same = RESULTS_FILE.exists() and served == json.loads(RESULTS_FILE.read_text("utf-8"))
+    missing = unlabelled(served)
+    head = served.get("headline", {})
+    configs = served.get("configs", {})
+    card = [configs.get(head.get(side, "")) for side in ("baseline", "neuroroute")]
+    ok = same and not missing and not served.get("partial") and all(card)
+    frozen = served.get("frozen") or {}
+    detail = (
+        f"{served.get('questions')} test questions; "
+        f"{'frozen ' + frozen['at'] if frozen else 'not frozen'}; "
+        f"{'matches' if same else 'DIFFERS from'} bench/results/results.json; "
+        f"unlabelled numbers: {missing[:3] or 'none'}"
+    )
+    return ok, detail
+
+
 def check_three_graphs(api: Api) -> tuple[bool, str]:
     """M2 "done when": the questions of moments 2, 3 and 4 draw three different graphs."""
     questions = (GENERAL_QUESTION, HANDBOOK_QUESTION, BILLING_QUESTION)
@@ -190,6 +225,7 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("3", "A refund question searches the handbook and cites real chunks", check_handbook),
     ("4", "A billing question escalates and is double-checked", check_billing),
     ("2-4", "The three demo questions draw three different graphs", check_three_graphs),
+    ("6", "The before/after card's numbers come from results.json, labelled", check_benchmark),
 ]
 
 

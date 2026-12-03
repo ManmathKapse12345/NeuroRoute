@@ -24,6 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 
 from app import __version__
+from app.api import benchmark as benchmark_api
 from app.api import debug, openai_compat
 from app.api import route as route_api
 from app.api.guards import limiter, rate_limit_exceeded
@@ -165,6 +166,7 @@ def create_app(
         }
 
     app.include_router(route_api.router)
+    app.include_router(benchmark_api.router)
     app.include_router(openai_compat.router)
     if settings.env.debug_token is not None:
         # TODO(remove before submission, M5): temporary endpoint that spends real credit.

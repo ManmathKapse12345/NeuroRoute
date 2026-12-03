@@ -129,3 +129,45 @@ def test_moment_4_wants_an_escalation_and_a_verdict():
     assert not run(escalate=False)[0]
     assert not run(verdict=None)[0]
     assert run(verdict="incorrect")[0]  # the moment shows the check, whatever it found
+
+
+class BenchmarkApi(Api):
+    def __init__(self, served: dict[str, Any]) -> None:
+        super().__init__("http://test")
+        self.served = served
+
+    def request(self, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+        assert path == "/v1/benchmark"
+        return self.served
+
+
+def results(**changes: Any) -> dict[str, Any]:
+    accuracy = {"value": 0.93, "ci95": [0.87, 0.98], "label": "measured"}
+    configs = {k: {"accuracy": accuracy, "n": 90} for k in ("fixed_L_rag", "neuroroute_balanced")}
+    return {
+        "questions": 90,
+        "partial": False,
+        "frozen": {"at": "2026-12-04T16:30:00+00:00"},
+        "headline": {"baseline": "fixed_L_rag", "neuroroute": "neuroroute_balanced"},
+        "configs": configs,
+        "bootstrap": {"resamples": 10000, "seed": 7},  # counts need no label
+    } | changes
+
+
+def test_moment_6_wants_the_committed_results_with_every_number_labelled(tmp_path, monkeypatch):
+    import json
+
+    from scripts import demo_check
+
+    committed = tmp_path / "results.json"
+    committed.write_text(json.dumps(results()), encoding="utf-8")
+    monkeypatch.setattr(demo_check, "RESULTS_FILE", committed)
+
+    ok, detail = demo_check.check_benchmark(BenchmarkApi(results()))
+    assert ok and "matches" in detail and "frozen" in detail
+    stale = results(questions=89)
+    assert not demo_check.check_benchmark(BenchmarkApi(stale))[0]  # differs from the file
+    bare = results(cheaper_share=0.42)  # a number without a label
+    committed.write_text(json.dumps(bare), encoding="utf-8")
+    ok, detail = demo_check.check_benchmark(BenchmarkApi(bare))
+    assert not ok and ".cheaper_share" in detail

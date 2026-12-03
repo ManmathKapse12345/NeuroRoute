@@ -1,0 +1,33 @@
+"""GET /v1/benchmark (blueprint 7): the committed benchmark results, as bench/analyze.py wrote them.
+
+The API is deployed from backend/ alone, so analyze.py writes a byte-identical copy of
+bench/results/results.json to backend/data/results.json for it. Nothing here computes or edits a
+number: the Benchmark page and the demo check read exactly what the analysis wrote.
+"""
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, HTTPException
+
+from app.settings import BACKEND_DIR
+
+RESULTS_PATH = BACKEND_DIR / "data" / "results.json"
+
+router = APIRouter(tags=["benchmark"])
+
+
+def _read(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@router.get("/v1/benchmark")
+async def benchmark() -> dict[str, Any]:
+    """The benchmark results: every number with its label (measured, estimated or projected)."""
+    if not RESULTS_PATH.exists():
+        raise HTTPException(
+            status_code=404, detail="No benchmark results yet: run `python bench/analyze.py`."
+        )
+    return await asyncio.to_thread(_read, RESULTS_PATH)

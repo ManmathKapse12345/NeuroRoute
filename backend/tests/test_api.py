@@ -1,5 +1,7 @@
 """HTTP API: /health, CORS, and the guard on the temporary debug endpoint."""
 
+import json
+
 import httpx
 from fastapi.testclient import TestClient
 
@@ -96,3 +98,19 @@ def test_debug_endpoint_reports_provider_failure_as_502(tmp_path):
             headers={"X-Debug-Token": "right"},
         )
     assert response.status_code == 502
+
+
+def test_benchmark_serves_the_committed_results(tmp_path, monkeypatch):
+    from app.api import benchmark
+
+    accuracy = {"value": 0.9, "label": "measured"}
+    results = {"schema": 1, "configs": {"fixed_L_rag": {"accuracy": accuracy}}}
+    path = tmp_path / "results.json"
+    path.write_text(json.dumps(results), encoding="utf-8")
+    monkeypatch.setattr(benchmark, "RESULTS_PATH", path)
+    with _client(tmp_path) as api:
+        assert api.get("/v1/benchmark").json() == results
+    monkeypatch.setattr(benchmark, "RESULTS_PATH", tmp_path / "missing.json")
+    with _client(tmp_path) as api:
+        response = api.get("/v1/benchmark")
+    assert response.status_code == 404 and "analyze.py" in response.json()["detail"]
