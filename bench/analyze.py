@@ -1,0 +1,782 @@
+"""Benchmark analysis (blueprint 9 and 17): every number comes from bench/raw and carries a label.
+
+Usage, from the repo root with backend/.venv active:
+    python bench/analyze.py                  # write bench/results/results.json, pitch_numbers.md
+    python bench/analyze.py --allow-partial  # the same over the questions every run has logged
+    python bench/analyze.py --freeze         # frozen: a clean tree; records commit and hashes
+    python bench/analyze.py --project --per-day 5000 --mix 50:30:20
+                                             # Priya's projected monthly cost (printed only)
+
+Configurations, every one on the same 90 test questions:
+- the four fixed runs: S, M and L with the handbook (and the calculator), and L with neither;
+- NeuroRoute at the three preferences;
+- a shuffled control per preference: that NeuroRoute run's answer tiers dealt to the questions at
+  random (policy.yaml analysis.seed), each question scored with its dealt tier's fixed run. It
+  has NeuroRoute's mix of models without NeuroRoute's decisions, so beating it shows that the
+  decisions matter, not just the mix;
+- the oracle: for each question, the cheapest fixed run that got it right (S, then M, then L).
+  The upper bound for routing; a question no run got right counts as wrong, at S's cost.
+
+Labels (strategy, "Label every number"): accuracy, tokens, latency and rates are measured; cost
+is estimated (tokens x list price, whether the call was cached or not); the projection is
+projected. Every interval is a percentile bootstrap over the test questions, with the same
+resamples for every configuration, so a difference between two of them is paired question by
+question.
+
+Latency runs on a virtual clock (blueprint 9): every model call counts at the latency it had when
+it was first made live (calls.jsonl), never at the cache's speed; everything else (the rules,
+embedding, search, planning) counts at its measured local time. A round's nodes run one after
+another, so the times add up. Not counted: time lost to a failed attempt before a fallback
+answered, which calls.jsonl doesn't hold.
+"""
+
+import argparse
+import hashlib
+import json
+import subprocess
+import sys
+from collections import Counter
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, get_args
+
+import numpy as np
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path[:0] = [p for p in (str(REPO), str(REPO / "backend")) if p not in sys.path]
+
+from app.confidence.model import CONFIDENCE_PATH, ConfidenceModel
+from app.providers.pricing import inr_per_1k
+from app.schemas import StopReason
+from app.settings import AnalysisPolicy, Settings, get_settings
+from bench.policy_sim import replay as replay_policy
+from bench.run import (
+    CALLS_FILE,
+    CATEGORIES,
+    ITEMS_PATH,
+    PREFERENCES,
+    RAW_DIR,
+    ROUTED,
+    WALKS_FILE,
+    load_items,
+    load_records,
+    load_walks,
+)
+
+RESULTS_DIR = REPO / "bench" / "results"
+RESULTS_FILE = RESULTS_DIR / "results.json"
+PITCH_FILE = RESULTS_DIR / "pitch_numbers.md"
+CALIBRATION_FILE = RESULTS_DIR / "calibration.json"
+# The API is deployed from backend/ alone: GET /v1/benchmark serves this byte-identical copy.
+API_COPY = REPO / "backend" / "data" / "results.json"
+TIERS = ("S", "M", "L")
+FIXED_BY_TIER = {"S": "fixed_S_rag", "M": "fixed_M_rag", "L": "fixed_L_rag"}
+FIXED_RUNS = ("fixed_S_rag", "fixed_M_rag", "fixed_L_rag", "fixed_L_plain")
+BASELINE = "fixed_L_rag"  # Priya's pipeline today: the before/after card compares against it
+HEADLINE = "neuroroute_balanced"
+NAMES = {
+    "fixed_S_rag": "Small model + handbook",
+    "fixed_M_rag": "Medium model + handbook",
+    "fixed_L_rag": "Large model + handbook (Priya's pipeline today)",
+    "fixed_L_plain": "Large model alone (the brief's fixed pipeline)",
+    "neuroroute_cost": "NeuroRoute, cost first",
+    "neuroroute_balanced": "NeuroRoute, balanced",
+    "neuroroute_quality": "NeuroRoute, quality first",
+    "shuffled_cost": "Shuffled control (cost-first mix)",
+    "shuffled_balanced": "Shuffled control (balanced mix)",
+    "shuffled_quality": "Shuffled control (quality-first mix)",
+    "oracle": "Oracle: the cheapest model that was right",
+}
+LABELS = {
+    "measured": "counted from the raw logs of this benchmark",
+    "estimated": "tokens x published list price, whether the call was cached or not",
+    "projected": "an estimate scaled to an assumed traffic mix and volume",
+}
+STOP_WORDS = {  # why a request stopped before it was sure (blueprint 6.11), in plain words
+    "budget_cost": "the cost cap",
+    "budget_time": "the time cap",
+    "max_calls": "the model-call cap",
+    "max_escalations": "the escalation cap",
+    "ladder_exhausted": "the top of the ladder",
+}
+
+
+# ---- Per-question columns --------------------------------------------------------------------
+
+
+@dataclass
+class Column:
+    """One configuration: a value per test question, in question order."""
+
+    key: str
+    kind: str  # fixed, neuroroute, shuffled or oracle
+    correct: np.ndarray
+    cost: np.ndarray
+    latency: np.ndarray
+    tokens_in: np.ndarray
+    tokens_out: np.ndarray
+    tiers: np.ndarray  # the tier that wrote each answer
+    escalated: np.ndarray
+    tool: np.ndarray
+    retrieval: np.ndarray
+    verified: np.ndarray
+    failed: np.ndarray
+    unsure: np.ndarray
+    overhead_ms: np.ndarray
+    overhead_usd: np.ndarray
+
+    def take(self, index: np.ndarray, key: str, kind: str) -> Column:
+        """Another column built from this one's values at `index`, one per question."""
+        values = {
+            name: getattr(self, name)[index]
+            for name in self.__dataclass_fields__
+            if name not in ("key", "kind")
+        }
+        return Column(key=key, kind=kind, **values)
+
+
+def call_latencies(raw: Path) -> dict[str, float]:
+    """Each cached call's latency when it was first made live."""
+    path = raw / CALLS_FILE
+    rows = (json.loads(line) for line in path.read_text("utf-8").splitlines() if line)
+    return {row["key"]: float(row["latency_ms"]) for row in rows}
+
+
+def _nodes(trace: dict[str, Any]) -> list[dict[str, Any]]:
+    return [n for r in trace["rounds"] for n in r["nodes"]]
+
+
+def _swap(node: dict[str, Any], live: dict[str, float]) -> float:
+    """How much a model node's time changes on the virtual clock (0 if a call isn't recorded)."""
+    recorded = [live.get(k) for k in node.get("cache_keys") or []]
+    if not recorded or any(v is None for v in recorded):
+        return 0.0  # no model call, or one we can't price in time: keep the measured duration
+    return sum(recorded) - (node["t_end_ms"] - node["t_start_ms"])  # type: ignore[arg-type]
+
+
+def virtual_ms(trace: dict[str, Any], live: dict[str, float]) -> float:
+    """The answer's latency with every model call at its first live latency."""
+    total = trace["totals"]["latency_ms"] + sum(_swap(n, live) for n in _nodes(trace))
+    return max(total, 0.0)
+
+
+def virtual_overhead_ms(trace: dict[str, Any], live: dict[str, float]) -> float:
+    """Time outside answering (rules, analyzer, embedding, planning), the analyzer at live speed."""
+    analyzer = sum(_swap(n, live) for n in _nodes(trace) if n["type"] == "analyze")
+    return max(trace["totals"]["router_overhead_ms"] + analyzer, 0.0)
+
+
+def column(run: str, records: dict[str, dict[str, Any]], ids: list[str], live: dict) -> Column:
+    rows = [records[i] for i in ids]
+    traces = [r["trace"] for r in rows]
+
+    def has(trace: dict[str, Any], kind: str, ok_only: bool = False) -> bool:
+        return any(
+            n["type"] == kind and (n["status"] == "ok" or not ok_only) for n in _nodes(trace)
+        )
+
+    return Column(
+        key=run,
+        kind="neuroroute" if run in ROUTED else "fixed",
+        correct=np.array([r["correct"] for r in rows], dtype=float),
+        cost=np.array([r["cost_usd"] for r in rows], dtype=float),
+        latency=np.array([virtual_ms(t, live) for t in traces]),
+        tokens_in=np.array([r["tokens_in"] for r in rows], dtype=float),
+        tokens_out=np.array([r["tokens_out"] for r in rows], dtype=float),
+        tiers=np.array([r["tier"] or "-" for r in rows]),
+        escalated=np.array([r.get("escalations", 0) > 0 for r in rows]),
+        tool=np.array([has(t, "tool_call") for t in traces]),
+        retrieval=np.array([has(t, "retrieve") for t in traces]),
+        verified=np.array([has(t, "verify", ok_only=True) for t in traces]),
+        failed=np.array([r["final"] is None for r in rows]),
+        unsure=np.array([bool(r.get("low_confidence")) for r in rows]),
+        overhead_ms=np.array([virtual_overhead_ms(t, live) for t in traces]),
+        overhead_usd=np.array([t["totals"]["router_overhead_usd"] for t in traces]),
+    )
+
+
+def shuffled(routed: Column, fixed: dict[str, Column], seed: int) -> Column:
+    """NeuroRoute's answer tiers dealt to the questions at random, scored by the fixed runs."""
+    dealt = np.random.default_rng(seed).permutation(routed.tiers)
+    out = fixed[FIXED_BY_TIER[TIERS[0]]].take(np.arange(len(dealt)), "", "shuffled")
+    for tier in TIERS:
+        mask = dealt == tier
+        source = fixed[FIXED_BY_TIER[tier]]
+        for name in out.__dataclass_fields__:
+            if name not in ("key", "kind"):
+                getattr(out, name)[mask] = getattr(source, name)[mask]
+    out.key = "shuffled_" + routed.key.removeprefix("neuroroute_")
+    out.tiers = dealt
+    return out
+
+
+def oracle_tiers(fixed: dict[str, Column]) -> np.ndarray:
+    """Per question, the cheapest tier whose fixed run was right; "-" when none was."""
+    best = np.full(len(fixed[BASELINE].correct), "-", dtype=object)
+    for tier in reversed(TIERS):  # L, then M, then S: the cheapest right one is written last
+        right = fixed[FIXED_BY_TIER[tier]].correct == 1
+        best[right] = tier
+    return best.astype(str)
+
+
+def oracle(fixed: dict[str, Column]) -> Column:
+    tiers = oracle_tiers(fixed)
+    out = fixed[FIXED_BY_TIER["S"]].take(np.arange(len(tiers)), "oracle", "oracle")
+    for tier in TIERS:
+        mask = tiers == tier
+        source = fixed[FIXED_BY_TIER[tier]]
+        for name in out.__dataclass_fields__:
+            if name not in ("key", "kind"):
+                getattr(out, name)[mask] = getattr(source, name)[mask]
+    return out
+
+
+# ---- Statistics ------------------------------------------------------------------------------
+
+
+def num(value: float | None, label: str, ci: tuple[float, float] | None = None, **extra) -> dict:
+    """A number with its label (and its 95% interval, when it has one)."""
+    out: dict[str, Any] = {"value": None if value is None else round(float(value), 6)}
+    if ci is not None:
+        out["ci95"] = [round(float(ci[0]), 6), round(float(ci[1]), 6)]
+    return out | {"label": label} | extra
+
+
+def interval(samples: np.ndarray) -> tuple[float, float]:
+    low, high = np.percentile(samples, [2.5, 97.5])
+    return float(low), float(high)
+
+
+def routing(col: Column, best: np.ndarray) -> dict[str, Any]:
+    """Answer tier against the oracle tier, over questions some fixed run got right."""
+    rank = {t: n for n, t in enumerate(TIERS)}
+    routable = best != "-"
+    if not routable.any():
+        return {"questions": 0}
+    mine = np.array([rank.get(t, -1) for t in col.tiers[routable]])
+    theirs = np.array([rank[t] for t in best[routable]])
+    return {
+        "questions": int(routable.sum()),
+        "accuracy": num((mine == theirs).mean(), "measured", basis="answer tier = oracle tier"),
+        "over": num((mine > theirs).mean(), "measured", basis="a bigger model than needed"),
+        "under": num((mine < theirs).mean(), "measured", basis="a smaller model than needed"),
+    }
+
+
+def stops(records: dict[str, dict[str, Any]], ids: list[str]) -> dict[str, Any]:
+    """How many requests stopped before they were sure, by reason, zeros included: the time cap
+    is wall-clock, so a slow provider could cut questions short, and this shows whether it did."""
+    counts = Counter(records[i].get("stop_reason") for i in ids)
+    return {
+        "label": "measured",
+        "basis": "questions whose last round was stopped by the budget guard or the ladder",
+        **{reason: counts[reason] for reason in get_args(StopReason)},
+    }
+
+
+def stops_note(configs: dict[str, dict[str, Any]]) -> str:
+    parts = []
+    for run in ROUTED:
+        found = [
+            f"{count} at {STOP_WORDS[reason]} ({reason})"
+            for reason, count in configs[run]["stops"].items()
+            if reason in STOP_WORDS and count
+        ]
+        parts.append(f"{NAMES[run]}: {', '.join(found) or 'none'}")
+    return "Stopped before sure, on the test split: " + "; ".join(parts) + "."
+
+
+def summarise(
+    col: Column,
+    base: Column,
+    index: np.ndarray,
+    categories: np.ndarray,
+    category_index: dict[str, np.ndarray],
+    best: np.ndarray,
+    rate: float,
+) -> dict[str, Any]:
+    """Every figure for one configuration, labelled, with intervals from the shared resamples."""
+    accuracy = col.correct[index].mean(axis=1)
+    cost = col.cost[index].mean(axis=1)
+    out: dict[str, Any] = {
+        "name": NAMES[col.key],
+        "kind": col.kind,
+        "n": len(col.correct),
+        "accuracy": num(col.correct.mean(), "measured", interval(accuracy)),
+        "cost_usd": num(col.cost.mean(), "estimated", interval(cost), per="question"),
+        "inr_per_1k": num(
+            inr_per_1k(float(col.cost.mean()), rate),
+            "estimated",
+            tuple(inr_per_1k(float(v), rate) for v in interval(cost)),  # type: ignore[arg-type]
+        ),
+        "tokens": {
+            "in": num(col.tokens_in.mean(), "measured", per="question"),
+            "out": num(col.tokens_out.mean(), "measured", per="question"),
+        },
+        "latency_ms": {
+            "p50": num(np.percentile(col.latency, 50), "measured", basis="virtual clock"),
+            "p95": num(np.percentile(col.latency, 95), "measured", basis="virtual clock"),
+            "mean": num(col.latency.mean(), "measured", basis="virtual clock"),
+        },
+        "tier_mix": {t: num((col.tiers == t).mean(), "measured") for t in TIERS},
+        "rates": {
+            "escalation": num(col.escalated.mean(), "measured"),
+            "tool": num(col.tool.mean(), "measured"),
+            "retrieval": num(col.retrieval.mean(), "measured"),
+            "verify": num(col.verified.mean(), "measured"),
+            "failure": num(col.failed.mean(), "measured", basis="no FINAL line"),
+            "unsure": num(col.unsure.mean(), "measured", basis="flagged low confidence"),
+        },
+        "router_overhead": {
+            "ms": num(col.overhead_ms.mean(), "measured", basis="virtual clock"),
+            "usd": num(col.overhead_usd.mean(), "estimated", per="question"),
+        },
+        "routing": routing(col, best),
+        "by_category": {},
+    }
+    if col.key != base.key:
+        diff = (col.correct - base.correct)[index].mean(axis=1)
+        ratio = cost / base.cost[index].mean(axis=1)
+        out["vs_baseline"] = {
+            "accuracy_diff": num(
+                (col.correct - base.correct).mean(), "measured", interval(diff), paired=True
+            ),
+            "cost_ratio": num(
+                col.cost.mean() / base.cost.mean(), "estimated", interval(ratio), paired=True
+            ),
+        }
+    for category in CATEGORIES:
+        mask = categories == category
+        if not mask.any():
+            continue
+        sub = np.flatnonzero(mask)[category_index[category]]
+        out["by_category"][category] = {
+            "n": int(mask.sum()),
+            "accuracy": num(
+                col.correct[mask].mean(), "measured", interval(col.correct[sub].mean(axis=1))
+            ),
+            "cost_usd": num(col.cost[mask].mean(), "estimated", per="question"),
+            "inr_per_1k": num(inr_per_1k(float(col.cost[mask].mean()), rate), "estimated"),
+        }
+    return out
+
+
+# ---- Calibration: held out on the test split, and the τ curve --------------------------------
+
+
+def held_out(routed: dict[str, dict[str, dict[str, Any]]], ids: list[str], bins: int, cfg: Any):
+    """AUROC and ECE of p̂ on every round the NeuroRoute runs judged on the test split."""
+    from bench.calibrate import auroc, reliability
+
+    questions, p, y = [], [], []
+    for records in routed.values():
+        for item_id in ids:
+            for r in records[item_id]["rounds"]:
+                if r.get("p_correct") is not None:
+                    questions.append(item_id)
+                    p.append(r["p_correct"])
+                    y.append(int(r["correct"]))
+    if not y:
+        return {"label": "measured", "rows": 0}
+    pa, ya, qa = np.array(p), np.array(y), np.array(questions)
+    score = auroc(ya, pa)
+    rng = np.random.default_rng(cfg.seed)
+    unique = np.unique(qa)
+    where = {q: np.flatnonzero(qa == q) for q in unique}
+    scores = []
+    for _ in range(min(cfg.bootstrap, 2000)):
+        take = np.concatenate([where[q] for q in rng.choice(unique, size=len(unique))])
+        s = auroc(ya[take], pa[take])
+        if s is not None:
+            scores.append(s)
+    ece, table = reliability(ya, pa, bins)
+    return {
+        "label": "measured",
+        "basis": "every round the NeuroRoute runs judged on the test split (p̂ against its grade)",
+        "rows": len(y),
+        "questions": len(unique),
+        "base_rate": round(float(ya.mean()), 4),
+        "auroc": None if score is None else round(score, 4),
+        "auroc_95": [round(v, 4) for v in interval(np.array(scores))] if scores else None,
+        "ece": round(ece, 4),
+        "reliability": table,
+    }
+
+
+def tau_curve(items: list[dict[str, Any]], settings: Settings, raw: Path) -> list[dict[str, Any]]:
+    """Cost and accuracy on the calibration walks as every τ shifts (p̂ out of fold)."""
+    from bench.calibrate import build_rows, make_retriever, out_of_fold
+
+    walks = load_walks(raw)
+    if not walks:
+        return []
+    model = ConfidenceModel.load(CONFIDENCE_PATH)
+    cal = settings.policy.calibration
+    by_id = {i["id"]: i for i in items}
+    rows = build_rows(walks, by_id, make_retriever(settings), settings)
+    p_hat = dict(zip(rows.keys(), out_of_fold(rows, cal).tolist(), strict=True))
+    curve = []
+    for shift in settings.policy.analysis.tau_shifts:
+        taus = {
+            tier: {
+                pref: tau if tau >= cal.never_accept else min(max(tau + shift, 0.0), 1.0)
+                for pref, tau in by_pref.items()
+            }
+            for tier, by_pref in model.tau.items()
+        }
+        outcomes = replay_policy(walks, by_id, p_hat, taus, settings.policy.budget)
+        for pref in PREFERENCES:
+            mine = [o for o in outcomes if o.preference == pref]
+            curve.append(
+                {
+                    "preference": pref,
+                    "shift": shift,
+                    "questions": len(mine),
+                    "accuracy": round(float(np.mean([o.correct for o in mine])), 4),
+                    "cost_usd": round(float(np.mean([o.cost_usd for o in mine])), 8),
+                    "escalation": round(float(np.mean([o.escalations > 0 for o in mine])), 4),
+                    "label": "measured",
+                    "basis": "calibration split, policy replayed over the walks, p̂ out of fold;"
+                    " cost estimated at list prices",
+                }
+            )
+    return curve
+
+
+# ---- Results ---------------------------------------------------------------------------------
+
+
+def git(*args: str) -> str:
+    try:
+        return subprocess.run(
+            ["git", *args], cwd=REPO, capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except OSError, subprocess.CalledProcessError:
+        return ""
+
+
+def sha256_text(path: Path) -> str:
+    """The file's hash with line endings normalised, so a checkout on any OS gives the same one."""
+    text = path.read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(text).hexdigest()
+
+
+def hashes(raw: Path) -> dict[str, str]:
+    files = [*(f"{run}.jsonl" for run in (*FIXED_RUNS, *ROUTED)), CALLS_FILE, WALKS_FILE]
+    return {name: sha256_text(raw / name) for name in files if (raw / name).exists()}
+
+
+def analyse(
+    items: list[dict[str, Any]],
+    settings: Settings,
+    raw: Path = RAW_DIR,
+    *,
+    allow_partial: bool = False,
+    with_tau_curve: bool = True,
+) -> dict[str, Any]:
+    """The whole results file, from the raw logs."""
+    policy: AnalysisPolicy = settings.policy.analysis
+    test = sorted(i["id"] for i in items if i["split"] == "test")
+    records = {run: load_records(run, raw) for run in (*FIXED_RUNS, *ROUTED)}
+    ids = [i for i in test if all(i in r for r in records.values())]
+    missing = {run: len([i for i in test if i not in r]) for run, r in records.items()}
+    if len(ids) < len(test) and not allow_partial:
+        raise SystemExit(f"runs incomplete on the test split (missing: {missing}); finish them")
+    if not ids:
+        raise SystemExit("no test question has been logged by every run yet")
+    by_id = {i["id"]: i for i in items}
+    categories = np.array([by_id[i]["category"] for i in ids])
+    live = call_latencies(raw)
+
+    fixed = {run: column(run, records[run], ids, live) for run in FIXED_RUNS}
+    routed = {run: column(run, records[run], ids, live) for run in ROUTED}
+    best = oracle_tiers(fixed)
+    columns = {
+        **fixed,
+        **routed,
+        **{f"shuffled_{ROUTED[r]}": shuffled(c, fixed, policy.seed) for r, c in routed.items()},
+        "oracle": oracle(fixed),
+    }
+    rng = np.random.default_rng(policy.seed)
+    index = rng.integers(0, len(ids), size=(policy.bootstrap, len(ids)))
+    category_index = {
+        c: rng.integers(
+            0, int((categories == c).sum()), size=(policy.bootstrap, int((categories == c).sum()))
+        )
+        for c in CATEGORIES
+        if (categories == c).any()
+    }
+    rate = settings.prices.usd_inr.rate
+    configs = {
+        key: summarise(col, fixed[BASELINE], index, categories, category_index, best, rate)
+        for key, col in columns.items()
+    }
+    for run in ROUTED:
+        configs[run]["stops"] = stops(records[run], ids)
+    headline, shuffled_headline = columns[HEADLINE], columns["shuffled_balanced"]
+    vs_shuffled = (headline.correct - shuffled_headline.correct)[index].mean(axis=1)
+
+    calibration = (
+        json.loads(CALIBRATION_FILE.read_text("utf-8")) if CALIBRATION_FILE.exists() else {}
+    )
+    cal = settings.policy.calibration
+    head = git("rev-parse", "HEAD")
+    dirty = bool(git("status", "--porcelain", "--untracked-files=no"))
+    return {
+        "schema": 1,
+        "labels": LABELS,
+        "split": "test",
+        "questions": len(ids),
+        "partial": len(ids) < len(test),
+        "generated": {
+            "commit": head + ("+dirty" if dirty else ""),
+            "at": datetime.now(UTC).isoformat(timespec="seconds"),
+        },
+        "frozen": None,
+        "dataset_sha256": sha256_text(ITEMS_PATH),
+        "raw_sha256": hashes(raw),
+        "usd_inr": num(rate, "estimated", basis=policy.usd_inr_basis),
+        "bootstrap": {"resamples": policy.bootstrap, "seed": policy.seed, "paired": True},
+        "headline": {"baseline": BASELINE, "neuroroute": HEADLINE, "shuffled": "shuffled_balanced"},
+        "neuroroute_vs_shuffled": num(
+            (headline.correct - shuffled_headline.correct).mean(),
+            "measured",
+            interval(vs_shuffled),
+            paired=True,
+            basis="accuracy difference, NeuroRoute balanced minus its shuffled control",
+        ),
+        "cheaper_tier_right": num(
+            float(np.isin(best, ["S", "M"]).mean()),
+            "measured",
+            basis="share of test questions that the small or medium fixed run answered correctly",
+        ),
+        "order": list(columns),
+        "configs": configs,
+        "calibration": {
+            "cross_validated": {
+                "label": "measured",
+                **calibration.get("metrics", {}),
+                "reliability": calibration.get("reliability", []),
+                "tau": calibration.get("tau", {}),
+            },
+            "held_out_test": held_out({r: records[r] for r in ROUTED}, ids, cal.ece_bins, policy),
+        },
+        "tau_curve": tau_curve(items, settings, raw) if with_tau_curve else [],
+        "notes": [
+            "Fixed runs were made on 3 Dec 2026 and the NeuroRoute runs on 4 Dec; calls the "
+            "NeuroRoute runs shared with the fixed runs keep their 3 Dec latency.",
+            "The shuffled control scores M answers with the medium fixed run (medium effort), "
+            "also where NeuroRoute's M answer was written at high effort.",
+            "Latency is on a virtual clock: model calls at their first live latency, the rest at "
+            "measured local time; time lost to a failed attempt before a fallback is not counted.",
+            "Cost is estimated at the list prices in backend/config/prices.yaml for every call, "
+            "cached or not; actual spend was lower.",
+            stops_note(configs),
+        ],
+    }
+
+
+# ---- Pitch numbers (blueprint 17) ------------------------------------------------------------
+
+
+def _pct(x: dict[str, Any]) -> str:
+    text = f"{x['value']:.1%}"
+    if "ci95" in x:
+        text += f" (95% CI {x['ci95'][0]:.1%} to {x['ci95'][1]:.1%})"
+    return text
+
+
+def pitch_numbers(results: dict[str, Any]) -> str:
+    """Each headline number with its label, n, interval, results.json key and commit."""
+    c = results["configs"]
+    commit = (results["frozen"] or results["generated"])["commit"]
+    n = results["questions"]
+    lines = [
+        "# Pitch numbers",
+        "",
+        "Generated by `bench/analyze.py` from `bench/raw/`; never edit by hand. "
+        f"Commit `{commit}`; dataset sha256 `{results['dataset_sha256'][:12]}`; "
+        f"{'FROZEN ' + results['frozen']['at'] if results['frozen'] else 'not frozen'}"
+        f"{'; PARTIAL: not every test question' if results['partial'] else ''}.",
+        "",
+        "| Number | Value | Label | n | results.json key |",
+        "|---|---|---|---|---|",
+    ]
+
+    def row(name: str, text: str, label: str, key: str, count: int = n) -> None:
+        lines.append(f"| {name} | {text} | {label} | {count} | `{key}` |")
+
+    for key in (BASELINE, "fixed_L_plain", HEADLINE):
+        cfg = c[key]
+        row(
+            f"₹ per 1,000 questions: {cfg['name']}",
+            f"₹{cfg['inr_per_1k']['value']:,.2f}",
+            "estimated",
+            f"configs.{key}.inr_per_1k",
+        )
+    for key in (BASELINE, "fixed_L_plain", HEADLINE):
+        cfg = c[key]
+        row(
+            f"Accuracy: {cfg['name']}", _pct(cfg["accuracy"]), "measured", f"configs.{key}.accuracy"
+        )
+    for key in (BASELINE, "fixed_L_plain", HEADLINE):
+        cfg = c[key]
+        p95 = cfg["latency_ms"]["p95"]["value"] / 1000
+        row(
+            f"P95 latency: {cfg['name']}",
+            f"{p95:.1f} s",
+            "measured (virtual clock)",
+            f"configs.{key}.latency_ms.p95",
+        )
+    vs = c[HEADLINE]["vs_baseline"]
+    row(
+        "Accuracy difference, NeuroRoute balanced minus large + handbook (paired)",
+        _pct(vs["accuracy_diff"]),
+        "measured",
+        f"configs.{HEADLINE}.vs_baseline.accuracy_diff",
+    )
+    row(
+        "Cost ratio, NeuroRoute balanced over large + handbook (paired)",
+        f"{vs['cost_ratio']['value']:.2f} (95% CI {vs['cost_ratio']['ci95'][0]:.2f} to "
+        f"{vs['cost_ratio']['ci95'][1]:.2f})",
+        "estimated",
+        f"configs.{HEADLINE}.vs_baseline.cost_ratio",
+    )
+    row(
+        "Questions a cheaper model answered correctly (oracle)",
+        _pct(results["cheaper_tier_right"]),
+        "measured",
+        "cheaper_tier_right",
+    )
+    row(
+        "Shuffled control accuracy (balanced mix)",
+        _pct(c["shuffled_balanced"]["accuracy"]),
+        "measured",
+        "configs.shuffled_balanced.accuracy",
+    )
+    row(
+        "NeuroRoute balanced minus its shuffled control (paired)",
+        _pct(results["neuroroute_vs_shuffled"]),
+        "measured",
+        "neuroroute_vs_shuffled",
+    )
+    row(
+        "Escalation rate, NeuroRoute balanced",
+        _pct(c[HEADLINE]["rates"]["escalation"]),
+        "measured",
+        f"configs.{HEADLINE}.rates.escalation",
+    )
+    cv = results["calibration"]["cross_validated"]
+    if cv.get("auroc") is not None:
+        row(
+            "Confidence AUROC, cross-validated on the calibration split",
+            f"{cv['auroc']:.3f} (95% CI {cv['auroc_95'][0]:.3f} to {cv['auroc_95'][1]:.3f})",
+            "measured",
+            "calibration.cross_validated.auroc",
+            cv.get("rows", 0),
+        )
+    ho = results["calibration"]["held_out_test"]
+    if ho.get("auroc") is not None:
+        ci = (
+            f" (95% CI {ho['auroc_95'][0]:.3f} to {ho['auroc_95'][1]:.3f})"
+            if ho["auroc_95"]
+            else ""
+        )
+        row(
+            "Confidence AUROC, held out: rounds judged on the test split",
+            f"{ho['auroc']:.3f}{ci}",
+            "measured",
+            "calibration.held_out_test.auroc",
+            ho["rows"],
+        )
+    lines += ["", "Notes:", *(f"- {note}" for note in results["notes"]), ""]
+    return "\n".join(lines)
+
+
+# ---- Projection (printed only, never stored) -------------------------------------------------
+
+
+def parse_mix(text: str) -> dict[str, float]:
+    parts = [float(p) for p in text.split(":")]
+    if len(parts) != 3 or any(p < 0 for p in parts) or sum(parts) <= 0:
+        raise SystemExit(
+            "--mix needs three non-negative shares, easy:moderate:complex, e.g. 50:30:20"
+        )
+    return {c: p / sum(parts) for c, p in zip(CATEGORIES, parts, strict=True)}
+
+
+def projection(results: dict[str, Any], per_day: int, mix: dict[str, float], days: int) -> str:
+    """Priya's monthly cost, fixed pipeline vs NeuroRoute, from measured per-category costs."""
+    rate = results["usd_inr"]["value"]
+    lines = [
+        f"Projected (not measured): {per_day:,} questions a day for {days} days, mix "
+        + ", ".join(f"{c} {w:.0%}" for c, w in mix.items()),
+        "Per-category cost per question is the benchmark's estimate (list prices); real traffic"
+        " may differ in mix, length and difficulty.",
+    ]
+    monthly = {}
+    for key in (BASELINE, HEADLINE):
+        by_cat = results["configs"][key]["by_category"]
+        usd = sum(mix[c] * by_cat[c]["cost_usd"]["value"] for c in mix) * per_day * days
+        monthly[key] = usd
+        lines.append(f"  {NAMES[key]:52} ${usd:,.2f}  (₹{usd * rate:,.0f}) a month")
+    saved = 1 - monthly[HEADLINE] / monthly[BASELINE] if monthly[BASELINE] else 0.0
+    lines.append(f"  Saved: {saved:.0%} (projected)")
+    return "\n".join(lines)
+
+
+# ---- Command line ----------------------------------------------------------------------------
+
+
+def write(results: dict[str, Any]) -> None:
+    """results.json, its copy for the API, and pitch_numbers.md."""
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    # allow_nan=False: a NaN is a bug upstream, and the API's JSON encoder would refuse it anyway.
+    text = json.dumps(results, indent=1, ensure_ascii=False, allow_nan=False) + "\n"
+    for path in (RESULTS_FILE, API_COPY):
+        path.write_text(text, encoding="utf-8", newline="\n")
+    PITCH_FILE.write_text(pitch_numbers(results), encoding="utf-8", newline="\n")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Benchmark analysis (blueprint 9 and 17)")
+    parser.add_argument("--allow-partial", action="store_true", help="analyse logged questions")
+    parser.add_argument("--freeze", action="store_true", help="freeze: clean tree, with hashes")
+    parser.add_argument("--project", action="store_true", help="print a projected monthly cost")
+    parser.add_argument("--per-day", type=int, help="questions a day (for --project)")
+    parser.add_argument("--mix", help="easy:moderate:complex shares (for --project), no default")
+    args = parser.parse_args(argv)
+    settings = get_settings()
+
+    if args.project:
+        if not args.per_day or not args.mix:
+            parser.error("--project needs --per-day and --mix: there is no default traffic mix")
+        results = json.loads(RESULTS_FILE.read_text("utf-8"))
+        days = settings.policy.analysis.days_per_month
+        print(projection(results, args.per_day, parse_mix(args.mix), days))
+        return 0
+
+    if args.freeze:
+        if args.allow_partial:
+            parser.error("a frozen result covers every test question")
+        if git("status", "--porcelain", "--untracked-files=no"):
+            print("Not frozen: commit the code and logs first (git status shows changes).")
+            return 1
+    results = analyse(load_items(), settings, allow_partial=args.allow_partial)
+    if args.freeze:
+        results["frozen"] = {
+            "at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "commit": results["generated"]["commit"],
+            "dataset_sha256": results["dataset_sha256"],
+            "raw_sha256": results["raw_sha256"],
+        }
+    write(results)
+    print(PITCH_FILE.read_text("utf-8"))
+    print(f"Wrote {RESULTS_FILE.relative_to(REPO)} and {PITCH_FILE.relative_to(REPO)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # ₹ on a Windows console
+    sys.exit(main())
