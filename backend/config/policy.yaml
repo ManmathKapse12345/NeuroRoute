@@ -100,6 +100,11 @@ signals:
     # information-like nouns, so "Phone support is not available on Starter" is still an answer.
     - "\\b(?:cannot|can't|could not|couldn't) be (?:determined|calculated|computed|verified|confirmed|answered)\\b"
     - "\\b(?:information|data|details)\\b(?: \\w+){0,3} (?:is |are |was |were )?not (?:available|provided|given)\\b"
+    # Added 4 Dec (M5): "I don't have the plan prices needed to calculate the amount." was
+    # accepted live at p̂ 0.87. First person singular only: "You don't have the permissions
+    # required" and "We don't have any minimum commitment" are answers. It matches no FINAL line
+    # in the calibration walks or the NeuroRoute test runs, so the fitted model is unchanged.
+    - "\\bi (?:do not|don't|did not|didn't) have (?:the |any |enough )?(?:\\w+ ){0,4}(?:needed|required|necessary|to (?:calculate|compute|determine|answer|work out))\\b"
 
 # Confidence model fit (bench/calibrate.py, blueprint 6.10): logistic regression with C = 0.5,
 # scored by 5-fold cross-validation grouped by question (a question's rounds stay in one fold).
