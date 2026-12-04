@@ -35,7 +35,8 @@ datasets and services. This file is updated in the same commit that adds each on
   questions' recorded runs are real runs of the live system, never edited.
 - The pre-submission audit against the brief and the blueprint (4 Dec 2026) was run by Claude Code
   at my request. The fixes I approved from it (the brief's five stage names in the README and the
-  UI, removing the temporary debug endpoint, and publishing this file) were written by Claude Code.
+  UI, removing the temporary debug endpoint, and publishing this file) were written by Claude Code,
+  as was the fix for the one bug its fresh-clone run found (the benchmark replay needed API keys).
 
 ## APIs and models
 
