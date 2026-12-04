@@ -29,10 +29,11 @@ export type StepData = {
   tip: string // the technical details, for the tooltip
   tier: Tier | null // set on the steps where a model answered
   phase: Phase // where the replay's clock is
+  selected?: boolean // the step the Trace page's inspector shows
 }
 export type StepNode = Node<StepData, 'step'>
 
-const TIER_WORDS: Record<Tier, string> = { S: 'Small model', M: 'Medium model', L: 'Big model' }
+const TIER_WORDS: Record<Tier, string> = { S: 'Small model', M: 'Medium model', L: 'Large model' }
 
 /** What the ladder did between two rounds, in plain words (blueprint 6.11). */
 export const MOVE_WORDS: Record<Move, string> = {
@@ -40,11 +41,11 @@ export const MOVE_WORDS: Record<Move, string> = {
   calculator: 'add the calculator',
   tier_M: 'medium model',
   effort_high: 'think harder',
-  tier_L: 'big model',
+  tier_L: 'large model',
   sample: 'ask again',
 }
 
-const STOP_WORDS: Record<StopReason, string> = {
+export const STOP_WORDS: Record<StopReason, string> = {
   budget_cost: 'cost cap',
   budget_time: 'time cap',
   max_calls: 'model-call cap',
@@ -75,7 +76,7 @@ function judged(round: RoundRecord): { title: string; detail: string } {
   const detail = sure(round.p_correct, round.threshold)
   switch (round.decision) {
     case 'accept':
-      return { title: 'Sure enough: answer', detail }
+      return { title: 'Sure enough: answered', detail }
     case 'escalate':
       return { title: 'Not sure enough', detail }
     case 'stop':

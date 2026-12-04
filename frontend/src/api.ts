@@ -24,6 +24,9 @@ export async function fetchHealth(signal: AbortSignal): Promise<Health> {
 /** One turn of the support chat, in OpenAI's message format. */
 export type ChatTurn = { role: 'user' | 'assistant'; content: string }
 
+/** How careful NeuroRoute is, chosen by the model name the app sends (blueprint 7). */
+export type Preference = 'cost' | 'balanced' | 'quality'
+
 /** What the chat keeps from one /v1/chat/completions reply. */
 export type ChatReply = {
   answer: string
@@ -31,6 +34,7 @@ export type ChatReply = {
   tier: string | null
   costUsd: number | null
   singleTurn: boolean // the API answered the last question only (X-NeuroRoute-Note: single-turn)
+  recorded: boolean // an example's recorded run, replayed (X-NeuroRoute-Recorded: true)
 }
 
 /**
@@ -38,11 +42,15 @@ export type ChatReply = {
  * NeuroRoute's own numbers come back in X-NeuroRoute-* headers, which the API exposes to the
  * browser through CORS.
  */
-export async function sendChat(turns: ChatTurn[], signal: AbortSignal): Promise<ChatReply> {
+export async function sendChat(
+  turns: ChatTurn[],
+  preference: Preference,
+  signal: AbortSignal,
+): Promise<ChatReply> {
   const response = await fetch(`${API_URL}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: 'neuroroute-balanced', messages: turns }),
+    body: JSON.stringify({ model: `neuroroute-${preference}`, messages: turns }),
     signal,
   })
   const body: unknown = await response.json().catch(() => null)
@@ -57,6 +65,7 @@ export async function sendChat(turns: ChatTurn[], signal: AbortSignal): Promise<
     tier: response.headers.get('X-NeuroRoute-Tier'),
     costUsd: cost === null ? null : Number(cost),
     singleTurn: response.headers.get('X-NeuroRoute-Note') === 'single-turn',
+    recorded: response.headers.get('X-NeuroRoute-Recorded') === 'true',
   }
 }
 
@@ -72,6 +81,7 @@ function errorMessage(body: unknown): string | null {
 export type Trace = components['schemas']['Trace']
 export type RoundRecord = components['schemas']['RoundRecord']
 export type NodeRecord = components['schemas']['NodeRecord']
+export type Example = components['schemas']['ExampleOut']
 
 /** GET /v1/traces/{id}: everything NeuroRoute did for one answer. */
 export async function fetchTrace(id: string, signal: AbortSignal): Promise<Trace> {
@@ -90,4 +100,13 @@ export async function fetchBenchmark(signal: AbortSignal): Promise<BenchmarkResu
     throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
   }
   return body as BenchmarkResults
+}
+
+/** GET /v1/examples: the demo's example questions, with the ids of their recorded runs. */
+export async function fetchExamples(signal: AbortSignal): Promise<Example[]> {
+  const response = await fetch(`${API_URL}/v1/examples`, { signal })
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`)
+  }
+  return (await response.json()) as Example[]
 }

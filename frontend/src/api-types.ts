@@ -56,7 +56,8 @@ export interface paths {
         };
         /**
          * Get Trace
-         * @description A saved trace. Live traces last until the server restarts (Render wipes its disk).
+         * @description A saved trace or a recorded one. Live traces last until the server restarts (Render wipes
+         *     its disk); recorded traces are in the repo.
          */
         get: operations["get_trace_v1_traces__trace_id__get"];
         put?: never;
@@ -101,6 +102,26 @@ export interface paths {
          * @description Answer the last user message as an OpenAI chat completion.
          */
         post: operations["chat_completions_v1_chat_completions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/examples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Examples
+         * @description The example questions, each with the ids of its recorded runs per preference.
+         */
+        get: operations["examples_v1_examples_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -217,6 +238,24 @@ export interface components {
             knn_used: boolean;
             /** Neighbours */
             neighbours: components["schemas"]["Neighbour"][];
+        };
+        /**
+         * ExampleOut
+         * @description One entry of GET /v1/examples.
+         */
+        ExampleOut: {
+            /** Id */
+            id: string;
+            /** Moment */
+            moment: number;
+            /** Label */
+            label: string;
+            /** Question */
+            question: string;
+            /** Recorded */
+            recorded: {
+                [key: string]: string;
+            };
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -436,6 +475,11 @@ export interface components {
             /** Latency Ms */
             latency_ms: number;
             receipt: components["schemas"]["Receipt"] | null;
+            /**
+             * Recorded
+             * @default false
+             */
+            recorded: boolean;
         };
         /** Totals */
         Totals: {
@@ -673,6 +717,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    examples_v1_examples_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExampleOut"][];
                 };
             };
         };

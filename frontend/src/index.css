@@ -53,3 +53,29 @@
 body {
   @apply bg-white text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
 }
+
+/* Answers rendered from Markdown (Explain.tsx): Tailwind's reset removes list markers and
+   spacing, so put back the few that answers use. */
+.answer > * + * {
+  margin-top: 0.5rem;
+}
+.answer ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.answer ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.answer li + li {
+  margin-top: 0.125rem;
+}
+.answer strong {
+  font-weight: 600;
+}
+.answer code {
+  @apply rounded bg-slate-200/70 px-1 text-[0.9em] dark:bg-slate-700/70;
+}
+.answer a {
+  @apply underline underline-offset-2;
+}
