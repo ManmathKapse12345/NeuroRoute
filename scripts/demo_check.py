@@ -6,10 +6,11 @@ Each milestone adds the moments it builds: 1-3 in M2, 4 in M3, 6 in M4, 5 and 7 
 checks its "done when": the questions of moments 2, 3 and 4 draw three different graphs. The exit
 code is 0 only if every built check passes.
 
-Moment 1 is about the official OpenAI SDK, so it needs the openai package (backend/.venv has it);
-everything else uses only the standard library. The questions go through the real pipeline, so a
-run makes a few small-model calls: well under $0.01 (estimated), and less on a repeat, because
-identical model calls come from the response cache.
+Run it with backend/.venv active: moment 1 needs the openai package, and the example questions
+are read from backend/config/examples.yaml with PyYAML. The questions go through the real
+pipeline, so a run makes a few small-model calls: well under $0.01 (estimated), and less on a
+repeat, because identical model calls come from the response cache. If the server replays an
+example's recorded run instead (DEMO_FORCE_RECORDED=1, or the spend cap), the checks say so.
 """
 
 import argparse
@@ -23,13 +24,19 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 # A sleeping free Render instance takes about a minute to wake up.
 TIMEOUT_S = 90
+REPO = Path(__file__).resolve().parent.parent
 # What the API should serve at /v1/benchmark: the committed analysis (bench/analyze.py).
-RESULTS_FILE = Path(__file__).resolve().parent.parent / "bench" / "results" / "results.json"
+RESULTS_FILE = REPO / "bench" / "results" / "results.json"
+EXAMPLES_FILE = REPO / "backend" / "config" / "examples.yaml"
+PREFERENCES = ("cost", "balanced", "quality")
 LABELS = {"measured", "estimated", "projected"}
 
-# The demo questions (blueprint 17, strategy 14). None is special-cased anywhere in the code.
+# The demo questions (blueprint 17, strategy 14), from backend/config/examples.yaml. None is
+# special-cased anywhere in the code; how each was picked:
 # Moment 2's question comes from how the system behaves with the frozen retrieval gate (gate_sim
 # 0.70, 3 Dec): the handbook now has a security page, so "What is two-factor authentication?"
 # searches it (top-1 similarity 0.83). From M3 the start tier also comes from the most similar
@@ -41,18 +48,19 @@ LABELS = {"measured", "estimated", "projected"}
 # three in one answer under the frozen thresholds, because balanced accepts a well-formed M answer
 # from p̂ 0.32. This one missed the Starter price (₹1,999, in plans-and-pricing.md) at M, so it
 # escalated to more reasoning, was double-checked, and was flagged as unsure.
-SWITCH_QUESTION = "Can I get a refund 20 days after upgrading to Pro?"
-GENERAL_QUESTION = "What does SSL stand for?"
-HANDBOOK_QUESTION = "Can I get a refund 20 days after upgrading to Pro?"
-BILLING_QUESTION = (
-    "We're on Starter and upgrading to Pro with 18 days left in our 30-day cycle. "
-    "What do we pay today, with GST?"
-)
-
-NOT_BUILT_YET = [
-    ("5", "A receipt beside every answer", "M5"),
-    ("7", "Recorded fallback replays, labelled recorded", "M5"),
+EXAMPLES: list[dict[str, Any]] = yaml.safe_load(EXAMPLES_FILE.read_text(encoding="utf-8"))[
+    "examples"
 ]
+
+
+def example_question(moment: int) -> str:
+    return next(e["question"] for e in EXAMPLES if e["moment"] == moment)
+
+
+GENERAL_QUESTION = example_question(2)
+HANDBOOK_QUESTION = example_question(3)
+BILLING_QUESTION = example_question(4)
+SWITCH_QUESTION = HANDBOOK_QUESTION
 
 
 class DemoError(Exception):
@@ -78,6 +86,10 @@ class Api:
             raise DemoError(f"HTTP {e.code}: {e.read()[:200].decode('utf-8', 'replace')}") from e
         except (urllib.error.URLError, TimeoutError, ValueError) as e:
             raise DemoError(f"unreachable: {e}") from e
+
+    def traces(self) -> list[dict[str, Any]]:
+        """Every trace asked for so far."""
+        return list(self._traces.values())
 
     def trace(self, question: str) -> dict[str, Any]:
         """Ask through POST /v1/route, then fetch the full trace by its id."""
@@ -211,6 +223,56 @@ def check_benchmark(api: Api) -> tuple[bool, str]:
     return ok, detail
 
 
+def check_receipts(api: Api) -> tuple[bool, str]:
+    """Moment 5: every answer has a receipt: its cost, the fixed pipeline's estimate for the same
+    question, ₹ per 1,000 questions like it, and at least one plain-language reason."""
+    problems, shown = [], []
+    for question in (GENERAL_QUESTION, HANDBOOK_QUESTION, BILLING_QUESTION):
+        receipt = api.trace(question).get("receipt") or {}
+        has_all = all(
+            receipt.get(k) is not None for k in ("cost_usd", "fixed_cost_usd", "inr_per_1k")
+        )
+        if not has_all or not receipt.get("reasons"):
+            problems.append(question[:30])
+            continue
+        shown.append(
+            f"₹{receipt['inr_per_1k']:.2f} vs ₹{receipt['fixed_inr_per_1k']:.2f} per 1,000, "
+            f"{len(receipt['reasons'])} reason(s)"
+        )
+    if problems:
+        return False, f"missing receipt parts for {problems}"
+    return True, "; ".join(shown) + f" ({recorded_note(api)})"
+
+
+def check_recorded(api: Api) -> tuple[bool, str]:
+    """Moment 7: every example has a recorded run at each preference, served by the API and
+    labelled recorded, for the question and preference it claims."""
+    served = {e["id"]: e for e in api.request("/v1/examples")}
+    missing = []
+    for example in EXAMPLES:
+        recorded = served.get(example["id"], {}).get("recorded", {})
+        for preference in PREFERENCES:
+            trace_id = recorded.get(preference)
+            trace = api.request(f"/v1/traces/{trace_id}") if trace_id else {}
+            ok = (
+                trace.get("recorded") is True
+                and trace.get("query") == example["question"]
+                and trace.get("preference") == preference
+            )
+            if not ok:
+                missing.append(f"{example['id']}.{preference}")
+    count = len(EXAMPLES) * len(PREFERENCES)
+    if missing:
+        return False, f"{count - len(missing)} of {count} recordings; missing or wrong: {missing}"
+    return True, f"all {count} recordings served and labelled recorded"
+
+
+def recorded_note(api: Api) -> str:
+    """Whether the answers checked were live or the examples' recorded runs."""
+    replayed = sum(bool(t.get("recorded")) for t in api.traces())
+    return f"{replayed} of {len(api.traces())} answers were recorded runs" if replayed else "live"
+
+
 def check_three_graphs(api: Api) -> tuple[bool, str]:
     """M2 "done when": the questions of moments 2, 3 and 4 draw three different graphs."""
     questions = (GENERAL_QUESTION, HANDBOOK_QUESTION, BILLING_QUESTION)
@@ -225,7 +287,13 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("3", "A refund question searches the handbook and cites real chunks", check_handbook),
     ("4", "A billing question escalates and is double-checked", check_billing),
     ("2-4", "The three demo questions draw three different graphs", check_three_graphs),
+    (
+        "5",
+        "A receipt beside every answer (cost, fixed-pipeline estimate, ₹, reasons)",
+        check_receipts,
+    ),
     ("6", "The before/after card's numbers come from results.json, labelled", check_benchmark),
+    ("7", "Recorded fallback runs for every example, labelled recorded", check_recorded),
 ]
 
 
@@ -245,8 +313,6 @@ def main() -> int:
         print(f"  [{'PASS' if ok else 'FAIL'}] {number}. {name}: {detail}")
         if number == "0" and not ok:
             break  # nothing else can pass without the API
-    for number, name, milestone in NOT_BUILT_YET:
-        print(f"  [----] {number}. {name}: arrives in {milestone}")
     print("\nAll built checks passed." if all_ok else "\nSome checks FAILED.")
     return 0 if all_ok else 1
 

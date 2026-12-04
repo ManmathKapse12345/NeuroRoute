@@ -4,12 +4,16 @@ from typing import Any
 
 from scripts.demo_check import (
     BILLING_QUESTION,
+    EXAMPLES,
     GENERAL_QUESTION,
     HANDBOOK_QUESTION,
+    PREFERENCES,
     Api,
     check_billing,
     check_general,
     check_handbook,
+    check_receipts,
+    check_recorded,
     check_three_graphs,
     cited_ids,
     graph,
@@ -171,3 +175,70 @@ def test_moment_6_wants_the_committed_results_with_every_number_labelled(tmp_pat
     committed.write_text(json.dumps(bare), encoding="utf-8")
     ok, detail = demo_check.check_benchmark(BenchmarkApi(bare))
     assert not ok and ".cheaper_share" in detail
+
+
+def receipt(reasons: int = 1) -> dict[str, Any]:
+    return {
+        "cost_usd": 0.0003,
+        "fixed_cost_usd": 0.0021,
+        "inr_per_1k": 27.75,
+        "fixed_inr_per_1k": 194.25,
+        "reasons": ["Short general question, so the small model answered."] * reasons,
+    }
+
+
+def test_moment_5_wants_a_full_receipt_on_every_answer():
+    def api(last_receipt: dict[str, Any] | None) -> CannedApi:
+        return CannedApi(
+            {
+                GENERAL_QUESTION: trace() | {"receipt": receipt()},
+                HANDBOOK_QUESTION: trace(retrieve=True) | {"receipt": receipt()},
+                BILLING_QUESTION: billing_trace() | {"receipt": last_receipt},
+            }
+        )
+
+    ok, detail = check_receipts(api(receipt()))
+    assert ok and "₹27.75 vs ₹194.25 per 1,000" in detail and "live" in detail
+    assert not check_receipts(api(None))[0]
+    assert not check_receipts(api(receipt(reasons=0)))[0]  # a receipt needs at least one reason
+    assert not check_receipts(api({**receipt(), "fixed_cost_usd": None}))[0]
+
+
+class RecordedApi(Api):
+    """Serves GET /v1/examples and the recorded traces it lists."""
+
+    def __init__(self, traces: dict[str, dict[str, Any]]) -> None:
+        super().__init__("http://test")
+        self.served = traces
+
+    def request(self, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+        if path == "/v1/examples":
+            listing: dict[str, dict[str, Any]] = {}
+            for trace_id in self.served:
+                example_id, preference = trace_id.split(".")
+                listing.setdefault(example_id, {"id": example_id, "recorded": {}})
+                listing[example_id]["recorded"][preference] = trace_id
+            return list(listing.values())  # type: ignore[return-value]
+        return self.served[path.removeprefix("/v1/traces/")]
+
+
+def recordings() -> dict[str, dict[str, Any]]:
+    return {
+        f"{e['id']}.{p}": {"recorded": True, "query": e["question"], "preference": p}
+        for e in EXAMPLES
+        for p in PREFERENCES
+    }
+
+
+def test_moment_7_wants_every_example_recorded_at_every_preference():
+    ok, detail = check_recorded(RecordedApi(recordings()))
+    assert ok and f"all {len(EXAMPLES) * 3} recordings" in detail
+
+    some = recordings()
+    del some["billing.quality"]
+    ok, detail = check_recorded(RecordedApi(some))
+    assert not ok and "billing.quality" in detail
+
+    unlabelled = recordings()
+    unlabelled["general.cost"] = {**unlabelled["general.cost"], "recorded": False}
+    assert not check_recorded(RecordedApi(unlabelled))[0]
