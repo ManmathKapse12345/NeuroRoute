@@ -429,24 +429,40 @@ async def estimate(
 # ---- Running ---------------------------------------------------------------------------------
 
 
-def provider_failure(trace: Trace) -> str | None:
+def is_model_400(node_type: str, error: str) -> bool:
+    """A 400 on an answering call: the model's malformed tool call (blueprint 16), not ours."""
+    return " returned HTTP 400" in error and node_type in ("generate", "sample")
+
+
+def provider_failure(trace: Trace, logged_400s: frozenset[str] = frozenset()) -> str | None:
     """The provider's failure rather than the model's: such an item is retried, never graded.
 
     A 400 on an answering call is the model's malformed tool call (blueprint 16); on the verifier
     it means our request is wrong, so it stops the run like any other provider failure.
+
+    `logged_400s` is for a replay: the nodes whose call got that 400 in the logged run. A failed
+    call leaves no response to cache, so the replay's refused call there stands for the same 400.
     """
     for node in (n for r in trace.rounds for n in r.nodes):
         if node.type not in ANSWERING_NODES or node.status in ("ok", "skipped_budget"):
+            continue
+        if node.id in logged_400s:
             continue
         error = node.error or node.status
         if node.status == "timeout":
             return f"{node.id} timed out ({error})"
         if error.startswith(MODEL_FAILURES):
             continue  # the model's own failure: graded as wrong
-        if " returned HTTP 400" in error and node.type in ("generate", "sample"):
+        if is_model_400(node.type, error):
             continue
         return f"{node.id}: {error}"
     return None
+
+
+def logged_400s(record: dict[str, Any]) -> frozenset[str]:
+    """The nodes of a logged answer whose call got the model's 400 (see `is_model_400`)."""
+    nodes = (n for r in record["trace"]["rounds"] for n in r["nodes"])
+    return frozenset(n["id"] for n in nodes if is_model_400(n["type"], n.get("error") or ""))
 
 
 def new_costs(
@@ -655,8 +671,13 @@ async def replay(
     With `write`, the logs are re-graded with the current graders, after a grader fix: only
     `correct` and `grade` change, and only where the replay gives the logged FINAL line. Each log
     keeps its run as it happened (trace, timings, costs), since a replay's timings are not a run's.
+
+    One difference is explained rather than counted: a call that got the model's 400 in the
+    logged run, while the same request succeeded in another run. The cache keeps only the success,
+    so the replay answers where the logged run could not. It is printed, never written.
     """
     differences = 0
+    explained = 0
     slots = asyncio.Semaphore(8)
 
     async def answer(item: dict[str, Any], run: str) -> Trace:
@@ -669,15 +690,29 @@ async def replay(
         traces = await asyncio.gather(*(answer(item, run) for item in order))
         for item, trace in zip(order, traces, strict=True):
             old = records[item["id"]]
-            failure = provider_failure(trace)
+            failed_400 = logged_400s(old)
+            failure = provider_failure(trace, failed_400)
             if failure is not None:
                 differences += 1
                 print(f"  {run} {item['id']}: not replayable from the cache ({failure})")
                 continue
             new = item_record(run, item, trace, old["new_cost_usd"])
             if new["final"] != old["final"]:
-                differences += 1
-                print(f"  {run} {item['id']}: FINAL {old['final']!r} -> {new['final']!r}")
+                answered = sorted(
+                    n.id for r in trace.rounds for n in r.nodes
+                    if n.id in failed_400 and n.status == "ok"
+                )  # fmt: skip
+                change = f"FINAL {old['final']!r} -> {new['final']!r}"
+                if answered:
+                    explained += 1
+                    print(
+                        f"  {run} {item['id']}: {change} (explained: {', '.join(answered)} got "
+                        "HTTP 400 in this run; the same request succeeded in another run, and the "
+                        "cache keeps that answer)"
+                    )
+                else:
+                    differences += 1
+                    print(f"  {run} {item['id']}: {change}")
                 continue  # never written: the log keeps the answer the run gave
             if new["correct"] != old["correct"]:
                 differences += 1
@@ -687,6 +722,8 @@ async def replay(
         if write and records:
             write_records(run, records, [item["id"] for item in run_items(run, items)], raw)
         print(f"{run}: replayed {len(order)} logged item(s)")
+    if explained:
+        print(f"{explained} explained difference(s), not counted (see above)")
     return differences
 
 

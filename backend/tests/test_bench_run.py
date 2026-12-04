@@ -171,6 +171,46 @@ async def test_replay_from_bench_raw_needs_no_provider(services, fake, cache, tm
         fresh.close()
 
 
+async def test_replay_reads_a_refused_call_as_the_logged_400(services, fake, cache, tmp_path):
+    """A call that got the model's 400 left nothing to cache, so the replay's refused call there
+    stands for the same 400: the item matches instead of counting as not replayable."""
+    raw = tmp_path / "raw"
+    fake.add(OPENROUTER, error(400))
+    await run_live("fixed_L_plain", ITEMS, services, cache, await started_guard(), raw=raw, limit=1)
+
+    async def no_wait(seconds: float) -> None:
+        return None
+
+    fresh = ResponseCache(tmp_path / "fresh.sqlite", "read")
+    refusing = refusing_http_client()
+    client = ProviderClient(services.settings, fresh, http_client=refusing, sleep=no_wait)
+    clone = Services(services.settings, client, FakeEmbedder(), services.retriever)
+    try:
+        import_calls(fresh, raw)
+        assert await replay(["fixed_L_plain"], ITEMS, clone, raw=raw) == 0
+    finally:
+        await refusing.aclose()
+        fresh.close()
+
+
+async def test_replay_explains_a_logged_400_whose_request_has_an_answer(
+    services, fake, cache, tmp_path, capsys
+):
+    """The same request got a 400 in the logged run and an answer elsewhere: the replay serves
+    that answer, and reports the changed FINAL as explained, not as a difference."""
+    raw = tmp_path / "raw"
+    fake.add(OPENROUTER, error(400))
+    await run_live("fixed_L_plain", ITEMS, services, cache, await started_guard(), raw=raw, limit=1)
+    logged = load_records("fixed_L_plain", raw)
+
+    fake.add(OPENROUTER, SLA)  # the same request, answered this time
+    assert await replay(["fixed_L_plain"], ITEMS, services, raw=raw, write=True) == 0
+    out = capsys.readouterr().out
+    assert "easy-1: FINAL None -> 'service level agreement' (explained: r0.generate" in out
+    assert "1 explained difference(s), not counted" in out
+    assert load_records("fixed_L_plain", raw) == logged  # never written
+
+
 async def test_replay_write_regrades_and_keeps_the_logged_run(services, fake, cache, tmp_path):
     raw = tmp_path / "raw"
     fake.add(OPENROUTER, SLA, REFUND)
