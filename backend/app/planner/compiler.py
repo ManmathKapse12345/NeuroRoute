@@ -89,8 +89,16 @@ def initial_plan(
     reasons: list[str] = []
     tier: Tier = estimate.start_tier if estimate is not None else "S"
     if estimate is not None and estimate.knn_used:
-        p = estimate.p_ok[tier]
-        reasons.append(f"Similar past questions suggest the {TIER_NAMES[tier]} model ({p:.2f}).")
+        p, bar, name = estimate.p_ok[tier], policy.start_tier[request.preference], TIER_NAMES[tier]
+        if p >= bar:
+            reasons.append(
+                f"Similar past questions give the {name} model {p:.2f} (needs {bar:.2f})."
+            )
+        else:  # no size reaches the bar: the estimator starts on the large model, the safest
+            reasons.append(
+                f"Similar past questions give no model the {bar:.2f} needed ({name} model "
+                f"{p:.2f}), so it starts on the {name} model."
+            )
     elif estimate is not None:
         reasons.append(f"No similar past question; starts on the {TIER_NAMES[tier]} model.")
     else:

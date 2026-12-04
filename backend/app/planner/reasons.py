@@ -9,7 +9,7 @@ receipt's UI (M5) puts the technical terms in tooltips.
 from app.confidence.signals import answer_round
 from app.planner.budget import REFUSALS
 from app.planner.compiler import TIER_NAMES
-from app.schemas import Move, RoundRecord, Trace
+from app.schemas import Estimate, Move, RoundRecord, Trace
 
 ACTIONS: dict[Move, str] = {
     "retrieval": "the handbook was searched",
@@ -21,19 +21,18 @@ ACTIONS: dict[Move, str] = {
 }
 
 
-def build_reasons(trace: Trace, weak_support: float) -> list[str]:
-    """One sentence per decision the trace records, in the order they were made."""
+def build_reasons(trace: Trace, weak_support: float, start_bar: float) -> list[str]:
+    """One sentence per decision the trace records, in the order they were made.
+
+    `start_bar` is the kNN estimate a model size needs to go first at the trace's preference
+    (policy.yaml start_tier).
+    """
     lines: list[str] = []
     rounds = trace.rounds
     first = rounds[0].plan
     estimate = trace.estimate
     if estimate is not None and estimate.knn_used:
-        tier = estimate.start_tier
-        right = sum(n.correct[tier] for n in estimate.neighbours)
-        lines.append(
-            f"{right} of {len(estimate.neighbours)} similar past questions were answered "
-            f"correctly by the {TIER_NAMES[tier]} model."
-        )
+        lines.append(_start_line(estimate, start_bar))
     elif estimate is not None:
         lines.append(
             "No past question was similar enough, so the start was chosen from each model's "
@@ -41,7 +40,7 @@ def build_reasons(trace: Trace, weak_support: float) -> list[str]:
         )
     if estimate is not None and first.tier != estimate.start_tier:
         lines.append(f"It is a high-risk topic, so the {TIER_NAMES[first.tier]} model went first.")
-    else:
+    elif estimate is None or not estimate.knn_used:
         lines.append(f"The {TIER_NAMES[first.tier]} model answered first.")
 
     if any(n.type == "retrieve" for n in rounds[0].nodes):
@@ -65,6 +64,27 @@ def build_reasons(trace: Trace, weak_support: float) -> list[str]:
         lines.append(f"Double-checked by a model from another family: {verdict}.")
     lines.append(_outcome(trace))
     return lines
+
+
+def _start_line(estimate: Estimate, start_bar: float) -> str:
+    """Why the first model size, from the same weighted estimate the estimator used.
+
+    The estimate weights neighbours by similarity (estimator/knn.py), so a plain count such as
+    "5 of 7 were right" can disagree with it when the closest question went wrong. When no size
+    reaches the bar, the estimator starts on the large model, the safest.
+    """
+    name = TIER_NAMES[estimate.start_tier]
+    p = estimate.p_ok[estimate.start_tier]
+    closest = "the closest questions count most"
+    if p >= start_bar:
+        return (
+            f"Similar past questions give the {name} model {p:.2f}, enough to go first "
+            f"(needs {start_bar:.2f}; {closest})."
+        )
+    return (
+        f"Similar past questions give no model the {start_bar:.2f} needed to go first "
+        f"({name} model {p:.2f}; {closest}), so the {name} model went first."
+    )
 
 
 def _times(n: int) -> str:

@@ -122,7 +122,8 @@ async def route(
         handbook_match=round(probe, 4),
     )
     if done.projector is not None and walk is None:
-        reasons = build_reasons(trace, policy.signals.weak_support)
+        start_bar = policy.start_tier[request.preference]
+        reasons = build_reasons(trace, policy.signals.weak_support, start_bar)
         fixed_usd = fixed_pipeline_cost(
             request.query, request.system, query_vector, services, done.projector
         )

@@ -79,6 +79,27 @@ def test_the_estimate_picks_the_start_tier(settings, start, risk, preference, ex
     assert (plan.tier, plan.verify) == expected
 
 
+def test_the_reason_says_when_no_model_reached_the_bar(settings):
+    """The large model can go first because nothing reached the bar, not because it scored well."""
+    bar = settings.policy.start_tier["balanced"]
+    low = Estimate(
+        p_ok={"S": 0.16, "M": 0.18, "L": 0.18},
+        start_tier="L",
+        complexity=0.84,
+        knn_used=True,
+        neighbours=[],
+    )
+    plan = initial_plan(analysis(), 0.3, ASK, settings.policy, low)
+    assert plan.reason.startswith(
+        f"Similar past questions give no model the {bar:.2f} needed (large model 0.18), "
+        "so it starts on the large model."
+    )
+    high = initial_plan(analysis(), 0.3, ASK, settings.policy, estimate("S"))
+    assert high.reason.startswith(
+        f"Similar past questions give the small model 0.90 (needs {bar:.2f})."
+    )
+
+
 def test_a_walk_checks_every_round(settings):
     plan = initial_plan(analysis(), 0.3, ASK, settings.policy, estimate("S"), verify_all=True)
     assert plan.verify
