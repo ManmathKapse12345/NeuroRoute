@@ -1,0 +1,86 @@
+# Disclosures
+
+The SNH'26 rules require participants to disclose significant third-party technologies, APIs, models,
+datasets and services. This file is updated in the same commit that adds each one.
+
+## AI assistance
+
+- The strategy and technical blueprint (private planning documents, not in this repository) were
+  drafted with Claude (claude.ai) on 1 Dec 2026 and reviewed by me. The product and pitch approach also draws on a talk by
+  Syed Zohaib about winning hackathons (I supplied a transcript; no text from it is reused).
+- The code is written with Claude Code (model: Claude Opus 5.5) under my direction. I review every
+  change and can explain every module.
+- Provider facts (model IDs, prices, rate limits, reasoning settings) were researched by Claude Code
+  from each provider's official docs on 2 Dec 2026. Each source URL and date is recorded in
+  `backend/config/tiers.yaml` and `backend/config/prices.yaml`.
+- AI-drafted content (the fictional handbook corpus and benchmark items) is listed below. Every gold
+  answer is checked by hand.
+- Benchmark settings (handbook search thresholds and the answer prompt's wording) were measured and
+  proposed by Claude Code on the calibration split only, and approved by me on 3 Dec 2026. Claude
+  Code also runs the benchmark scripts; every number comes from the logs in `bench/raw/`.
+- The confidence model (M3, 4 Dec 2026) was fitted by `bench/calibrate.py` on the calibration walks
+  only; its settings (regularisation, folds, the acceptance rule) were proposed by Claude Code and
+  approved by me on 3 Dec 2026. Demo questions are picked from the system's actual behaviour, never
+  by tuning thresholds, rules or prompts.
+- The benchmark analysis (`bench/analyze.py`) and the Benchmark page (M4, 4 Dec 2026) were written by
+  Claude Code. The analysis choices (a paired bootstrap of 10,000 resamples, a shuffled control per
+  preference, the τ curve drawn from the calibration questions only, the 30-second time cap) were
+  approved by me on 4 Dec 2026. The page computes no numbers: it shows `results.json` as
+  `bench/analyze.py` wrote it.
+- Chart colours were checked for colour-blind separation and contrast with the palette validator in
+  Claude Code's bundled data-visualization skill.
+- The demo UI (M5, 4 Dec 2026: the Playground's switch card, badge, receipt and reasons, the Trace
+  page, the recorded fallback and `scripts/record_demo.py`) was written by Claude Code from the plan
+  I approved on 4 Dec 2026. Its plain-language labels were proposed by Claude Code. The example
+  questions' recorded runs are real runs of the live system, never edited.
+- The pre-submission audit against the brief and the blueprint (4 Dec 2026) was run by Claude Code
+  at my request. The fixes I approved from it (the brief's five stage names in the README and the
+  UI, removing the temporary debug endpoint, and publishing this file) were written by Claude Code.
+
+## APIs and models
+
+| Name | Used for | Link |
+|---|---|---|
+| Groq | Runs tier S, tier M and the input analyzer (gpt-oss), reached through OpenRouter since 3 Dec; the Groq API directly is their backup and tier L's live-demo fallback | https://console.groq.com |
+| OpenAI gpt-oss-20b and gpt-oss-120b (open weights, Apache 2.0) | Tier S and the analyzer (20b); tier M (120b) | https://openai.com/index/introducing-gpt-oss/ |
+| OpenRouter API | One account for tier L, the Groq-hosted gpt-oss calls (pinned to Groq's servers) and the verifier's backup; its key-usage endpoint gives the measured spend that the benchmark's $6 cap checks | https://openrouter.ai |
+| OpenAI GPT-6.2 Sol, via OpenRouter | Tier L: the frontier model in the fixed baseline | https://openrouter.ai/openai/gpt-6.2-sol |
+| Google Gemini API: Gemini 3.8 Flash | Double-checks answers (the verifier); the same model is also reached through OpenRouter when Google's API is overloaded or rate-limited, in the live app and, since 3 Dec (approved by me), in benchmark runs. Each trace records which route answered | https://ai.google.dev/gemini-api/docs |
+| BAAI bge-small-en-v1.5 (MIT), as Qdrant's quantized ONNX export, run locally | Embeds questions and handbook chunks for handbook search and for the similar-question estimate of the starting model size (M3); no API calls | https://huggingface.co/BAAI/bge-small-en-v1.5 |
+| European Central Bank euro reference rates | USD to INR rate for "₹ per 1,000 questions" | https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml |
+
+## Datasets and content
+
+| Name | Licence | Used for |
+|---|---|---|
+| Acme Cloud handbook, `backend/data/corpus/` (40 pages: 35 support pages, plus a blog post, careers page, customer story, press release and event page so search meets realistic noise) | Written for this project; a fictional company. AI-drafted by Claude Code on 2-3 Dec 2026, to be checked by me | Handbook search and the benchmark's source pages |
+| Benchmark items, `bench/items.jsonl` (150: 135 written for this project plus 15 from GSM8K; 60 calibration, 90 test) | AI-drafted by Claude Code on 2-3 Dec 2026; gold answers approved by me on 3 Dec 2026 | The benchmark |
+| GSM8K, OpenAI (15 test problems, seeded draw) | MIT, Copyright (c) 2021 OpenAI | An outside check on arithmetic in the benchmark |
+
+## Notable libraries
+
+| Name | Licence | Used for |
+|---|---|---|
+| FastAPI | MIT | The HTTP API |
+| Uvicorn | BSD-3-Clause | ASGI server that runs the API |
+| Pydantic and pydantic-settings | MIT | Data contracts, validation, settings from the environment |
+| OpenAI Python SDK | Apache-2.0 | One client for Groq, OpenRouter and Gemini through their OpenAI-compatible APIs |
+| HTTPX | BSD-3-Clause | HTTP transport under the SDK; mock transport in tests |
+| PyYAML | MIT | Reading the config files |
+| fastembed (Qdrant) | Apache-2.0 | Runs the embedding model on the CPU |
+| ONNX Runtime | MIT | The inference engine under fastembed |
+| NumPy | BSD-3-Clause | Vector maths for search |
+| slowapi, with limits, Deprecated, wrapt and packaging | MIT; MIT; MIT; BSD-2-Clause; Apache-2.0 or BSD-2-Clause | Per-visitor rate limit on the public answer endpoints |
+| pytest and pytest-asyncio | MIT; Apache-2.0 | Tests |
+| Ruff | MIT | Lint and formatting |
+| scikit-learn, with SciPy, joblib, threadpoolctl, narwhals and cloudpickle (development only) | BSD-3-Clause; BSD-3-Clause; BSD-3-Clause; BSD-3-Clause; MIT; BSD-3-Clause | Fitting and scoring the confidence model in `bench/calibrate.py` (logistic regression, grouped cross-validation, AUROC). The API never imports it |
+| React | MIT | The web UI |
+| Vite and @vitejs/plugin-react | MIT | UI dev server and build |
+| Tailwind CSS | MIT | UI styling |
+| TypeScript | Apache-2.0 | Type checking for the UI |
+| Recharts, with Redux Toolkit, immer and d3 modules (bundled as victory-vendor) | MIT; MIT; MIT; ISC | The Benchmark page's charts |
+| react-is | MIT | Required by Recharts |
+| React Flow (@xyflow/react), with zustand and d3-zoom | MIT; MIT; ISC | The step-by-step graph replay of an answer |
+| dagre (@dagrejs/dagre, with @dagrejs/graphlib) | MIT | Lays out the replay graph |
+| openapi-typescript, run through npx with TypeScript 5.9 (not an installed dependency) | MIT; Apache-2.0 | Generates the UI's API types from FastAPI's OpenAPI schema (`npm run api-types`) |
+| react-markdown 10.1.0, with the unified, remark and rehype packages it pulls in (81 packages: 80 MIT, 1 ISC) | MIT; ISC | Shows answers as Markdown in the Playground and the Trace page; raw HTML in an answer is dropped, never rendered |

@@ -232,6 +232,11 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
   live service.
 - **Answers render basic Markdown** (lists, bold, code, links) but not tables.
 
+## Disclosures
+
+Every third-party API, model, dataset and notable library, and how AI assistance was used, is
+listed in [DISCLOSURES.md](DISCLOSURES.md), as the SNH'26 rules require.
+
 ## Repository layout
 
 ```
