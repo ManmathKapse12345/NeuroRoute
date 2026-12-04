@@ -11,6 +11,7 @@ import {
   type Trace,
 } from './api.ts'
 import { Answer, ConfidenceBadge, ReceiptCard, RecordedTag, WhyPanel } from './Explain.tsx'
+import { StageList } from './Stages.tsx'
 
 // The Playground (blueprint section 10). Top: the one-line switch, and the preference the app's
 // `model` name picks. Left, the customer view: Acme Cloud's support chat, which calls
@@ -374,6 +375,7 @@ function TracePane({ view }: { view: TraceView }) {
         </p>
         <ReceiptCard trace={trace} />
         <WhyPanel trace={trace} />
+        <StageList trace={trace} />
       </div>
       <div className="flex h-80 shrink-0 flex-col border-t border-slate-200 dark:border-slate-800">
         <Suspense fallback={<p className="px-4 py-2 text-sm text-slate-500">Loading the graph…</p>}>

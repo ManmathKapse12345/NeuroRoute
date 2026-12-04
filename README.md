@@ -56,26 +56,34 @@ is on the Benchmark page and in [`bench/results/results.json`](bench/results/res
 
 ## How it works
 
-Each request goes through the same steps (code in `backend/app/`):
+Each request goes through the five stages the SNH-AI-02 brief names: complexity estimator →
+model/tool graph generation → execution → confidence check → escalation or termination. Code is
+in `backend/app/`; the Playground and the Trace page show the same five stages for every answer.
 
 ```
 question
- -> analyze    keyword rules label it (topic, risk, whether it needs the handbook or arithmetic),
+ 1. Complexity estimator
+    analyze    keyword rules label it (topic, risk, whether it needs the handbook or arithmetic),
                and ask the small model when they aren't sure; if that call fails, the rules'
                guess stands                                                          analyzer/
- -> estimate   the 7 most similar calibration questions, the closest counting most, give each
+    estimate   the 7 most similar calibration questions, the closest counting most, give each
                model size a chance of getting it right; the smallest size that clears the
                preference's bar goes first, else the large model                     estimator/knn.py
- -> plan       fixed rules choose the model size and effort, handbook search, the calculator and
-               the double-check                                                      planner/compiler.py
- -> run        an asyncio graph runs the round: [search] -> answer -> [double-check] -> score
-                                                                                     executor/
- -> score      a calibrated model turns 14 signals from the round into a confidence  confidence/
-      sure enough -> the answer, with a receipt and plain-language reasons           planner/reasons.py
-      not sure    -> the next ladder step (search the handbook, add the calculator, the medium
-                     model, more thought, the large model, ask again), within the request's cost,
-                     time, model-call and escalation caps; at a cap, the most confident answer is
-                     returned and marked unsure                                      planner/ladder.py
+ 2. Model/tool graph generation
+    plan       fixed rules choose the model size and effort, handbook search, the calculator and
+               the double-check, and compile them into a graph of typed steps        planner/compiler.py
+ 3. Execution
+    run        an asyncio executor runs the graph layer by layer, checking the budget before every
+               step: [search] -> answer [-> calculator] -> [double-check]           executor/
+ 4. Confidence check
+    score      a calibrated model turns 14 signals from the round into a confidence  confidence/
+ 5. Escalation or termination
+      sure enough -> stop: the answer, with a receipt and plain-language reasons     planner/reasons.py
+      not sure    -> escalate: the next ladder step (search the handbook, add the calculator, the
+                     medium model, more thought, the large model, ask again) and back to stage 3,
+                     within the request's cost, time, model-call and escalation caps; at a cap,
+                     stop with the most confident answer, marked unsure              planner/ladder.py,
+                                                                                     planner/budget.py
 ```
 
 The route is chosen by code, not by a model: the analyzer's labels and the question's embedding are

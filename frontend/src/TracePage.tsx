@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { fetchTrace, type NodeRecord, type RoundRecord, type Trace } from './api.ts'
 import { Answer, Basis, ConfidenceBadge, ReceiptCard, RecordedTag, WhyPanel } from './Explain.tsx'
+import { StageList } from './Stages.tsx'
 import { MOVE_WORDS, STATUS_WORDS, buildGraph, modelName, type StepData } from './traceGraph.ts'
 
 // The Trace page, /trace/<id> (blueprint section 10): one answer's whole graph, and an inspector
@@ -151,6 +152,7 @@ function TraceView({ trace }: { trace: Trace }) {
         <div className="space-y-3">
           <ReceiptCard trace={trace} />
           <WhyPanel trace={trace} />
+          <StageList trace={trace} />
         </div>
       </div>
 
@@ -159,7 +161,8 @@ function TraceView({ trace }: { trace: Trace }) {
           The steps it ran
         </h3>
         <p className="px-4 text-xs text-slate-500 dark:text-slate-400">
-          One column per round; a dashed arrow is a step up the ladder. Click a step to inspect it.
+          One column per round, run in order (execution). Each round ends in its confidence check; a
+          dashed arrow is a step up the ladder (escalation). Click a step to inspect it.
         </p>
         <div className="flex h-[26rem] flex-col">
           <Suspense fallback={<p className="px-4 py-2 text-sm text-slate-500">Loading the graph…</p>}>
