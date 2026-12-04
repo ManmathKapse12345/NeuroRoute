@@ -41,7 +41,6 @@ class Env(BaseSettings):
     cache_mode: CacheMode = "readwrite"
     sqlite_path: Path = BACKEND_DIR / "data" / "neuroroute.sqlite"
     demo_force_recorded: bool = False
-    debug_token: SecretStr | None = None  # enables the temporary /v1/debug/complete when set
     log_level: str = "INFO"
     render_git_commit: str | None = None  # set by Render on deploy; shown by /health
 
@@ -50,7 +49,6 @@ class Env(BaseSettings):
         "gemini_api_key",
         "openrouter_api_key",
         "tavily_api_key",
-        "debug_token",
         mode="before",
     )
     @classmethod

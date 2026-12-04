@@ -1,4 +1,4 @@
-"""HTTP API: /health, CORS, and the guard on the temporary debug endpoint."""
+"""HTTP API: /health, CORS, the benchmark results, and that the debug endpoint is gone."""
 
 import json
 
@@ -8,13 +8,11 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 from app.settings import load_settings
 from tests.conftest import (
-    OPENROUTER,
     FakeEmbedder,
     FakeProviders,
     confidence_model,
     knn_index,
     make_env,
-    ok,
 )
 
 
@@ -51,53 +49,11 @@ def test_cors_allows_the_configured_origin_only(tmp_path):
     assert "access-control-allow-origin" not in other.headers
 
 
-def test_debug_endpoint_does_not_exist_without_a_token(tmp_path):
+def test_the_debug_endpoint_is_gone(tmp_path):
+    """M1's debug endpoint called a model directly, bypassing the planner; removed in M6."""
     with _client(tmp_path) as api:
         response = api.post("/v1/debug/complete", json={"role": "S", "prompt": "hi"})
     assert response.status_code == 404
-
-
-def test_debug_endpoint_rejects_a_wrong_token(tmp_path):
-    with _client(tmp_path, debug_token="right") as api:
-        missing = api.post("/v1/debug/complete", json={"role": "S", "prompt": "hi"})
-        wrong = api.post(
-            "/v1/debug/complete",
-            json={"role": "S", "prompt": "hi"},
-            headers={"X-Debug-Token": "wrong"},
-        )
-    assert missing.status_code == 401
-    assert wrong.status_code == 401
-
-
-def test_debug_endpoint_calls_one_role(tmp_path):
-    fake = FakeProviders()
-    fake.add(OPENROUTER, ok(prompt_tokens=20, completion_tokens=30, reasoning_tokens=10))
-    with _client(tmp_path, fake, debug_token="right") as api:
-        response = api.post(
-            "/v1/debug/complete",
-            json={"role": "S", "prompt": "hi"},
-            headers={"X-Debug-Token": "right"},
-        )
-    assert response.status_code == 200
-    body = response.json()
-    assert body["model"] == "openrouter/openai/gpt-oss-20b"
-    assert body["tokens_in"] == 20
-    assert body["tokens_out"] == 30
-    assert body["reasoning_tokens"] == 10
-    assert body["cost_usd"] > 0
-    assert body["cached"] is False
-
-
-def test_debug_endpoint_reports_provider_failure_as_502(tmp_path):
-    fake = FakeProviders()
-    fake.add(OPENROUTER, httpx.Response(400, json={"error": {"message": "bad"}}))
-    with _client(tmp_path, fake, debug_token="right") as api:
-        response = api.post(
-            "/v1/debug/complete",
-            json={"role": "S", "prompt": "hi"},
-            headers={"X-Debug-Token": "right"},
-        )
-    assert response.status_code == 502
 
 
 def test_benchmark_serves_the_committed_results(tmp_path, monkeypatch):

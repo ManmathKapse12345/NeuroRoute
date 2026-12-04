@@ -25,8 +25,8 @@ from slowapi.errors import RateLimitExceeded
 
 from app import __version__
 from app.api import benchmark as benchmark_api
-from app.api import debug, openai_compat
 from app.api import examples as examples_api
+from app.api import openai_compat
 from app.api import route as route_api
 from app.api.guards import limiter, rate_limit_exceeded
 from app.confidence.model import ConfidenceModel
@@ -175,9 +175,6 @@ def create_app(
     app.include_router(benchmark_api.router)
     app.include_router(openai_compat.router)
     app.include_router(examples_api.router)
-    if settings.env.debug_token is not None:
-        # Local use only: it spends real credit, so it also needs the X-Debug-Token header.
-        app.include_router(debug.router)
     return app
 
 

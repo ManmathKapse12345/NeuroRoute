@@ -132,7 +132,6 @@ def make_env(tmp_path: Any, **overrides: Any) -> Env:
         "gemini_api_key": "test-gemini",
         "openrouter_api_key": "test-openrouter",
         "tavily_api_key": None,
-        "debug_token": None,
         "sqlite_path": tmp_path / "test.sqlite",
         "cache_mode": "readwrite",
         "allowed_origins": "http://localhost:5173",

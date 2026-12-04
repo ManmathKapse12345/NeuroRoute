@@ -95,9 +95,9 @@ def test_a_typo_in_config_is_rejected(tmp_path):
 
 
 def test_blank_secrets_count_as_unset(tmp_path):
-    env = make_env(tmp_path, groq_api_key="", debug_token="  ")
+    env = make_env(tmp_path, groq_api_key="", tavily_api_key="  ")
     assert env.api_key("GROQ_API_KEY") is None
-    assert env.debug_token is None
+    assert env.api_key("TAVILY_API_KEY") is None
     assert env.api_key("GEMINI_API_KEY") == "test-gemini"
 
 
