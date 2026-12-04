@@ -1,0 +1,117 @@
+"""Recorded demo runs (blueprint 7 and 17, moment 7): real traces of the example questions, kept
+in data/recorded/ so the demo still works when the live path can't answer.
+
+The example questions are in config/examples.yaml. scripts/record_demo.py asks each one at each
+preference through the API and saves the trace it got as data/recorded/<id>.<preference>.json.
+Nothing in a recording is edited.
+
+A recording stands in for a live answer only for exactly the same request as an example (same
+question, same preference, no operator notes, default budget and mode), and only when:
+- DEMO_FORCE_RECORDED=1, to rehearse the fallback before the demo; or
+- today's spend cap is reached; or
+- the live run produced no answer at all (every model call failed).
+Any other question gets the usual answer or error: nothing is made up. A replayed trace has
+recorded=True; the API says so (X-NeuroRoute-Recorded, RouteResponse.recorded) and the UI labels
+it "recorded run".
+"""
+
+from pathlib import Path
+from typing import get_args
+
+import yaml
+from pydantic import BaseModel
+
+from app.api.guards import spend_cap_reached
+from app.pipeline import route
+from app.schemas import Preference, RouteRequest, Trace
+from app.services import Services
+from app.settings import BACKEND_DIR, CONFIG_DIR
+
+EXAMPLES_PATH = CONFIG_DIR / "examples.yaml"
+RECORDED_DIR = BACKEND_DIR / "data" / "recorded"
+PREFERENCES: tuple[Preference, ...] = get_args(Preference)
+
+
+class Example(BaseModel):
+    id: str
+    moment: int  # the demo moment it shows (blueprint 17)
+    label: str  # the example button's text in the Playground
+    question: str
+
+
+class ExampleOut(Example):
+    """One entry of GET /v1/examples."""
+
+    recorded: dict[Preference, str]  # preference -> recorded trace id, where a recording exists
+
+
+def recording_path(example_id: str, preference: Preference, folder: Path = RECORDED_DIR) -> Path:
+    return folder / f"{example_id}.{preference}.json"
+
+
+class Recordings:
+    """The example questions and their recorded traces, loaded once at API start-up."""
+
+    def __init__(self, examples: list[Example], traces: dict[tuple[str, Preference], Trace]):
+        self.examples = examples
+        self._by_request = traces
+        self._by_id = {trace.id: trace for trace in traces.values()}
+
+    @classmethod
+    def load(cls, examples_path: Path = EXAMPLES_PATH, folder: Path = RECORDED_DIR) -> Recordings:
+        """Read the examples and every recording that exists. A recording of another question or
+        preference than its file name says is a mistake, so it stops start-up."""
+        raw = yaml.safe_load(examples_path.read_text(encoding="utf-8"))
+        examples = [Example.model_validate(e) for e in raw["examples"]]
+        traces: dict[tuple[str, Preference], Trace] = {}
+        for example in examples:
+            for preference in PREFERENCES:
+                path = recording_path(example.id, preference, folder)
+                if not path.exists():
+                    continue
+                trace = Trace.model_validate_json(path.read_text(encoding="utf-8"))
+                if (trace.query, trace.preference) != (example.question, preference):
+                    raise ValueError(f"{path.name} records another question or preference")
+                traces[(example.question, preference)] = trace.model_copy(update={"recorded": True})
+        return cls(examples, traces)
+
+    def find(self, request: RouteRequest) -> Trace | None:
+        """The recording of exactly this request, if one of the examples is it."""
+        plain = (
+            request.mode == "adaptive"
+            and request.system is None
+            and request.budget is None
+            and request.image_b64 is None
+        )
+        return self._by_request.get((request.query.strip(), request.preference)) if plain else None
+
+    def get(self, trace_id: str) -> Trace | None:
+        return self._by_id.get(trace_id)
+
+    def listing(self) -> list[ExampleOut]:
+        return [
+            ExampleOut(
+                **example.model_dump(),
+                recorded={
+                    p: self._by_request[(example.question, p)].id
+                    for p in PREFERENCES
+                    if (example.question, p) in self._by_request
+                },
+            )
+            for example in self.examples
+        ]
+
+
+async def answer(request: RouteRequest, services: Services, recordings: Recordings) -> Trace | None:
+    """The trace to return for a request: the live one, or its recording where the fallback
+    applies. None means today's spend cap is reached and there is no recording (the caller
+    answers 429)."""
+    recorded = recordings.find(request)
+    if recorded is not None and services.settings.env.demo_force_recorded:
+        return recorded
+    if await spend_cap_reached(services):
+        return recorded
+    trace = await route(request, services)
+    if recorded is not None and trace.rounds[trace.answer_round].answer is None:
+        return recorded  # the live run has no answer at all; its trace is still saved
+    return trace

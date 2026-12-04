@@ -2,13 +2,14 @@
 
 /v1/route answers one question and returns the answer with its headline numbers; the full trace
 (every node with its timing, tokens and cost) is fetched separately by its id, which is what the
-Playground's engineer pane does.
+Playground's engineer pane does. For an example question the answer may be its recorded run
+(app/recorded.py), and the response says so.
 """
 
 from fastapi import APIRouter, HTTPException, Request
 
-from app.api.guards import SPEND_CAP_MESSAGE, limiter, rate_limit, spend_cap_reached
-from app.pipeline import route
+from app.api.guards import SPEND_CAP_MESSAGE, limiter, rate_limit
+from app.recorded import Recordings, answer
 from app.schemas import RouteRequest, RouteResponse, Trace
 from app.services import Services
 
@@ -22,9 +23,9 @@ async def route_question(request: Request, body: RouteRequest) -> RouteResponse:
     services: Services = request.app.state.services
     if body.image_b64 is not None:
         raise HTTPException(status_code=400, detail="Images aren't supported yet.")
-    if await spend_cap_reached(services):
+    trace = await answer(body, services, request.app.state.recordings)
+    if trace is None:
         raise HTTPException(status_code=429, detail=SPEND_CAP_MESSAGE)
-    trace = await route(body, services)
     return RouteResponse(
         trace_id=trace.id,
         answer=trace.answer,
@@ -36,14 +37,20 @@ async def route_question(request: Request, body: RouteRequest) -> RouteResponse:
         cost_usd=trace.totals.cost_usd,
         latency_ms=trace.totals.latency_ms,
         receipt=trace.receipt,
+        recorded=trace.recorded,
     )
 
 
 @router.get("/v1/traces/{trace_id}")
 async def get_trace(trace_id: str, request: Request) -> Trace:
-    """A saved trace. Live traces last until the server restarts (Render wipes its disk)."""
+    """A saved trace or a recorded one. Live traces last until the server restarts (Render wipes
+    its disk); recorded traces are in the repo."""
     services: Services = request.app.state.services
-    trace = await services.store.get(trace_id) if services.store is not None else None
+    recordings: Recordings = request.app.state.recordings
+    # Recordings first: a server that made a recording also has the live copy in its store.
+    trace = recordings.get(trace_id)
+    if trace is None and services.store is not None:
+        trace = await services.store.get(trace_id)
     if trace is None:
         raise HTTPException(status_code=404, detail="No trace with that id on this server.")
     return trace

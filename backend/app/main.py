@@ -26,6 +26,7 @@ from slowapi.errors import RateLimitExceeded
 from app import __version__
 from app.api import benchmark as benchmark_api
 from app.api import debug, openai_compat
+from app.api import examples as examples_api
 from app.api import route as route_api
 from app.api.guards import limiter, rate_limit_exceeded
 from app.confidence.model import ConfidenceModel
@@ -35,6 +36,7 @@ from app.providers.cache import ResponseCache
 from app.providers.client import ProviderClient
 from app.rag.ingest import load_index
 from app.rag.retriever import Retriever
+from app.recorded import Recordings
 from app.services import Services
 from app.settings import Settings, get_settings
 from app.store import TraceStore
@@ -47,6 +49,7 @@ EXPOSED_HEADERS = [
     "X-NeuroRoute-Cost-USD",
     "X-NeuroRoute-Tier",
     "X-NeuroRoute-Note",
+    "X-NeuroRoute-Recorded",
 ]
 
 
@@ -101,8 +104,10 @@ def create_app(
     retriever: Retriever | None = None,
     knn: KnnIndex | None = None,
     confidence: ConfidenceModel | None = None,
+    recordings: Recordings | None = None,
 ) -> FastAPI:
-    """The API. Tests pass their own settings, transport, embedder, retriever, index and model."""
+    """The API. Tests pass their own settings, transport, embedder, retriever, index, model and
+    recordings."""
     settings = settings or get_settings()
     logging.basicConfig(level=settings.env.log_level.upper())
 
@@ -120,6 +125,7 @@ def create_app(
         client = ProviderClient(settings, cache, http_client=http_client)
         store = TraceStore(settings.env.sqlite_path)
         app.state.settings = settings
+        app.state.recordings = recordings if recordings is not None else Recordings.load()
         app.state.client = client
         app.state.services = Services(
             settings=settings,
@@ -168,8 +174,9 @@ def create_app(
     app.include_router(route_api.router)
     app.include_router(benchmark_api.router)
     app.include_router(openai_compat.router)
+    app.include_router(examples_api.router)
     if settings.env.debug_token is not None:
-        # TODO(remove before submission, M5): temporary endpoint that spends real credit.
+        # Local use only: it spends real credit, so it also needs the X-Debug-Token header.
         app.include_router(debug.router)
     return app
 

@@ -243,3 +243,4 @@ class RouteResponse(BaseModel):
     cost_usd: float
     latency_ms: float
     receipt: Receipt | None
+    recorded: bool = False  # True when this is an example's recorded run (app/recorded.py)

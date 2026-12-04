@@ -31,5 +31,7 @@ services:
         value: "1.00"
       - key: CACHE_MODE
         value: readwrite
+      - key: DEMO_FORCE_RECORDED
+        value: "0" # "1" replays the example questions' recorded runs (rehearse the fallback)
       - key: LOG_LEVEL
         value: INFO

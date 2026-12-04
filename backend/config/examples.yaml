@@ -1,0 +1,19 @@
+# The demo's example questions (blueprint 17): the Playground's example buttons, the recorded
+# fallback (app/recorded.py) and scripts/demo_check.py all read this list.
+#
+# Each question was picked from how the system behaves under the frozen thresholds. Nothing in
+# the planner knows these questions: no answer, route, rule or threshold is set for them. Their
+# recorded runs (scripts/record_demo.py) are real traces, replayed only as a labelled fallback.
+examples:
+  - id: general
+    moment: 2
+    label: "A general question"
+    question: "What does SSL stand for?"
+  - id: handbook
+    moment: 3
+    label: "A refund policy question"
+    question: "Can I get a refund 20 days after upgrading to Pro?"
+  - id: billing
+    moment: 4
+    label: "A billing calculation"
+    question: "We're on Starter and upgrading to Pro with 18 days left in our 30-day cycle. What do we pay today, with GST?"

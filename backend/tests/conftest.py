@@ -26,6 +26,7 @@ from app.providers.cache import ResponseCache
 from app.providers.client import ProviderClient
 from app.rag.ingest import load_index
 from app.rag.retriever import Retriever
+from app.recorded import Recordings
 from app.services import Services
 from app.settings import Env, Settings, load_settings
 from app.store import TraceStore
@@ -263,9 +264,11 @@ def _fresh_rate_limits() -> None:
 def make_api(
     pipeline_settings: Settings, retriever: Retriever, fake: FakeProviders
 ) -> Callable[..., TestClient]:
-    """A test client for the full app with mocked providers; keyword arguments override Env."""
+    """A test client for the full app with mocked providers; keyword arguments override Env.
 
-    def make(**env: Any) -> TestClient:
+    No recorded demo runs unless a test passes its own `recordings`."""
+
+    def make(recordings: Recordings | None = None, **env: Any) -> TestClient:
         settings = pipeline_settings.model_copy(
             update={"env": pipeline_settings.env.model_copy(update=env)}
         )
@@ -277,6 +280,7 @@ def make_api(
             retriever=retriever,
             knn=knn_index(),
             confidence=confidence_model(),
+            recordings=recordings if recordings is not None else Recordings([], {}),
         )
         return TestClient(app)
 

@@ -8,7 +8,8 @@ Priya changes only `base_url` (and any api_key) in her OpenAI client. NeuroRoute
   header says so;
 - replies with a standard chat completion: the answer without its FINAL line, and usage summed
   over every model call it made;
-- adds X-NeuroRoute-Trace, X-NeuroRoute-Cost-USD and X-NeuroRoute-Tier headers.
+- adds X-NeuroRoute-Trace, X-NeuroRoute-Cost-USD and X-NeuroRoute-Tier headers, and
+  X-NeuroRoute-Recorded: true when the answer is an example's recorded run (app/recorded.py).
 
 Streaming, client-supplied tools (NeuroRoute brings its own calculator), images and unknown model
 names get a 400 in OpenAI's error format, so the SDK raises its usual BadRequestError. Sampling
@@ -22,8 +23,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.api.guards import SPEND_CAP_MESSAGE, limiter, openai_error, rate_limit, spend_cap_reached
-from app.pipeline import route
+from app.api.guards import SPEND_CAP_MESSAGE, limiter, openai_error, rate_limit
+from app.recorded import answer
 from app.schemas import Preference, RouteRequest, Trace
 from app.services import Services
 
@@ -56,11 +57,14 @@ class ChatCompletionRequest(BaseModel):
 
 
 def trace_headers(trace: Trace) -> dict[str, str]:
-    return {
+    headers = {
         "X-NeuroRoute-Trace": trace.id,
         "X-NeuroRoute-Cost-USD": f"{trace.totals.cost_usd:.8f}",
         "X-NeuroRoute-Tier": trace.answer_tier,  # the tier that wrote the returned answer
     }
+    if trace.recorded:
+        headers["X-NeuroRoute-Recorded"] = "true"
+    return headers
 
 
 @router.post("/v1/chat/completions")
@@ -98,11 +102,11 @@ async def chat_completions(request: Request, body: ChatCompletionRequest) -> JSO
         return openai_error(400, message, param="messages")
 
     services: Services = request.app.state.services
-    if await spend_cap_reached(services):
+    trace = await answer(route_request, services, request.app.state.recordings)
+    if trace is None:
         return openai_error(
             429, SPEND_CAP_MESSAGE, error_type="rate_limit_exceeded", code="daily_budget_reached"
         )
-    trace = await route(route_request, services)
     headers = trace_headers(trace)
     if ignored:
         headers["X-NeuroRoute-Note"] = "single-turn"
