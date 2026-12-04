@@ -8,7 +8,7 @@ import { STATUS_WORDS, buildGraph, phaseAt, traceEnd, type StepNode } from './tr
  * Graph replay (blueprint section 10): the steps NeuroRoute ran for one answer, replayed on the
  * trace's own clock. Steps are sorted by when they started (t_start_ms) and light up as a
  * requestAnimationFrame clock passes them, at 1x or 4x. Mount it with key={trace.id}: a new trace
- * starts a new replay.
+ * starts a new replay. With `onSelect`, clicking a step picks it (the Trace page's inspector).
  */
 
 const TIER_COLOUR = { S: 'var(--tier-s)', M: 'var(--tier-m)', L: 'var(--tier-l)' } as const
@@ -18,7 +18,7 @@ function prefersReducedMotion(): boolean {
 }
 
 function Step({ data }: NodeProps<StepNode>) {
-  const { record, title, detail, tip, tier, phase } = data
+  const { record, title, detail, tip, tier, phase, selected } = data
   const failed = record.status === 'error' || record.status === 'timeout'
   const skipped = record.status === 'skipped_budget'
   const border = failed
@@ -35,6 +35,7 @@ function Step({ data }: NodeProps<StepNode>) {
         skipped ? 'border-dashed' : '',
         phase === 'waiting' ? 'opacity-25' : '',
         phase === 'running' ? 'animate-pulse motion-reduce:animate-none' : '',
+        selected ? 'ring-2 ring-slate-900 ring-offset-2 dark:ring-white dark:ring-offset-slate-950' : '',
       ].join(' ')}
       style={tier ? { borderLeft: `5px solid ${TIER_COLOUR[tier]}` } : undefined}
     >
@@ -53,7 +54,15 @@ function Step({ data }: NodeProps<StepNode>) {
 
 const NODE_TYPES = { step: Step } // stable: React Flow warns when this object changes
 
-export default function GraphReplay({ trace }: { trace: Trace }) {
+export default function GraphReplay({
+  trace,
+  selectedId = null,
+  onSelect,
+}: {
+  trace: Trace
+  selectedId?: string | null
+  onSelect?: (id: string) => void
+}) {
   const graph = useMemo(() => buildGraph(trace), [trace])
   const end = useMemo(() => traceEnd(trace), [trace])
   const [still] = useState(prefersReducedMotion)
@@ -83,8 +92,11 @@ export default function GraphReplay({ trace }: { trace: Trace }) {
   const phases = graph.nodes.map((n) => phaseAt(n.data.record, clock)).join(',')
   const nodes = useMemo(() => {
     const list = phases.split(',')
-    return graph.nodes.map((n, i) => ({ ...n, data: { ...n.data, phase: list[i] as StepNode['data']['phase'] } }))
-  }, [graph, phases])
+    return graph.nodes.map((n, i) => ({
+      ...n,
+      data: { ...n.data, phase: list[i] as StepNode['data']['phase'], selected: n.id === selectedId },
+    }))
+  }, [graph, phases, selectedId])
   const edges = useMemo(() => {
     const phaseOf = new Map(nodes.map((n) => [n.id, n.data.phase]))
     return graph.edges.map((e) => ({
@@ -150,6 +162,8 @@ export default function GraphReplay({ trace }: { trace: Trace }) {
           nodes={nodes}
           edges={edges}
           nodeTypes={NODE_TYPES}
+          onNodeClick={onSelect ? (_, node) => onSelect(node.id) : undefined}
+          className={onSelect ? '[&_.react-flow__node]:cursor-pointer' : undefined}
           fitView
           fitViewOptions={{ padding: 0.12 }}
           minZoom={0.2}
