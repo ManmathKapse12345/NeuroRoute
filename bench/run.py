@@ -43,6 +43,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from pydantic import SecretStr
 
 REPO = Path(__file__).resolve().parent.parent
 BACKEND = REPO / "backend"
@@ -784,6 +785,28 @@ def refusing_http_client() -> httpx.AsyncClient:
     return httpx.AsyncClient(transport=httpx.MockTransport(_refuse))
 
 
+REPLAY_KEY = "replay-only"
+
+
+def replay_settings(settings: Settings) -> Settings:
+    """Settings for a replay, with a placeholder for every provider key that isn't set.
+
+    A replay sends nothing (refusing_http_client), so a fresh clone needs no keys (README). But the
+    model client asks for a provider's key before it builds that provider's SDK, so without one a
+    cache miss raised MissingKeyError instead of the refused call that sends the verifier on to its
+    fallback, whose logged answer is in the cache. The placeholder never leaves this machine.
+    """
+    env = settings.env
+    missing = {
+        cfg.key_env.lower(): SecretStr(REPLAY_KEY)
+        for cfg in settings.tiers.providers.values()
+        if not env.api_key(cfg.key_env)
+    }
+    if not missing:
+        return settings
+    return settings.model_copy(update={"env": env.model_copy(update=missing)})
+
+
 def build_services(
     settings: Settings, cache_mode: CacheMode, http: httpx.AsyncClient | None
 ) -> tuple[Services, ResponseCache]:
@@ -836,6 +859,8 @@ async def main(argv: list[str] | None = None) -> int:
         return 0
 
     replaying = args.command == "replay"
+    if replaying:
+        settings = replay_settings(settings)
     http = refusing_http_client() if replaying else None
     services, cache = build_services(settings, "read" if replaying else "readwrite", http)
     wanted = (args.runs or list(RUNS)) if replaying else [args.run]

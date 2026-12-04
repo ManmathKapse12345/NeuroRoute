@@ -5,11 +5,13 @@ Providers are mocked; the raw logs go to a temporary folder.
 
 import json
 
+import httpx
 import pytest
 
 from app.providers.cache import ResponseCache
-from app.providers.client import ProviderClient
+from app.providers.client import MissingKeyError, ProviderClient
 from app.services import Services
+from app.settings import load_settings
 from bench.run import (
     ROUTED,
     SpendGuard,
@@ -21,11 +23,21 @@ from bench.run import (
     record_keys,
     refusing_http_client,
     replay,
+    replay_settings,
     run_items,
     run_live,
     write_records,
 )
-from tests.conftest import GEMINI, GROQ, OPENROUTER, FakeEmbedder, error, ok
+from tests.conftest import (
+    GEMINI,
+    GROQ,
+    OPENROUTER,
+    FakeEmbedder,
+    FakeProviders,
+    error,
+    make_env,
+    ok,
+)
 
 ITEMS = [
     {"id": "easy-1", "split": "test", "category": "easy", "query": "What does SLA stand for?",
@@ -169,6 +181,45 @@ async def test_replay_from_bench_raw_needs_no_provider(services, fake, cache, tm
     finally:
         await refusing.aclose()
         fresh.close()
+
+
+async def test_a_replay_without_keys_reaches_the_cached_fallback(tmp_path):
+    """A fresh clone has no keys. A verifier call the logs answered through its fallback must
+    replay from the cache, not stop at the missing key of the provider it tried first."""
+
+    async def no_wait(seconds: float) -> None:
+        return None
+
+    messages = [{"role": "user", "content": "Is 2 + 2 = 4?"}]
+    cache = ResponseCache(tmp_path / "cache.sqlite", "readwrite")
+    fake = FakeProviders()
+    fake.add(GEMINI, error(503), error(503))  # the direct API is busy: one retry, then fallback
+    fake.add(OPENROUTER, ok(text='{"verdict": "correct"}'))
+    live = httpx.AsyncClient(transport=httpx.MockTransport(fake.handler))
+    keyed = load_settings(env=make_env(tmp_path))
+    logged = await ProviderClient(keyed, cache, http_client=live, sleep=no_wait).complete(
+        "verifier", messages
+    )
+    await live.aclose()
+    assert logged.fallback_from is not None
+
+    no_keys = load_settings(
+        env=make_env(tmp_path, groq_api_key=None, gemini_api_key=None, openrouter_api_key=None)
+    )
+    refusing = refusing_http_client()
+    try:
+        bare = ProviderClient(no_keys, cache, http_client=refusing, sleep=no_wait)
+        with pytest.raises(MissingKeyError):  # what a fresh clone hit before replay_settings
+            await bare.complete("verifier", messages)
+        client = ProviderClient(
+            replay_settings(no_keys), cache, http_client=refusing, sleep=no_wait
+        )
+        replayed = await client.complete("verifier", messages)
+    finally:
+        await refusing.aclose()
+        cache.close()
+    assert replayed.cached and replayed.text == logged.text
+    assert replay_settings(keyed).env.api_key("GEMINI_API_KEY") == "test-gemini"  # kept as set
 
 
 async def test_replay_reads_a_refused_call_as_the_logged_400(services, fake, cache, tmp_path):
