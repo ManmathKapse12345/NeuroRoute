@@ -217,6 +217,9 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
 - **The demo server forgets.** The Render instance has no persistent disk, so traces (and their
   `/trace/<id>` links) and the response cache last only until the next deploy or restart. Until
   then, the same question at the same preference gets the same answer again, from the cache.
+- **Handbook search can miss a page.** Search takes the 5 closest passages, so for the demo's
+  billing question it misses the price list with Starter's price; the answer gives the proration
+  formula instead of an amount, and the double-check accepts that.
 - **The recorded fallback covers only the three example questions;** any other question needs the
   live service.
 - **Answers render basic Markdown** (lists, bold, code, links) but not tables.

@@ -1,0 +1,222 @@
+{
+  "id": "11f1beec7f8c97d3",
+  "created_at": "2026-12-04T06:32:06.977041Z",
+  "query": "What does SSL stand for?",
+  "preference": "balanced",
+  "analysis": {
+    "intent": "factual",
+    "domain": "general",
+    "risk": "low",
+    "modality": "text",
+    "needs_retrieval": false,
+    "needs_calculation": false,
+    "needs_fresh_info": false,
+    "reasoning_depth": 2,
+    "source": "rules"
+  },
+  "estimate": {
+    "p_ok": {
+      "S": 1.0,
+      "M": 1.0,
+      "L": 1.0
+    },
+    "start_tier": "S",
+    "complexity": 0.0,
+    "knn_used": true,
+    "neighbours": [
+      {
+        "item_id": "easy-029",
+        "query": "What does SSO stand for?",
+        "similarity": 0.7547,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "easy-022",
+        "query": "What does DNS stand for?",
+        "similarity": 0.7332,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "easy-008",
+        "query": "What does API stand for?",
+        "similarity": 0.6796,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "easy-004",
+        "query": "What does SLA stand for?",
+        "similarity": 0.6708,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "easy-034",
+        "query": "What does PDF stand for?",
+        "similarity": 0.6604,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "mod-034",
+        "query": "When are the TLS certificates for custom domains renewed?",
+        "similarity": 0.655,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "easy-032",
+        "query": "What is the full form of KYC?",
+        "similarity": 0.5762,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "plan": {
+        "round": 0,
+        "tier": "S",
+        "effort": "low",
+        "retrieve": false,
+        "web_search": false,
+        "calculator": false,
+        "verify": false,
+        "sample": false,
+        "reason": "Similar past questions give the small model 1.00 (needs 0.75).",
+        "move": null
+      },
+      "nodes": [
+        {
+          "id": "r0.generate",
+          "type": "generate",
+          "round": 0,
+          "deps": [],
+          "tier": "S",
+          "model": "openrouter/openai/gpt-oss-20b",
+          "t_start_ms": 13.5,
+          "t_end_ms": 428.2,
+          "status": "ok",
+          "tokens_in": 178,
+          "tokens_out": 32,
+          "reasoning_tokens": 4,
+          "cost_usd": 4.178e-05,
+          "model_calls": 1,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "answered; FINAL: SSL stands for Secure Sockets Layer.",
+          "chunks": [],
+          "final": "SSL stands for Secure Sockets Layer.",
+          "output": null,
+          "verdict": null,
+          "cache_keys": [
+            "af5f08bbd4a2b18c53645c3c005e7fe25db77579e9033f596880f2948e033791"
+          ]
+        },
+        {
+          "id": "r0.finalize",
+          "type": "finalize",
+          "round": 0,
+          "deps": [
+            "r0.generate"
+          ],
+          "tier": null,
+          "model": null,
+          "t_start_ms": 428.3,
+          "t_end_ms": 428.3,
+          "status": "ok",
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "reasoning_tokens": 0,
+          "cost_usd": 0.0,
+          "model_calls": 0,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "answer ready; FINAL: SSL stands for Secure Sockets Layer.",
+          "chunks": [],
+          "final": null,
+          "output": null,
+          "verdict": null,
+          "cache_keys": []
+        }
+      ],
+      "answer": "SSL stands for Secure Sockets Layer.  \nFINAL: SSL stands for Secure Sockets Layer.",
+      "final": "SSL stands for Secure Sockets Layer.",
+      "signals": {
+        "prior": 1.0,
+        "verify": 0.0,
+        "verify_ran": 0.0,
+        "agree": 0.0,
+        "agree_ran": 0.0,
+        "support": 0.0,
+        "support_ran": 0.0,
+        "tool_ok": 0.0,
+        "tool_ran": 0.0,
+        "format_ok": 1.0,
+        "tier_M": 0.0,
+        "tier_L": 0.0,
+        "effort_high": 0.0,
+        "depth": 0.4
+      },
+      "p_correct": 0.9513761794169032,
+      "decision": "accept",
+      "stop_reason": null,
+      "threshold": 0.7333
+    }
+  ],
+  "answer": "SSL stands for Secure Sockets Layer.",
+  "confidence": 0.9513761794169032,
+  "low_confidence": false,
+  "recorded": true,
+  "totals": {
+    "cost_usd": 4.178e-05,
+    "tokens_in": 178,
+    "tokens_out": 32,
+    "latency_ms": 428.5,
+    "model_calls": 1,
+    "router_overhead_ms": 13.8,
+    "router_overhead_usd": 0.0
+  },
+  "receipt": {
+    "cost_usd": 4.178e-05,
+    "fixed_cost_usd": 0.001418,
+    "saved_pct": 97.1,
+    "inr_per_1k": 3.86,
+    "fixed_inr_per_1k": 131.16,
+    "basis": "estimated",
+    "reasons": [
+      "Similar past questions give the small model 1.00, enough to go first (needs 0.75; the closest questions count most).",
+      "Confident enough (0.95, needs 0.73), so this answer was returned."
+    ]
+  },
+  "answer_round": 0,
+  "handbook_match": 0.6728
+}

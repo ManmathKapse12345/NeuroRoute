@@ -1,0 +1,469 @@
+{
+  "id": "d09abb24739e4251",
+  "created_at": "2026-12-04T06:30:02.811181Z",
+  "query": "We're on Starter and upgrading to Pro with 18 days left in our 30-day cycle. What do we pay today, with GST?",
+  "preference": "balanced",
+  "analysis": {
+    "intent": "factual",
+    "domain": "billing",
+    "risk": "low",
+    "modality": "text",
+    "needs_retrieval": true,
+    "needs_calculation": true,
+    "needs_fresh_info": true,
+    "reasoning_depth": 4,
+    "source": "llm"
+  },
+  "estimate": {
+    "p_ok": {
+      "S": 0.4887,
+      "M": 0.8583,
+      "L": 0.8583
+    },
+    "start_tier": "M",
+    "complexity": 0.5113,
+    "knn_used": true,
+    "neighbours": [
+      {
+        "item_id": "cpx-018",
+        "query": "We're on Starter with annual billing and upgrade to Pro annual with 73 days left in our 365-day term. What do we pay today, including GST?",
+        "similarity": 0.881,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": false
+        }
+      },
+      {
+        "item_id": "cpx-002",
+        "query": "We're on Pro and upgrade to Business with 10 days left in a 30-day billing cycle. How much is charged today, including GST?",
+        "similarity": 0.8701,
+        "correct": {
+          "S": false,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "cpx-009",
+        "query": "I upgraded from Starter to Pro on monthly billing with 20 days left in a 30-day cycle, then asked for a refund 5 days later. How much is refunded, including GST?",
+        "similarity": 0.8342,
+        "correct": {
+          "S": false,
+          "M": false,
+          "L": false
+        }
+      },
+      {
+        "item_id": "cpx-026",
+        "query": "We're a DPIIT-recognised startup, 3 years old, buying Business on annual billing. What do we pay for the first year, including GST?",
+        "similarity": 0.8048,
+        "correct": {
+          "S": false,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "cpx-010",
+        "query": "We're on Starter, billed monthly, with 5 users. What is our monthly bill, including GST?",
+        "similarity": 0.7791,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "cpx-030",
+        "query": "We're on Pro and buy an assisted migration for 2 projects. What does it cost, including GST?",
+        "similarity": 0.7736,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "cpx-004",
+        "query": "How much do I save in a year, before GST, by paying for Starter annually instead of monthly?",
+        "similarity": 0.7678,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "plan": {
+        "round": 0,
+        "tier": "M",
+        "effort": "high",
+        "retrieve": true,
+        "web_search": false,
+        "calculator": true,
+        "verify": false,
+        "sample": false,
+        "reason": "Similar past questions give the medium model 0.86 (needs 0.75). Reasoning depth 4, so high effort. About Acme Cloud's own plans or policies, so the handbook is searched. Needs arithmetic, so the calculator is available.",
+        "move": null
+      },
+      "nodes": [
+        {
+          "id": "r0.analyze",
+          "type": "analyze",
+          "round": 0,
+          "deps": [],
+          "tier": null,
+          "model": "openrouter/openai/gpt-oss-20b",
+          "t_start_ms": 0.1,
+          "t_end_ms": 637.1,
+          "status": "ok",
+          "tokens_in": 311,
+          "tokens_out": 145,
+          "reasoning_tokens": 88,
+          "cost_usd": 0.00010507,
+          "model_calls": 1,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "factual, risk low, depth 4 (llm)",
+          "chunks": [],
+          "final": null,
+          "output": null,
+          "verdict": null,
+          "cache_keys": [
+            "441b89023b70bc3eac29b0c91fccf8ecb51303b163b8341d6c5ea3142e13f528"
+          ]
+        },
+        {
+          "id": "r0.retrieve",
+          "type": "retrieve",
+          "round": 0,
+          "deps": [
+            "r0.analyze"
+          ],
+          "tier": null,
+          "model": null,
+          "t_start_ms": 663.5,
+          "t_end_ms": 663.8,
+          "status": "ok",
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "reasoning_tokens": 0,
+          "cost_usd": 0.0,
+          "model_calls": 0,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "5 handbook chunks, best match 0.81",
+          "chunks": [
+            {
+              "id": "c89",
+              "heading": "Plan changes and proration › Upgrading › Worked example",
+              "score": 0.8074
+            },
+            {
+              "id": "c88",
+              "heading": "Plan changes and proration › Upgrading",
+              "score": 0.7697
+            },
+            {
+              "id": "c71",
+              "heading": "GST and tax invoices › Which GST you pay",
+              "score": 0.7142
+            },
+            {
+              "id": "c13",
+              "heading": "Billing and invoices › GST",
+              "score": 0.7088
+            },
+            {
+              "id": "c110",
+              "heading": "Refunds › How refunds work",
+              "score": 0.7073
+            }
+          ],
+          "final": null,
+          "output": null,
+          "verdict": null,
+          "cache_keys": []
+        },
+        {
+          "id": "r0.generate",
+          "type": "generate",
+          "round": 0,
+          "deps": [
+            "r0.retrieve"
+          ],
+          "tier": "M",
+          "model": "openrouter/openai/gpt-oss-120b",
+          "t_start_ms": 663.9,
+          "t_end_ms": 2731.4,
+          "status": "ok",
+          "tokens_in": 805,
+          "tokens_out": 859,
+          "reasoning_tokens": 778,
+          "cost_usd": 0.00087554,
+          "model_calls": 1,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "answered; FINAL: I’m sorry, I can’t calculate that without the Starter plan price.",
+          "chunks": [],
+          "final": "I’m sorry, I can’t calculate that without the Starter plan price.",
+          "output": null,
+          "verdict": null,
+          "cache_keys": [
+            "30122125a4e66fb73f6339e3bd77e2a00e42fddb38206a856d152fa4e29af621"
+          ]
+        },
+        {
+          "id": "r0.finalize",
+          "type": "finalize",
+          "round": 0,
+          "deps": [
+            "r0.generate"
+          ],
+          "tier": null,
+          "model": null,
+          "t_start_ms": 2731.5,
+          "t_end_ms": 2731.5,
+          "status": "ok",
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "reasoning_tokens": 0,
+          "cost_usd": 0.0,
+          "model_calls": 0,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "answer ready; FINAL: I’m sorry, I can’t calculate that without the Starter plan price.",
+          "chunks": [],
+          "final": null,
+          "output": null,
+          "verdict": null,
+          "cache_keys": []
+        }
+      ],
+      "answer": "The upgrade formula and GST rate are in the docs ([c88]), and the Pro price (₹4,999) appears in the example ([c89]), but the Starter plan price isn’t provided, so I can’t calculate the exact amount you’d pay today.  \nFINAL: I’m sorry, I can’t calculate that without the Starter plan price.",
+      "final": "I’m sorry, I can’t calculate that without the Starter plan price.",
+      "signals": {
+        "prior": 0.8583,
+        "verify": 0.0,
+        "verify_ran": 0.0,
+        "agree": 0.0,
+        "agree_ran": 0.0,
+        "support": 0.2857142857142857,
+        "support_ran": 1.0,
+        "tool_ok": 0.0,
+        "tool_ran": 0.0,
+        "format_ok": 0.0,
+        "tier_M": 1.0,
+        "tier_L": 0.0,
+        "effort_high": 1.0,
+        "depth": 0.8
+      },
+      "p_correct": 0.2490947973529765,
+      "decision": "escalate",
+      "stop_reason": null,
+      "threshold": 0.3249
+    },
+    {
+      "plan": {
+        "round": 1,
+        "tier": "L",
+        "effort": null,
+        "retrieve": true,
+        "web_search": false,
+        "calculator": true,
+        "verify": true,
+        "sample": false,
+        "reason": "Not confident enough, so the large model answers, and is double-checked.",
+        "move": "tier_L"
+      },
+      "nodes": [
+        {
+          "id": "r1.generate",
+          "type": "generate",
+          "round": 1,
+          "deps": [
+            "r0.finalize"
+          ],
+          "tier": "L",
+          "model": "openrouter/openai/gpt-6.2-sol",
+          "t_start_ms": 2732.5,
+          "t_end_ms": 9187.9,
+          "status": "ok",
+          "tokens_in": 1484,
+          "tokens_out": 145,
+          "reasoning_tokens": 0,
+          "cost_usd": 0.004418,
+          "model_calls": 2,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "answered after 1 calculator call; FINAL: Today’s charge is 0.708 × (₹4,999 − Starter’s monthly price), rounded to the nearest paisa.",
+          "chunks": [],
+          "final": "Today’s charge is 0.708 × (₹4,999 − Starter’s monthly price), rounded to the nearest paisa.",
+          "output": null,
+          "verdict": null,
+          "cache_keys": [
+            "e2c983d8fa770033e5f84ba6609fa2bc966828eb8771ba3c6dbb3a4ee2cf678c",
+            "3eefa2b9f19636680b5723f4bf66b2411b336fa981ac58bab4aa9ae77ab15ae3"
+          ]
+        },
+        {
+          "id": "r1.generate.t1",
+          "type": "tool_call",
+          "round": 1,
+          "deps": [
+            "r1.generate"
+          ],
+          "tier": null,
+          "model": null,
+          "t_start_ms": 4331.7,
+          "t_end_ms": 4331.7,
+          "status": "ok",
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "reasoning_tokens": 0,
+          "cost_usd": 0.0,
+          "model_calls": 0,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "calculate(18/30*1.18) = 0.708",
+          "chunks": [],
+          "final": null,
+          "output": "0.708",
+          "verdict": null,
+          "cache_keys": []
+        },
+        {
+          "id": "r1.verify",
+          "type": "verify",
+          "round": 1,
+          "deps": [
+            "r1.generate"
+          ],
+          "tier": null,
+          "model": "openrouter/google/gemini-3.8-flash",
+          "t_start_ms": 9188.0,
+          "t_end_ms": 12260.5,
+          "status": "ok",
+          "tokens_in": 918,
+          "tokens_out": 16,
+          "reasoning_tokens": 0,
+          "cost_usd": 0.0007485,
+          "model_calls": 1,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": "gemini/gemini-3.8-flash",
+          "error": null,
+          "summary": "correct",
+          "chunks": [],
+          "final": null,
+          "output": null,
+          "verdict": {
+            "verdict": "correct",
+            "supported": true,
+            "issue": ""
+          },
+          "cache_keys": [
+            "00977b3cd2100e957da5ddd5e3d8357eb27a3bb861e8a2fcfd2cde41707b133d"
+          ]
+        },
+        {
+          "id": "r1.finalize",
+          "type": "finalize",
+          "round": 1,
+          "deps": [
+            "r1.verify"
+          ],
+          "tier": null,
+          "model": null,
+          "t_start_ms": 12260.7,
+          "t_end_ms": 12260.7,
+          "status": "ok",
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "reasoning_tokens": 0,
+          "cost_usd": 0.0,
+          "model_calls": 0,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "answer ready; FINAL: Today’s charge is 0.708 × (₹4,999 − Starter’s monthly price), rounded to the nearest paisa.",
+          "chunks": [],
+          "final": null,
+          "output": null,
+          "verdict": null,
+          "cache_keys": []
+        }
+      ],
+      "answer": "Today’s charge is **70.8% of the monthly price difference between Pro and Starter**, including 18% GST, rounded to the nearest paisa. That’s 60% of the difference for the 18 days remaining, plus GST. [c88]\n\nThe example lists Pro at ₹4,999 per month, but the context doesn’t give Starter’s price, so I can’t calculate the exact charge. [c89]\n\nFINAL: Today’s charge is 0.708 × (₹4,999 − Starter’s monthly price), rounded to the nearest paisa.",
+      "final": "Today’s charge is 0.708 × (₹4,999 − Starter’s monthly price), rounded to the nearest paisa.",
+      "signals": {
+        "prior": 0.8583,
+        "verify": 1.0,
+        "verify_ran": 1.0,
+        "agree": 0.0,
+        "agree_ran": 1.0,
+        "support": 0.8,
+        "support_ran": 1.0,
+        "tool_ok": 1.0,
+        "tool_ran": 1.0,
+        "format_ok": 1.0,
+        "tier_M": 0.0,
+        "tier_L": 1.0,
+        "effort_high": 0.0,
+        "depth": 0.8
+      },
+      "p_correct": 0.9081651728012651,
+      "decision": "accept",
+      "stop_reason": null,
+      "threshold": 0.3986
+    }
+  ],
+  "answer": "Today’s charge is **70.8% of the monthly price difference between Pro and Starter**, including 18% GST, rounded to the nearest paisa. That’s 60% of the difference for the 18 days remaining, plus GST. [c88]\n\nThe example lists Pro at ₹4,999 per month, but the context doesn’t give Starter’s price, so I can’t calculate the exact charge. [c89]",
+  "confidence": 0.9081651728012651,
+  "low_confidence": false,
+  "recorded": true,
+  "totals": {
+    "cost_usd": 0.00614711,
+    "tokens_in": 3518,
+    "tokens_out": 1165,
+    "latency_ms": 12261.9,
+    "model_calls": 5,
+    "router_overhead_ms": 666.2,
+    "router_overhead_usd": 0.00010507
+  },
+  "receipt": {
+    "cost_usd": 0.00614711,
+    "fixed_cost_usd": 0.001812,
+    "saved_pct": -239.2,
+    "inr_per_1k": 568.61,
+    "fixed_inr_per_1k": 167.61,
+    "basis": "estimated",
+    "reasons": [
+      "Similar past questions give the medium model 0.86, enough to go first (needs 0.75; the closest questions count most).",
+      "It is about Acme Cloud's own plans or policies, so the handbook was searched.",
+      "The calculator was used once.",
+      "The medium model was unsure (0.25, needs 0.32): it gave no clear final answer, so the large model answered.",
+      "Double-checked by a model from another family: correct.",
+      "Confident enough (0.91, needs 0.40), so this answer was returned."
+    ]
+  },
+  "answer_round": 1,
+  "handbook_match": 0.8074
+}

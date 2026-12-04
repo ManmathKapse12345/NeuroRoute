@@ -1,0 +1,342 @@
+{
+  "id": "feadf6da21165ec0",
+  "created_at": "2026-12-04T06:32:37.577447Z",
+  "query": "Can I get a refund 20 days after upgrading to Pro?",
+  "preference": "balanced",
+  "analysis": {
+    "intent": "factual",
+    "domain": "billing",
+    "risk": "low",
+    "modality": "text",
+    "needs_retrieval": true,
+    "needs_calculation": false,
+    "needs_fresh_info": false,
+    "reasoning_depth": 2,
+    "source": "llm"
+  },
+  "estimate": {
+    "p_ok": {
+      "S": 0.1554,
+      "M": 0.1757,
+      "L": 0.1757
+    },
+    "start_tier": "L",
+    "complexity": 0.8446,
+    "knn_used": true,
+    "neighbours": [
+      {
+        "item_id": "cpx-009",
+        "query": "I upgraded from Starter to Pro on monthly billing with 20 days left in a 30-day cycle, then asked for a refund 5 days later. How much is refunded, including GST?",
+        "similarity": 0.8551,
+        "correct": {
+          "S": false,
+          "M": false,
+          "L": false
+        }
+      },
+      {
+        "item_id": "mod-002",
+        "query": "How long do I have to ask for a refund on a monthly plan charge?",
+        "similarity": 0.7382,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "mod-003",
+        "query": "What uptime does the Pro plan commit to?",
+        "similarity": 0.7013,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "cpx-002",
+        "query": "We're on Pro and upgrade to Business with 10 days left in a 30-day billing cycle. How much is charged today, including GST?",
+        "similarity": 0.6699,
+        "correct": {
+          "S": false,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "cpx-018",
+        "query": "We're on Starter with annual billing and upgrade to Pro annual with 73 days left in our 365-day term. What do we pay today, including GST?",
+        "similarity": 0.6625,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": false
+        }
+      },
+      {
+        "item_id": "cpx-007",
+        "query": "Our Pro plan, billed monthly, had 99.5% uptime last month. How much service credit do we get, in rupees?",
+        "similarity": 0.6358,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      },
+      {
+        "item_id": "mod-020",
+        "query": "How many active API keys can a Pro account have?",
+        "similarity": 0.6339,
+        "correct": {
+          "S": true,
+          "M": true,
+          "L": true
+        }
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "plan": {
+        "round": 0,
+        "tier": "L",
+        "effort": null,
+        "retrieve": true,
+        "web_search": false,
+        "calculator": false,
+        "verify": true,
+        "sample": false,
+        "reason": "Similar past questions give no model the 0.75 needed (large model 0.18), so it starts on the large model. About Acme Cloud's own plans or policies, so the handbook is searched. The answer is double-checked by a model from another family.",
+        "move": null
+      },
+      "nodes": [
+        {
+          "id": "r0.analyze",
+          "type": "analyze",
+          "round": 0,
+          "deps": [],
+          "tier": null,
+          "model": "openrouter/openai/gpt-oss-20b",
+          "t_start_ms": 0.1,
+          "t_end_ms": 511.5,
+          "status": "ok",
+          "tokens_in": 296,
+          "tokens_out": 149,
+          "reasoning_tokens": 92,
+          "cost_usd": 0.00010396,
+          "model_calls": 1,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "factual, risk low, depth 2 (llm)",
+          "chunks": [],
+          "final": null,
+          "output": null,
+          "verdict": null,
+          "cache_keys": [
+            "edbf4d18ff624d0bfe0819f3fd37e8f35d5ef891fe88e12eae1aaba125d9dc16"
+          ]
+        },
+        {
+          "id": "r0.retrieve",
+          "type": "retrieve",
+          "round": 0,
+          "deps": [
+            "r0.analyze"
+          ],
+          "tier": null,
+          "model": null,
+          "t_start_ms": 533.9,
+          "t_end_ms": 534.1,
+          "status": "ok",
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "reasoning_tokens": 0,
+          "cost_usd": 0.0,
+          "model_calls": 0,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "5 handbook chunks, best match 0.80",
+          "chunks": [
+            {
+              "id": "c93",
+              "heading": "Plan changes and proration › Refunds after an upgrade",
+              "score": 0.7996
+            },
+            {
+              "id": "c108",
+              "heading": "Refunds › Refund windows",
+              "score": 0.7789
+            },
+            {
+              "id": "c110",
+              "heading": "Refunds › How refunds work",
+              "score": 0.7641
+            },
+            {
+              "id": "c148",
+              "heading": "Free trial and cancellation › Free trial",
+              "score": 0.7095
+            },
+            {
+              "id": "c47",
+              "heading": "Data retention and deletion › After you cancel",
+              "score": 0.701
+            }
+          ],
+          "final": null,
+          "output": null,
+          "verdict": null,
+          "cache_keys": []
+        },
+        {
+          "id": "r0.generate",
+          "type": "generate",
+          "round": 0,
+          "deps": [
+            "r0.retrieve"
+          ],
+          "tier": "L",
+          "model": "openrouter/openai/gpt-6.2-sol",
+          "t_start_ms": 534.5,
+          "t_end_ms": 3037.7,
+          "status": "ok",
+          "tokens_in": 554,
+          "tokens_out": 87,
+          "reasoning_tokens": 0,
+          "cost_usd": 0.001978,
+          "model_calls": 1,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "answered; FINAL: At 20 days, yes on annual billing; no on monthly billing. [c108]",
+          "chunks": [],
+          "final": "At 20 days, yes on annual billing; no on monthly billing. [c108]",
+          "output": null,
+          "verdict": null,
+          "cache_keys": [
+            "ce52eff8f9b42a31438f5795f61a441e1e0d8f22b88ae43a1740c1b90d8030e6"
+          ]
+        },
+        {
+          "id": "r0.verify",
+          "type": "verify",
+          "round": 0,
+          "deps": [
+            "r0.generate"
+          ],
+          "tier": null,
+          "model": "openrouter/google/gemini-3.8-flash",
+          "t_start_ms": 3037.9,
+          "t_end_ms": 6687.5,
+          "status": "ok",
+          "tokens_in": 762,
+          "tokens_out": 16,
+          "reasoning_tokens": 0,
+          "cost_usd": 0.0006315,
+          "model_calls": 1,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": "gemini/gemini-3.8-flash",
+          "error": null,
+          "summary": "correct",
+          "chunks": [],
+          "final": null,
+          "output": null,
+          "verdict": {
+            "verdict": "correct",
+            "supported": true,
+            "issue": ""
+          },
+          "cache_keys": [
+            "f151d1b23b57e42d9f25d0714d7e948b52738d35a18096409cd71b3d0fec3824"
+          ]
+        },
+        {
+          "id": "r0.finalize",
+          "type": "finalize",
+          "round": 0,
+          "deps": [
+            "r0.verify"
+          ],
+          "tier": null,
+          "model": null,
+          "t_start_ms": 6687.6,
+          "t_end_ms": 6687.7,
+          "status": "ok",
+          "tokens_in": 0,
+          "tokens_out": 0,
+          "reasoning_tokens": 0,
+          "cost_usd": 0.0,
+          "model_calls": 0,
+          "cached": false,
+          "usage_estimated": false,
+          "fallback_from": null,
+          "error": null,
+          "summary": "answer ready; FINAL: At 20 days, yes on annual billing; no on monthly billing. [c108]",
+          "chunks": [],
+          "final": null,
+          "output": null,
+          "verdict": null,
+          "cache_keys": []
+        }
+      ],
+      "answer": "If you’re billed annually, yes—you can request a refund of the prorated upgrade charge within 30 days. If you’re billed monthly, the 7-day refund window has already passed. [c108]\n\nIf the upgrade charge is refunded, you’ll return to your previous plan. [c93]\n\nFINAL: At 20 days, yes on annual billing; no on monthly billing. [c108]",
+      "final": "At 20 days, yes on annual billing; no on monthly billing. [c108]",
+      "signals": {
+        "prior": 0.1757,
+        "verify": 1.0,
+        "verify_ran": 1.0,
+        "agree": 0.0,
+        "agree_ran": 0.0,
+        "support": 0.8,
+        "support_ran": 1.0,
+        "tool_ok": 0.0,
+        "tool_ran": 0.0,
+        "format_ok": 1.0,
+        "tier_M": 0.0,
+        "tier_L": 1.0,
+        "effort_high": 0.0,
+        "depth": 0.4
+      },
+      "p_correct": 0.9188248884676206,
+      "decision": "accept",
+      "stop_reason": null,
+      "threshold": 0.3986
+    }
+  ],
+  "answer": "If you’re billed annually, yes—you can request a refund of the prorated upgrade charge within 30 days. If you’re billed monthly, the 7-day refund window has already passed. [c108]\n\nIf the upgrade charge is refunded, you’ll return to your previous plan. [c93]",
+  "confidence": 0.9188248884676206,
+  "low_confidence": false,
+  "recorded": true,
+  "totals": {
+    "cost_usd": 0.00271346,
+    "tokens_in": 1612,
+    "tokens_out": 252,
+    "latency_ms": 6688.2,
+    "model_calls": 3,
+    "router_overhead_ms": 535.2,
+    "router_overhead_usd": 0.00010396
+  },
+  "receipt": {
+    "cost_usd": 0.00271346,
+    "fixed_cost_usd": 0.001746,
+    "saved_pct": -55.4,
+    "inr_per_1k": 251.0,
+    "fixed_inr_per_1k": 161.5,
+    "basis": "estimated",
+    "reasons": [
+      "Similar past questions give no model the 0.75 needed to go first (large model 0.18; the closest questions count most), so the large model went first.",
+      "It is about Acme Cloud's own plans or policies, so the handbook was searched.",
+      "Double-checked by a model from another family: correct.",
+      "Confident enough (0.92, needs 0.40), so this answer was returned."
+    ]
+  },
+  "answer_round": 0,
+  "handbook_match": 0.7996
+}

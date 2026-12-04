@@ -46,8 +46,10 @@ LABELS = {"measured", "estimated", "projected"}
 # Moment 4 (relaxed 4 Dec, approved): a billing question escalates and is double-checked. A
 # calculator call is no longer required: none of seven billing questions tried on 4 Dec did all
 # three in one answer under the frozen thresholds, because balanced accepts a well-formed M answer
-# from p̂ 0.32. This one missed the Starter price (₹1,999, in plans-and-pricing.md) at M, so it
-# escalated to more reasoning, was double-checked, and was flagged as unsure.
+# from p̂ 0.32. Handbook search misses the Starter price (₹1,999, in plans-and-pricing.md) for
+# this one. Recorded 4 Dec with the refusal pattern added that day, it escalates (balanced: M, then
+# L), is double-checked and answers with the proration formula rather than an amount. Kept on
+# 4 Dec (approved) over billing questions that answer correctly at M without escalating.
 EXAMPLES: list[dict[str, Any]] = yaml.safe_load(EXAMPLES_FILE.read_text(encoding="utf-8"))[
     "examples"
 ]
