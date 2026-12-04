@@ -3,7 +3,8 @@
 - Rate limit: slowapi, per client IP, at the rate in policy.yaml (api.rate_limit). Behind Render's
   proxy the client IP comes from X-Forwarded-For, which uvicorn is told to trust (render.yaml).
 - Daily spend cap: a request is refused with 429 once today's spend (the sum of today's trace
-  costs, UTC day) reaches DAILY_SPEND_CAP_USD. From M5 the UI then switches to recorded runs.
+  costs, UTC day) reaches DAILY_SPEND_CAP_USD. The example questions still answer, from their
+  recorded runs (app/recorded.py).
 - The 4,000-character input cap is part of the request schema (RouteRequest in schemas.py).
 """
 

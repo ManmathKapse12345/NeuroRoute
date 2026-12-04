@@ -5,7 +5,7 @@ For each question it picks the cheapest plan likely to get it right: which model
 search the company handbook, whether to use a calculator, and whether to double-check the answer.
 It escalates only when it is unsure, and shows a receipt for every answer.
 
-> **Status, 4 Dec 2026 (milestone 4 of 6): measured and frozen.**
+> **Status, 4 Dec 2026 (milestone 5 of 6): the demo UI is built.**
 > - **Built and measured:** right-sized answers with a safety net. NeuroRoute starts each question
 >   at the model size that worked for the most similar calibration questions, scores its confidence
 >   in every answer, and escalates (handbook, calculator, bigger model, more reasoning, the large
@@ -13,10 +13,11 @@ It escalates only when it is unsure, and shows a receipt for every answer.
 >   questions at three preferences against four fixed setups, a shuffled control and an oracle. The
 >   results are frozen: see [Results](#results-frozen-4-dec-2026) and the UI's Benchmark page.
 > - **Built, not yet measured:** the OpenAI-compatible endpoint (`/v1/chat/completions`),
->   `/v1/route` with a full trace at `/v1/traces/{id}`, and the Playground, which replays each
->   answer's steps as a graph.
-> - **Next:** the receipt and confidence badge beside every answer, the trace page and recorded
->   fallback replays (M5), then the submission (M6).
+>   `/v1/route` with a full trace at `/v1/traces/{id}`, and the UI around them: the Playground (the
+>   one-line switch, example questions, and beside every answer a confidence badge, a receipt, the
+>   reasons and the steps as a graph), a Trace page that inspects each step, and recorded runs of
+>   the example questions that replay when the live service can't answer.
+> - **Next:** the submission (M6).
 
 ## Live
 
@@ -52,6 +53,77 @@ Latency runs on a virtual clock: each model call counts at its first live latenc
 call at list price, cached or not, so actual spend was lower. Every other setup (the small and
 medium models with the handbook, the other two preferences, the shuffled controls and the oracle)
 is on the Benchmark page and in [`bench/results/results.json`](bench/results/results.json).
+
+## How it works
+
+Each request goes through the same steps (code in `backend/app/`):
+
+```
+question
+ -> analyze    keyword rules label it (topic, risk, whether it needs the handbook or arithmetic),
+               and ask the small model when they aren't sure; if that call fails, the rules'
+               guess stands                                                          analyzer/
+ -> estimate   the 7 most similar calibration questions, the closest counting most, give each
+               model size a chance of getting it right; the smallest size that clears the
+               preference's bar goes first, else the large model                     estimator/knn.py
+ -> plan       fixed rules choose the model size and effort, handbook search, the calculator and
+               the double-check                                                      planner/compiler.py
+ -> run        an asyncio graph runs the round: [search] -> answer -> [double-check] -> score
+                                                                                     executor/
+ -> score      a calibrated model turns 14 signals from the round into a confidence  confidence/
+      sure enough -> the answer, with a receipt and plain-language reasons           planner/reasons.py
+      not sure    -> the next ladder step (search the handbook, add the calculator, the medium
+                     model, more thought, the large model, ask again), within the request's cost,
+                     time, model-call and escalation caps; at a cap, the most confident answer is
+                     returned and marked unsure                                      planner/ladder.py
+```
+
+The route is chosen by code, not by a model: the analyzer's labels and the question's embedding are
+its only model inputs, and the estimate, plan, ladder and thresholds are rules and numbers in
+`backend/config/policy.yaml`. Every step records its model, tokens, cost, time and status in the
+trace, which is stored in SQLite (`store.py`) and served at `/v1/traces/{id}`. Model responses are
+cached in SQLite too (`providers/cache.py`); the benchmark replays its logged calls through that
+cache.
+
+## Use it from an app
+
+Change the OpenAI client's `base_url`; the `model` name picks how careful NeuroRoute is:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="https://neuroroute-api-aru4.onrender.com/v1", api_key="demo")
+reply = client.chat.completions.create(
+    model="neuroroute-balanced",  # or neuroroute-cost, neuroroute-quality
+    messages=[{"role": "user", "content": "Can I get a refund 20 days after upgrading to Pro?"}],
+)
+```
+
+The reply is a standard chat completion. NeuroRoute's own numbers come back in headers:
+`X-NeuroRoute-Trace` (the trace id), `X-NeuroRoute-Tier` (the model size that wrote the answer),
+`X-NeuroRoute-Cost-USD` (estimated at list prices), `X-NeuroRoute-Recorded: true` for a recorded run
+and `X-NeuroRoute-Note: single-turn` when earlier messages were not used. System messages are passed
+on to the model as notes. Streaming, images and client-supplied tools get a 400 in OpenAI's error
+format. The public demo takes any API key and is protected by a limit of 10 requests a minute per
+IP, 4,000 characters per question and a daily spending cap.
+
+## Example questions and recorded runs
+
+The Playground's example buttons come from [`backend/config/examples.yaml`](backend/config/examples.yaml)
+through `GET /v1/examples`: a general question, a refund question answered from the handbook, and a
+billing calculation. `scripts/record_demo.py` records a real run of each example at each preference
+into `backend/data/recorded/`:
+
+```bash
+python scripts/record_demo.py --base-url http://localhost:8000   # live; start the API with
+                                                                 # CACHE_MODE=off for fresh runs
+```
+
+The API replays a recording, marked "Recorded run" in the UI and `X-NeuroRoute-Recorded: true` in
+the headers, only for the exact example question at that preference, and only when the live run
+can't answer: the daily spending cap is reached, or the live run produced no answer. Setting
+`DEMO_FORCE_RECORDED=1` always replays them, to rehearse the fallback. Any other question gets a
+live answer or an honest error.
 
 ## Quick start
 
@@ -131,14 +203,35 @@ Prices, with their sources and the date each was checked, are in
 [`backend/config/prices.yaml`](backend/config/prices.yaml). Model settings, fallbacks and published
 rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
 
+## Limitations
+
+- **One question at a time.** The chat endpoint answers the last user message; earlier turns are
+  not used yet, and the reply says so (`X-NeuroRoute-Note: single-turn`). Text only, in English,
+  without streaming or web search.
+- **A small benchmark.** 150 questions about one made-up company's handbook, so the intervals are
+  wide (for example −4.4 to +4.4 points for the headline accuracy difference). The start estimate
+  and the confidence model learn from the 60 calibration questions only.
+- **Slower at the tail.** Escalation adds calls: P95 6.0 s against 4.6 s for the large model with the
+  handbook (measured, virtual clock).
+- **Costs are estimates** at the providers' list prices, counted from each call's token usage.
+- **The demo server forgets.** The Render instance has no persistent disk, so traces (and their
+  `/trace/<id>` links) and the response cache last only until the next deploy or restart. Until
+  then, the same question at the same preference gets the same answer again, from the cache.
+- **The recorded fallback covers only the three example questions;** any other question needs the
+  live service.
+- **Answers render basic Markdown** (lists, bold, code, links) but not tables.
+
 ## Repository layout
 
 ```
-backend/    FastAPI app (app/), config (config/), handbook corpus and recorded traces (data/), tests
+backend/    FastAPI app (app/), config (config/: tiers, prices, policy and the demo's example
+            questions), the handbook corpus, its index, the kNN index, the confidence model and
+            the recorded demo runs (data/), tests
 bench/      benchmark items, splits, graders, the runner (run.py), calibration (calibrate.py,
             oracle.py), the analysis (analyze.py), raw logs (raw/) and frozen results (results/)
-frontend/   Vite + React + TypeScript + Tailwind UI: the Playground, with each answer's steps
-            replayed as a graph, and the Benchmark page
-scripts/    demo_check.py: checks each demo moment against a running API
+frontend/   Vite + React + TypeScript + Tailwind UI: the Playground, the Trace page (/trace/<id>)
+            and the Benchmark page
+scripts/    demo_check.py: checks each demo moment against a running API; record_demo.py: records
+            the example questions' runs
 examples/   switch_demo.py: the one-line OpenAI SDK switch
 ```
