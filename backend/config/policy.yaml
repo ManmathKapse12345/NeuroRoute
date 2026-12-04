@@ -105,6 +105,13 @@ signals:
     # required" and "We don't have any minimum commitment" are answers. It matches no FINAL line
     # in the calibration walks or the NeuroRoute test runs, so the fitted model is unchanged.
     - "\\bi (?:do not|don't|did not|didn't) have (?:the |any |enough )?(?:\\w+ ){0,4}(?:needed|required|necessary|to (?:calculate|compute|determine|answer|work out))\\b"
+    # Added 4 Dec (pre-submission): after a redeploy cleared the cache, "I need the Starter and
+    # Pro plan prices to compute the exact amount." was accepted live at p̂ 0.92, so the question
+    # never escalated. First person singular, and only "I need ... to <work it out>": "You need
+    # admin rights to delete it" is an answer. \s because answers can carry a narrow no-break
+    # space. It matches no FINAL line in bench/raw (4,522 checked), so the fitted model and the
+    # frozen results are unchanged.
+    - "\\bi need\\s+(?:\\S+\\s+){0,8}?to\\s+(?:compute|calculate|determine|answer|give|work out)\\b"
 
 # Confidence model fit (bench/calibrate.py, blueprint 6.10): logistic regression with C = 0.5,
 # scored by 5-fold cross-validation grouped by question (a question's rounds stay in one fold).
