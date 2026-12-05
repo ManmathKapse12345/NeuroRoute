@@ -76,10 +76,10 @@ export default function ApiStatus() {
   const text = detail(status)
 
   return (
-    <section aria-label="System status" className="max-w-sm text-sm">
-      <div className="flex items-center gap-3">
-        <p role="status" aria-live="polite" className="flex items-center gap-2 font-medium">
-          <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${view.dot}`} />
+    <section aria-label="System status" className="text-xs">
+      <div className="flex items-center gap-2">
+        <p role="status" aria-live="polite" title={text ?? undefined} className="flex items-center gap-2 text-slate-300">
+          <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${view.dot}`} />
           {view.label}
         </p>
         <button
@@ -87,12 +87,12 @@ export default function ApiStatus() {
           onClick={() => void check()}
           disabled={busy}
           title={`${API_URL}/health`}
-          className="rounded-md border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+          className="btn-quiet px-2 py-0.5 text-xs"
         >
           Check again
         </button>
       </div>
-      {text && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{text}</p>}
+      {text && status.kind !== 'ok' && <p className="mt-1 max-w-xs text-slate-400">{text}</p>}
     </section>
   )
 }

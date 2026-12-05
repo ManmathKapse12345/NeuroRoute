@@ -186,15 +186,15 @@ function BeforeAfter({ base, after, questions }: { base: Config; after: Config; 
         Before and after, on the same {questions} test questions
       </h2>
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[480px] text-sm">
+        <table className="w-full table-fixed text-sm break-words">
           <thead>
             <tr className="text-left align-bottom">
-              <th className="w-1/3 py-2 pr-3 font-normal text-slate-500 dark:text-slate-400" />
-              <th className="w-1/3 py-2 pr-3">
+              <th className="w-[34%] py-2 pr-2 font-normal text-slate-500 sm:w-1/3 dark:text-slate-400" />
+              <th className="py-2 pr-2">
                 <span className="block text-xs font-normal text-slate-500 uppercase dark:text-slate-400">Before</span>
                 {base.name}
               </th>
-              <th className="w-1/3 py-2">
+              <th className="py-2">
                 <span className="block text-xs font-normal text-slate-500 uppercase dark:text-slate-400">After</span>
                 {after.name}
               </th>
@@ -210,8 +210,8 @@ function BeforeAfter({ base, after, questions }: { base: Config; after: Config; 
                     {row.what}
                     <LabelTag label={now.label} />
                   </th>
-                  <td className="py-2 pr-3 text-xl font-semibold">{row.show(before)}</td>
-                  <td className="py-2 text-xl font-semibold">{row.show(now)}</td>
+                  <td className="py-2 pr-2 text-base font-semibold sm:text-xl">{row.show(before)}</td>
+                  <td className="py-2 text-base font-semibold sm:text-xl">{row.show(now)}</td>
                 </tr>
               )
             })}

@@ -60,6 +60,46 @@ export default function ProofPanel() {
   )
 }
 
+/** Each miss as a block that reads at any width. */
+export function WrongList({ wrong }: { wrong: Proof['wrong'] }) {
+  return (
+    <ul className="mt-2 divide-y divide-slate-800">
+      {wrong.map((w) => (
+        <li key={w.id} className="py-3 text-sm">
+          <p>
+            <span className="text-slate-400">{w.id}</span> {w.question}
+          </p>
+          <dl className="mt-1.5 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs text-slate-400">Checked answer</dt>
+              <dd className="break-words">{w.checked_answer}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-400">Our answer</dt>
+              <dd className="break-words">{w.our_answer ?? <em>no final answer</em>}</dd>
+            </div>
+          </dl>
+          <p className="mt-1.5 text-xs text-slate-400">
+            <abbr title="Each step: S small, M medium, L large model, h high effort; + right, - wrong">Route</abbr>{' '}
+            <span className="font-mono">{w.route}</span>.{' '}
+            <abbr title="p̂: how sure NeuroRoute was in the answer it returned">How sure</abbr>:{' '}
+            {w.confidence === null ? 'n/a' : w.confidence.toFixed(2)}
+            {w.flagged_unsure && <span className="ml-1 text-amber-300">marked unsure</span>}
+          </p>
+          <details className="mt-1 text-xs text-slate-400">
+            <summary className="cursor-pointer">What it saw</summary>
+            <p className="mt-1 break-words">
+              {Object.entries(w.signals)
+                .map(([name, value]) => `${name} ${value.toFixed(2)}`)
+                .join(', ')}
+            </p>
+          </details>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function ProofBody({ proof }: { proof: Proof }) {
   return (
     <div className="mt-3 flex flex-col gap-6 text-sm">
@@ -68,45 +108,7 @@ function ProofBody({ proof }: { proof: Proof }) {
           Wrong on {proof.wrong.length} of {proof.questions}{' '}
           <span className="font-normal text-slate-500 dark:text-slate-400">(balanced, test questions, measured)</span>
         </h3>
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="text-slate-500 dark:text-slate-400">
-              <tr>
-                <th className="py-1 pr-3 font-medium">Question</th>
-                <th className="py-1 pr-3 font-medium">Checked answer</th>
-                <th className="py-1 pr-3 font-medium">Our answer</th>
-                <th className="py-1 pr-3 font-medium">
-                  <abbr title="Each step: S small, M medium, L large model, h high effort; + right, - wrong">Route</abbr>
-                </th>
-                <th className="py-1 pr-3 font-medium">
-                  <abbr title="p̂: how sure NeuroRoute was in the answer it returned">How sure</abbr>
-                </th>
-                <th className="py-1 font-medium">What it saw</th>
-              </tr>
-            </thead>
-            <tbody>
-              {proof.wrong.map((w) => (
-                <tr key={w.id} className="border-t border-slate-200 align-top dark:border-slate-800">
-                  <td className="py-1.5 pr-3">
-                    <span className="text-slate-500 dark:text-slate-400">{w.id}</span> {w.question}
-                  </td>
-                  <td className="py-1.5 pr-3">{w.checked_answer}</td>
-                  <td className="py-1.5 pr-3">{w.our_answer ?? <em>no final answer</em>}</td>
-                  <td className="py-1.5 pr-3 font-mono whitespace-nowrap">{w.route}</td>
-                  <td className="py-1.5 pr-3 whitespace-nowrap">
-                    {w.confidence === null ? '–' : w.confidence.toFixed(2)}
-                    {w.flagged_unsure && <span className="ml-1 text-amber-700 dark:text-amber-400">marked unsure</span>}
-                  </td>
-                  <td className="py-1.5 text-slate-600 dark:text-slate-300">
-                    {Object.entries(w.signals)
-                      .map(([name, value]) => `${name} ${value.toFixed(2)}`)
-                      .join(' · ')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <WrongList wrong={proof.wrong} />
       </div>
 
       <div>
