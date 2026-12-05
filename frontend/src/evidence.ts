@@ -32,3 +32,5 @@ export const BREAK_IT: {
 
 export const BASELINE = RESULTS.configs[RESULTS.headline.baseline]
 export const NEUROROUTE = RESULTS.configs[RESULTS.headline.neuroroute]
+export const MEDIUM = RESULTS.configs.fixed_M_rag
+export const CHECKS = RESULTS.checks! // the bundled copy has it; a test pins the file

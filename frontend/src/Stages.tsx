@@ -48,7 +48,7 @@ function confidenceLine(trace: Trace): string {
   return scored
     .map((r) => {
       const needs = r.threshold === null || r.threshold === undefined ? '' : ` (needs ${pct(r.threshold)})`
-      return `${pct(r.p_correct!)} sure${needs}`
+      return `scored ${pct(r.p_correct!)}${needs}`
     })
     .join(', then ')
 }
@@ -85,7 +85,7 @@ const STAGES = [
   },
   {
     name: 'Confidence check',
-    plain: 'How sure it was',
+    plain: 'How it scored',
     tip: 'A calibrated logistic regression over 14 signals gives p̂; the answer stands when p̂ ≥ τ (confidence/).',
   },
   {

@@ -241,7 +241,7 @@ function ResultsTable({ results }: { results: BenchmarkResults }) {
               <LabelTag label="measured" />
             </th>
             <th className={head}>
-              <Term tip="Verify rate: the share of answers a second model checked">Double-checked</Term>{' '}
+              <Term tip="Verify rate: the share of answers a second model checked">Second-model check</Term>{' '}
               <LabelTag label="measured" />
             </th>
           </tr>

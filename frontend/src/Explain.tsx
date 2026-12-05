@@ -37,7 +37,8 @@ export function Basis({ kind }: { kind: keyof typeof BASIS_TIPS }) {
 
 export type Confidence = { kind: 'sure' | 'double-checked' | 'unsure'; tip: string }
 
-/** "Sure", "double-checked" or "unsure", and the numbers behind it for the tooltip. */
+/** "Accepted", "checked by a second model" or "unsure", and the numbers behind it. "Accepted"
+ * means the score passed the bar, which for some models is low, so the badge shows both. */
 export function confidenceOf(trace: Trace): Confidence {
   const round = trace.rounds[trace.answer_round]
   const p = trace.confidence
@@ -64,9 +65,9 @@ export function confidenceOf(trace: Trace): Confidence {
 }
 
 const BADGE = {
-  sure: { text: 'Sure', box: 'border-emerald-600/40 text-emerald-800 dark:text-emerald-300' },
+  sure: { text: 'Accepted', box: 'border-emerald-600/40 text-emerald-800 dark:text-emerald-300' },
   'double-checked': {
-    text: 'Double-checked',
+    text: 'Checked by a second model',
     box: 'border-emerald-600/40 bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300',
   },
   unsure: {
@@ -78,6 +79,11 @@ const BADGE = {
 export function ConfidenceBadge({ trace }: { trace: Trace }) {
   const confidence = confidenceOf(trace)
   const view = BADGE[confidence.kind]
+  const bar = trace.rounds[trace.answer_round]?.threshold
+  const score =
+    trace.confidence === null || bar === null || bar === undefined
+      ? ''
+      : `: scored ${Math.round(trace.confidence * 100)}%, bar ${Math.round(bar * 100)}%`
   return (
     <span
       title={confidence.tip}
@@ -93,6 +99,7 @@ export function ConfidenceBadge({ trace }: { trace: Trace }) {
         )}
       </svg>
       {view.text}
+      {score}
     </span>
   )
 }

@@ -66,20 +66,20 @@ export function modelName(model: string | null | undefined): string {
   return model ? (model.split('/').pop() ?? model) : ''
 }
 
-function sure(p: number | null, tau: number | null | undefined): string {
+function scored(p: number | null, tau: number | null | undefined): string {
   if (p === null) return ''
   const needed = tau === null || tau === undefined ? '' : `, needs ${Math.round(tau * 100)}%`
-  return `${Math.round(p * 100)}% sure${needed}`
+  return `scored ${Math.round(p * 100)}%${needed}`
 }
 
 /** The confidence check that ends each round: the round's decision, in plain words. */
 function judged(round: RoundRecord): { title: string; detail: string } {
-  const detail = sure(round.p_correct, round.threshold)
+  const detail = scored(round.p_correct, round.threshold)
   switch (round.decision) {
     case 'accept':
-      return { title: 'Sure enough: answered', detail }
+      return { title: 'Passed the bar: answered', detail }
     case 'escalate':
-      return { title: 'Not sure enough', detail }
+      return { title: 'Below the bar', detail }
     case 'stop':
       return {
         title: 'Stopped, flagged unsure',
@@ -110,8 +110,8 @@ function describe(record: NodeRecord, round: RoundRecord): Omit<StepData, 'recor
       return { title: 'Calculator', detail: record.summary, tier: null }
     case 'verify':
       return record.status === 'ok'
-        ? { title: `Double-checked: ${record.summary}`, detail: model, tier: null }
-        : { title: 'Double-check', detail: record.summary, tier: null }
+        ? { title: `Second model said: ${record.summary}`, detail: model, tier: null }
+        : { title: 'Second-model check', detail: record.summary, tier: null }
     case 'finalize':
       return { ...judged(round), tier: null, escalated: round.decision === 'escalate' }
   }

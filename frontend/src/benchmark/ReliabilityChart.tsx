@@ -3,7 +3,7 @@ import { pct, type BenchmarkResults, type ReliabilityBin } from '../results.ts'
 import { AXIS_TICK, Key, LabelTag, Marker, Term, TipBox, type Shape } from './parts.tsx'
 
 /**
- * The reliability diagram (blueprint 10): when NeuroRoute's confidence model said "x% sure", how
+ * The reliability diagram (blueprint 10): when NeuroRoute's confidence model scored an answer x%, how
  * often was the answer right? Points on the diagonal keep their promise. Two sets: rounds judged
  * on the test split (held out) and the calibration split's cross-validated predictions. A bigger
  * point stands for more answers.
@@ -68,7 +68,7 @@ export default function ReliabilityChart({ results }: { results: BenchmarkResult
               </Key>
             </dt>
             <dd className="mt-1">
-              Pick one right and one wrong answer: the right one was rated surer{' '}
+              Pick one right and one wrong answer: the right one was scored higher{' '}
               <strong>{auroc(a, ci)}</strong> of the time{' '}
               <Term tip="AUROC: the area under the ROC curve; 50% is a coin toss">(AUROC)</Term>
               <LabelTag label="measured" />
@@ -104,7 +104,7 @@ export default function ReliabilityChart({ results }: { results: BenchmarkResult
               tick={AXIS_TICK}
               stroke="var(--axis)"
               tickFormatter={(v: number) => `${v}%`}
-              label={{ value: 'How sure it said it was', position: 'bottom', offset: 8, fill: 'var(--ink-2)', fontSize: 12 }}
+              label={{ value: 'The score it gave', position: 'bottom', offset: 8, fill: 'var(--ink-2)', fontSize: 12 }}
             />
             <YAxis
               type="number"
@@ -134,7 +134,7 @@ export default function ReliabilityChart({ results }: { results: BenchmarkResult
                 return (
                   <TipBox>
                     <p>
-                      Said <strong className="text-sm">{pct(bin.mean_p, 0)}</strong> sure on average, right{' '}
+                      Scored <strong className="text-sm">{pct(bin.mean_p, 0)}</strong> on average, right{' '}
                       <strong className="text-sm">{pct(bin.accuracy, 0)}</strong> of the time
                       <LabelTag label="measured" />
                     </p>
@@ -162,7 +162,7 @@ export default function ReliabilityChart({ results }: { results: BenchmarkResult
                 <th className="px-2 py-1.5 text-left font-medium">Rated</th>
                 <th className="px-2 py-1.5 text-left font-medium">Answers</th>
                 <th className="px-2 py-1.5 text-left font-medium">
-                  Said sure, on average <LabelTag label="measured" />
+                  Score, on average <LabelTag label="measured" />
                 </th>
                 <th className="px-2 py-1.5 text-left font-medium">
                   Actually right <LabelTag label="measured" />

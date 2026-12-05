@@ -16,8 +16,8 @@ const GraphReplay = lazy(() => import('./GraphReplay.tsx'))
 // signal's own name and raw value are in the tooltips.
 const SIGNAL_WORDS: Record<string, string> = {
   prior: 'Similar past questions went right at this model size',
-  verify: 'Double-check verdict',
-  verify_ran: 'Double-check ran',
+  verify: 'Second-model verdict',
+  verify_ran: 'Second-model check ran',
   agree: 'Matches another answer',
   agree_ran: 'Another answer to compare with',
   support: "Share of the answer's facts found in its sources",
@@ -69,8 +69,8 @@ const STATUS_TEXT: Record<NodeRecord['status'], string> = {
 }
 
 const DECISION_WORDS: Record<NonNullable<RoundRecord['decision']>, string> = {
-  accept: 'Sure enough: answered',
-  escalate: 'Not sure enough: tried the next step',
+  accept: 'Passed the bar: answered',
+  escalate: 'Below the bar: tried the next step',
   stop: 'Stopped and flagged unsure',
 }
 

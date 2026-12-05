@@ -16,6 +16,7 @@ import {
 } from '../results.ts'
 import CostAccuracyChart from './CostAccuracyChart.tsx'
 import ProofPanel from './ProofPanel.tsx'
+import { MediumComparison, SafetyNetEvidence } from '../Checks.tsx'
 import { ChartCard, LabelTag, LabelsContext, Term } from './parts.tsx'
 import ReliabilityChart from './ReliabilityChart.tsx'
 import TauCurveChart from './TauCurveChart.tsx'
@@ -81,6 +82,9 @@ export default function BenchmarkPage() {
         )}
         <BeforeAfter base={base} after={neuroroute} questions={results.questions} />
 
+        <MediumComparison />
+        <SafetyNetEvidence />
+
         <ChartCard
           id="scatter-heading"
           title="Cost and accuracy of every setup"
@@ -118,11 +122,11 @@ export default function BenchmarkPage() {
 
         <ChartCard
           id="reliability-heading"
-          title="When NeuroRoute says it is sure, is it right?"
+          title="When NeuroRoute gives a high score, is it right?"
           caption={
             <>
               Each answer gets a confidence (<Term tip="p̂: the logistic model's estimate of P(correct)">p̂</Term>)
-              from 14 signals. Points on the diagonal kept their promise; points below it were too sure.
+              from 14 signals. Points on the diagonal kept their promise; points below it scored too high.
             </>
           }
         >

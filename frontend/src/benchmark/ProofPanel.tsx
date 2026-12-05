@@ -16,7 +16,7 @@ const STATUS_STYLE: Record<string, string> = {
 }
 
 const NOT_PROMISED = [
-  'That every answer is right: it was wrong on some test questions (listed above), and "sure" means likely right, not guaranteed.',
+  'That every answer is right: it was wrong on some test questions (listed above), and "accepted" means its score passed the bar, not that it is right.',
   'That a broken small model gets caught: the break-it run measured how often it was, and at the balanced preference it was not.',
   'That a model obeys an instruction hidden in a handbook page: only how the page is passed to the model is tested.',
   'That your traffic costs what the benchmark cost: 90 test questions, at list prices, may differ from real questions.',
@@ -82,7 +82,7 @@ export function WrongList({ wrong }: { wrong: Proof['wrong'] }) {
           <p className="mt-1.5 text-xs text-slate-400">
             <abbr title="Each step: S small, M medium, L large model, h high effort; + right, - wrong">Route</abbr>{' '}
             <span className="font-mono">{w.route}</span>.{' '}
-            <abbr title="p̂: how sure NeuroRoute was in the answer it returned">How sure</abbr>:{' '}
+            <abbr title="p̂: the confidence score of the answer NeuroRoute returned">Score</abbr>:{' '}
             {w.confidence === null ? 'n/a' : w.confidence.toFixed(2)}
             {w.flagged_unsure && <span className="ml-1 text-amber-300">marked unsure</span>}
           </p>

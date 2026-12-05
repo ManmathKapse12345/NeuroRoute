@@ -162,6 +162,7 @@ def results(**changes: Any) -> dict[str, Any]:
         "headline": {"baseline": "fixed_L_rag", "neuroroute": "neuroroute_balanced"},
         "configs": configs,
         "bootstrap": {"resamples": 10000, "seed": 7},  # counts need no label
+        "checks": {"label": "derived", "static_medium": {"run": "fixed_M_rag"}},
     } | changes
 
 
@@ -182,6 +183,11 @@ def test_moment_6_wants_the_committed_results_with_every_number_labelled(tmp_pat
     committed.write_text(json.dumps(bare), encoding="utf-8")
     ok, detail = demo_check.check_benchmark(BenchmarkApi(bare))
     assert not ok and ".cheaper_share" in detail
+    without = results()
+    del without["checks"]  # the medium-model and safety-net comparisons (added 5 Dec)
+    committed.write_text(json.dumps(without), encoding="utf-8")
+    ok, detail = demo_check.check_benchmark(BenchmarkApi(without))
+    assert not ok and "comparisons missing" in detail
 
 
 def receipt(reasons: int = 1) -> dict[str, Any]:

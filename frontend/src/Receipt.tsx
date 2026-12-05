@@ -35,7 +35,7 @@ export function FullReceipt({ trace, open = false }: { trace: Trace; open?: bool
     ['Handbook search', searches.length ? searches.map((n) => `${n.chunks?.length ?? 0} passages`).join(', ') : 'not used'],
     ['Tools', tools.length ? tools.map((n) => `calculator: ${n.output ?? n.summary}`).join('; ') : 'none called'],
     [
-      'Double-check',
+      'Second-model check',
       checks.length
         ? checks.map((n) => `round ${n.round + 1}: ${n.verdict?.verdict ?? n.status.replace('_', ' ')}`).join('; ')
         : 'not run',

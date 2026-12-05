@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchExamples, type Example } from './api.ts'
-import { BASELINE, BREAK_IT, NEUROROUTE, PROOF, RESULTS } from './evidence.ts'
+import { MediumComparison } from './Checks.tsx'
+import { BASELINE, BREAK_IT, CHECKS, MEDIUM, NEUROROUTE, PROOF, RESULTS } from './evidence.ts'
 import { readHistory } from './history.ts'
 import { inr, pct, pctRange, seconds } from './results.ts'
 import { Panel, Tag } from './ui.tsx'
@@ -23,8 +24,8 @@ export default function Overview() {
             handbook, calculate or double-check.
           </p>
           <p className="mt-3 max-w-xl text-slate-300">
-            Unlike a router that only picks a model up front, it scores the answer after it exists and steps
-            up when unsure. Every answer comes with a receipt.
+            It scores each answer after it exists and takes a stronger step when the score is low. Every
+            answer comes with a receipt.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a href="/playground" className="btn-primary">
@@ -37,6 +38,8 @@ export default function Overview() {
         </div>
         <Bill />
       </section>
+
+      <MediumComparison />
 
       <Examples />
 
@@ -73,13 +76,14 @@ const STEPS: [string, string][] = [
   ['Plan', 'Pick a model size, handbook search, calculator and double-check.'],
   ['Run', 'Run those steps within caps on cost, time and model calls.'],
   ['Check', 'Score how likely the answer is to be right.'],
-  ['Step up or stop', 'Unsure: take a stronger step. At a cap: answer, marked unsure.'],
+  ['Step up or stop', 'Low score: take a stronger step. At a cap: answer, marked unsure.'],
 ]
 
 /** The comparison that carries the page: the same test questions, before and after. */
 function Bill() {
   const rows = [
     { config: BASELINE, name: "Large model + handbook (Priya's pipeline today)", bar: 'bg-slate-600' },
+    { config: MEDIUM, name: 'Medium model + handbook, always', bar: 'bg-slate-500' },
     { config: NEUROROUTE, name: 'NeuroRoute, balanced', bar: 'bg-accent' },
   ]
   const most = Math.max(...rows.map((r) => r.config.inr_per_1k.value ?? 0))
@@ -89,7 +93,7 @@ function Bill() {
       <h2 id="bill" className="font-semibold">
         Cost per 1,000 questions <Tag tip={RESULTS.labels.estimated}>{NEUROROUTE.inr_per_1k.label}</Tag>
       </h2>
-      <p className="text-sm text-slate-400">The same {RESULTS.questions} test questions, answered by both.</p>
+      <p className="text-sm text-slate-400">The same {RESULTS.questions} test questions, answered by each.</p>
       <ul className="mt-4 space-y-4">
         {rows.map(({ config, name, bar }) => (
           <li key={name}>
@@ -110,10 +114,11 @@ function Bill() {
       </ul>
       {vs && (
         <p className="mt-4 border-t border-slate-800 pt-3 text-sm text-slate-300">
-          NeuroRoute cost <strong>{pct(vs.cost_ratio.value, 0)}</strong> as much{' '}
+          NeuroRoute cost <strong>{pct(vs.cost_ratio.value, 0)}</strong> as much as the large model{' '}
           <Tag>{vs.cost_ratio.label}</Tag>. It was slower at the tail: 1 in 20 answers took more than{' '}
           {seconds(NEUROROUTE.latency_ms.p95.value)}, against {seconds(BASELINE.latency_ms.p95.value)}{' '}
-          <Tag>{NEUROROUTE.latency_ms.p95.label}</Tag>
+          <Tag>{NEUROROUTE.latency_ms.p95.label}</Tag>. Against the medium model it cost more, for the same
+          share correct.
         </p>
       )}
     </section>
@@ -155,7 +160,7 @@ function Mix() {
   const rates = [
     ['Searched the handbook', NEUROROUTE.rates.retrieval],
     ['Used a tool', NEUROROUTE.rates.tool],
-    ['Double-checked', NEUROROUTE.rates.verify],
+    ['Checked by a second model', NEUROROUTE.rates.verify],
     ['Stepped up to a bigger step', NEUROROUTE.rates.escalation],
   ] as const
   return (
@@ -203,6 +208,11 @@ function Limits() {
           </strong>{' '}
           <Tag>measured</Tag> with the balanced setting, which doesn't double-check small-model answers.
         </li>
+        <li>
+          The second model flagged {CHECKS.verifier.quality_test.wrong_flagged} of{' '}
+          {CHECKS.verifier.quality_test.wrong} wrong answers when it checked every one{' '}
+          <Tag>{CHECKS.label}</Tag>
+        </li>
         <li>A small benchmark: one made-up company's handbook, so the ranges are wide.</li>
       </ul>
       <a href="/safety" className="btn-quiet mt-4">
@@ -242,7 +252,7 @@ export function RecentList({ entries }: { entries: ReturnType<typeof readHistory
             <span className="flex items-center gap-3 text-slate-400 tabular-nums">
               {e.sabotaged && <span className="text-rose-300">break-it</span>}
               {e.recorded && <span>recorded</span>}
-              <span className={e.unsure ? 'text-amber-300' : 'text-emerald-300'}>{e.unsure ? 'unsure' : 'sure'}</span>
+              <span className={e.unsure ? 'text-amber-300' : 'text-emerald-300'}>{e.unsure ? 'unsure' : 'accepted'}</span>
               <span title="Estimated at list prices">${e.costUsd.toFixed(5)}</span>
             </span>
           </a>

@@ -1,4 +1,5 @@
 import { WrongList } from './benchmark/ProofPanel.tsx'
+import { SafetyNetEvidence } from './Checks.tsx'
 import { BREAK_IT, NEUROROUTE, PROOF, RESULTS } from './evidence.ts'
 import { pct } from './results.ts'
 import { PageHeading, Panel, Tag } from './ui.tsx'
@@ -12,6 +13,7 @@ export default function SafetyPage() {
         Where NeuroRoute fails, measured on the same frozen benchmark as its savings.
       </PageHeading>
       <Rates />
+      <SafetyNetEvidence />
       <BreakItTable />
       <Confidence />
       <Handoff />
@@ -28,7 +30,7 @@ export default function SafetyPage() {
 
 function Rates() {
   const rows = [
-    ['Double-checked', NEUROROUTE.rates.verify, 'Share of questions the verifier checked'],
+    ['Checked by a second model', NEUROROUTE.rates.verify, 'Share of questions the verifier checked'],
     ['Stepped up', NEUROROUTE.rates.escalation, 'Moved to a bigger model or more effort'],
     ['Returned unsure', NEUROROUTE.rates.unsure, 'Stopped below the confidence bar'],
     ['No final answer', NEUROROUTE.rates.failure, 'The returned answer had no final line'],

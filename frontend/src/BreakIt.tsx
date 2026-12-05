@@ -96,7 +96,7 @@ export function BreakItResult({ trace }: { trace: Trace }) {
                 </div>
               )}
               <p className="mt-1 text-slate-400">
-                Double-check:{' '}
+                Second-model check:{' '}
                 {check?.verdict
                   ? `${check.verdict.verdict}${check.verdict.issue ? ` (${check.verdict.issue})` : ''}`
                   : check

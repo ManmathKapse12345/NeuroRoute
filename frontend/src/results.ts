@@ -36,7 +36,32 @@ export type Config = {
   latency_ms: { p50: Num; p95: Num; mean: Num }
   tier_mix: Record<Tier, Num>
   rates: Record<'escalation' | 'tool' | 'retrieval' | 'verify' | 'failure' | 'unsure', Num>
+  by_category: Record<'easy' | 'moderate' | 'complex', { accuracy: Num; inr_per_1k: Num }>
   vs_baseline?: { accuracy_diff: Num; cost_ratio: Num }
+}
+
+type Verdicts = {
+  wrong: number
+  wrong_flagged: number
+  wrong_passed: number
+  right: number
+  right_flagged: number
+}
+
+/** The comparisons added on 5 Dec (bench/analyze.py --add-checks). */
+export type Checks = {
+  label: string
+  label_meaning: string
+  static_medium: { neuroroute_balanced_minus_this: { accuracy_diff: Num; cost_ratio: Num } }
+  own_trace: {
+    questions: number
+    first_answer_right: number
+    final_right: number
+    second_round: number
+    fixed: number
+    broken: number
+  }
+  verifier: { quality_test: Verdicts; calibration_walks: Verdicts }
 }
 
 export type ReliabilityBin = {
@@ -90,6 +115,7 @@ export type BenchmarkResults = {
     }
   }
   tau_curve: TauPoint[]
+  checks?: Checks
   notes: string[]
 }
 

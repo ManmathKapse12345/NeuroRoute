@@ -294,7 +294,7 @@ export default function Playground() {
               Engineer console
             </h2>
             <p className="text-xs text-slate-400">
-              The selected answer: each step it ran, how sure it was, what it cost and why.
+              The selected answer: each step it ran, how it scored, what it cost and why.
             </p>
           </header>
           {busy ? <Working slow={slow} /> : <TracePane view={traceView} onRetry={(id) => void showTrace(id)} />}

@@ -272,20 +272,23 @@ def unlabelled(value: Any, labelled: bool = False, path: str = "") -> list[str]:
 
 def check_benchmark(api: Api) -> tuple[bool, str]:
     """Moment 6: the before/after card's source, /v1/benchmark, is the committed results.json,
-    every number in it carries a label, and it covers every test question."""
+    every number in it carries a label, it covers every test question, and it carries the
+    comparisons that count against the headline (medium model, safety net; added 5 Dec)."""
     served = api.request("/v1/benchmark")
     same = RESULTS_FILE.exists() and served == json.loads(RESULTS_FILE.read_text("utf-8"))
     missing = unlabelled(served)
     head = served.get("headline", {})
     configs = served.get("configs", {})
     card = [configs.get(head.get(side, "")) for side in ("baseline", "neuroroute")]
-    ok = same and not missing and not served.get("partial") and all(card)
+    checked = "static_medium" in served.get("checks", {})
+    ok = same and not missing and not served.get("partial") and all(card) and checked
     frozen = served.get("frozen") or {}
     detail = (
         f"{served.get('questions')} test questions; "
         f"{'frozen ' + frozen['at'] if frozen else 'not frozen'}; "
         f"{'matches' if same else 'DIFFERS from'} bench/results/results.json; "
-        f"unlabelled numbers: {missing[:3] or 'none'}"
+        f"unlabelled numbers: {missing[:3] or 'none'}; "
+        f"medium-model and safety-net comparisons {'served' if checked else 'comparisons missing'}"
     )
     return ok, detail
 
