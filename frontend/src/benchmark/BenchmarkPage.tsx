@@ -15,6 +15,7 @@ import {
   type Num,
 } from '../results.ts'
 import CostAccuracyChart from './CostAccuracyChart.tsx'
+import ProofPanel from './ProofPanel.tsx'
 import { ChartCard, LabelTag, LabelsContext, Term } from './parts.tsx'
 import ReliabilityChart from './ReliabilityChart.tsx'
 import TauCurveChart from './TauCurveChart.tsx'
@@ -127,6 +128,8 @@ export default function BenchmarkPage() {
         >
           <ReliabilityChart results={results} />
         </ChartCard>
+
+        <ProofPanel />
 
         <Method results={results} />
       </div>

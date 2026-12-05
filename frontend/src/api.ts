@@ -109,6 +109,43 @@ export async function fetchBenchmark(signal: AbortSignal): Promise<BenchmarkResu
   return body as BenchmarkResults
 }
 
+/** One test question NeuroRoute (balanced) got wrong, as bench/proof.py logged it. */
+export type WrongAnswer = {
+  id: string
+  category: string
+  question: string
+  checked_answer: string
+  our_answer: string | null
+  route: string
+  confidence: number | null
+  flagged_unsure: boolean
+  signals: Record<string, number>
+  grade: string
+}
+
+/** A claim, its test, and PASS, MISS or MEASURED (no target set in advance). */
+export type Claim = { name: string; test: string; value: string; label: string; status: string; key: string }
+
+/** GET /v1/proof (blueprint 18, U3): bench/results/proof.json. Typed by hand, like results.ts. */
+export type Proof = {
+  added: string
+  generated: string
+  commit: string
+  preference: string
+  questions: number
+  wrong: WrongAnswer[]
+  claims: Claim[]
+}
+
+export async function fetchProof(signal: AbortSignal): Promise<Proof> {
+  const response = await fetch(`${API_URL}/v1/proof`, { signal })
+  const body: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
+  }
+  return body as Proof
+}
+
 /** GET /v1/examples: the demo's example questions, with the ids of their recorded runs. */
 export async function fetchExamples(signal: AbortSignal): Promise<Example[]> {
   const response = await fetch(`${API_URL}/v1/examples`, { signal })

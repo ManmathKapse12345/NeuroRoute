@@ -231,6 +231,29 @@ def check_break_it(api: Api) -> tuple[bool, str]:
     return ok, detail
 
 
+PROOF_FILE = REPO / "bench" / "results" / "proof.json"
+
+
+def check_proof(api: Api) -> tuple[bool, str]:
+    """Moment U3: the proof panel's source, /v1/proof, is the committed proof.json; every claim has
+    a test, a label and PASS, MISS or MEASURED."""
+    served = api.request("/v1/proof")
+    same = PROOF_FILE.exists() and served == json.loads(PROOF_FILE.read_text("utf-8"))
+    claims = served.get("claims", [])
+    complete = all(
+        c.get("test") and c.get("label") and c.get("status") in {"PASS", "MISS", "MEASURED"}
+        for c in claims
+    )
+    statuses = ", ".join(f"{c['status']}" for c in claims)
+    ok = same and bool(claims) and complete
+    detail = (
+        f"wrong on {len(served.get('wrong', []))} of {served.get('questions')}; "
+        f"{len(claims)} claims ({statuses}); "
+        f"{'matches' if same else 'DIFFERS from'} bench/results/proof.json"
+    )
+    return ok, detail
+
+
 def unlabelled(value: Any, labelled: bool = False, path: str = "") -> list[str]:
     """Where results.json has a number that no label covers. Counts (integers) need none."""
     if isinstance(value, dict):
@@ -335,6 +358,7 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ),
     ("6", "The before/after card's numbers come from results.json, labelled", check_benchmark),
     ("7", "Recorded fallback runs for every example, labelled recorded", check_recorded),
+    ("U3", "Proof panel: wrong answers and each claim with its test", check_proof),
 ]
 
 

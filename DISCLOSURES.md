@@ -41,6 +41,10 @@ datasets and services. This file is updated in the same commit that adds each on
   the graph's "broken on purpose" badge) was written by Claude Code from the plan I approved on
   5 Dec 2026. Claude Code ran the 90-question break-it benchmark with my approval; its result is
   reported as measured, and nothing was tuned after it.
+- The decide-before-answering ablation (`bench/analyze.py --add-ablation`), the proof panel
+  (`bench/proof.py`, the Benchmark page's proof section) and the prompt-injection unit test
+  (5 Dec 2026) were written by Claude Code from the plan I approved on 5 Dec 2026. The ablation
+  is recombined from the frozen logs with no new model calls.
 
 ## APIs and models
 

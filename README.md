@@ -188,6 +188,11 @@ python bench/analyze.py --freeze                           # the same on a clean
                                                            # and the hashes of the logs
 python bench/analyze.py --project --per-day N --mix E:M:C  # projected monthly cost for your own traffic
                                                            # (easy:moderate:complex shares; no default mix)
+python bench/analyze.py --add-ablation                     # 5 Dec: recheck every frozen number, then add
+                                                           # the decide-before-answering ablation
+python bench/break_it.py estimate                          # break-it run: cache misses (no calls)
+python bench/break_it.py run                               # live, spends credit: break-it over the 90 test questions
+python bench/proof.py                                      # the proof panel's data (no model calls)
 ```
 
 `bench/analyze.py` writes [`bench/results/results.json`](bench/results/results.json), its

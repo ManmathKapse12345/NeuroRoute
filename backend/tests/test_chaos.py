@@ -136,3 +136,15 @@ def test_the_break_it_results_are_served_when_present(make_api):
         assert response.status_code == 200 and response.json()["label"] == "MEASURED"
     else:
         assert response.status_code == 404
+
+
+def test_the_proof_file_is_served_and_matches_its_source(make_api):
+    from app.api import benchmark
+
+    with make_api() as api:
+        response = api.get("/v1/proof")
+    assert response.status_code == 200
+    source = benchmark.BACKEND_DIR.parent / "bench" / "results" / "proof.json"
+    assert source.read_bytes() == benchmark.PROOF_PATH.read_bytes()
+    claims = response.json()["claims"]
+    assert all(c["status"] in {"PASS", "MISS", "MEASURED"} and c["label"] for c in claims)

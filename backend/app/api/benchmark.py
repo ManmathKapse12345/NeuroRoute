@@ -45,3 +45,17 @@ async def break_it() -> dict[str, Any]:
             status_code=404, detail="No break-it results yet: run `python bench/break_it.py run`."
         )
     return await asyncio.to_thread(_read, BREAK_IT_PATH)
+
+
+PROOF_PATH = BACKEND_DIR / "data" / "proof.json"
+
+
+@router.get("/v1/proof")
+async def proof() -> dict[str, Any]:
+    """The proof panel (blueprint 18, U3): every wrong test answer and each claim with its test,
+    as bench/proof.py wrote them (copied from bench/results/proof.json)."""
+    if not PROOF_PATH.exists():
+        raise HTTPException(
+            status_code=404, detail="No proof file yet: run `python bench/proof.py`."
+        )
+    return await asyncio.to_thread(_read, PROOF_PATH)

@@ -1,0 +1,188 @@
+{
+ "added": "2026-12-05",
+ "generated": "2026-12-05T11:56:11+00:00",
+ "commit": "806762a",
+ "preference": "balanced",
+ "questions": 90,
+ "wrong": [
+  {
+   "id": "cpx-001",
+   "category": "complex",
+   "question": "I'm on Starter and upgrade to Pro with 15 days left in a 30-day billing cycle. How much do I pay now, including GST?",
+   "checked_answer": "1770",
+   "our_answer": "(₹4,999 − Starter monthly price) × 0.59, rounded to the nearest paisa.",
+   "route": "L-",
+   "confidence": 0.9297415893813399,
+   "flagged_unsure": false,
+   "signals": {
+    "double-check": 1.0,
+    "handbook support": 0.875,
+    "clear final answer": 1.0,
+    "calculation checked out": 0.0,
+    "similar-question estimate": 0.632
+   },
+   "grade": "read 4999, gold 1770"
+  },
+  {
+   "id": "cpx-020",
+   "category": "complex",
+   "question": "Our Business plan, billed monthly, had 99.2% uptime last month. How much service credit do we get, in rupees?",
+   "checked_answer": "1299.9",
+   "our_answer": "3249.75",
+   "route": "S-",
+   "confidence": 0.8302715488759229,
+   "flagged_unsure": false,
+   "signals": {
+    "handbook support": 1.0,
+    "clear final answer": 1.0,
+    "calculation checked out": 1.0,
+    "similar-question estimate": 0.986
+   },
+   "grade": "read 3249.75, gold 1299.9"
+  },
+  {
+   "id": "cpx-022",
+   "category": "complex",
+   "question": "We're on Pro, billed monthly, and have a ₹499.90 service credit from last month. What will our next invoice be, including GST?",
+   "checked_answer": "5308.94",
+   "our_answer": "Insufficient information to calculate the invoice amount.",
+   "route": "S- M- Mh-",
+   "confidence": 0.45255990303318294,
+   "flagged_unsure": false,
+   "signals": {
+    "double-check": 1.0,
+    "handbook support": 0.4,
+    "clear final answer": 0.0,
+    "agreed with the previous answer": 1.0,
+    "similar-question estimate": 0.919
+   },
+   "grade": "no number in FINAL"
+  },
+  {
+   "id": "cpx-025",
+   "category": "complex",
+   "question": "We're a registered non-profit on Business, billed monthly, with 55 users. What is our monthly bill, including GST?",
+   "checked_answer": "13268.22",
+   "our_answer": "₹17,102.92",
+   "route": "S-",
+   "confidence": 0.7982874683606257,
+   "flagged_unsure": false,
+   "signals": {
+    "handbook support": 0.0,
+    "clear final answer": 1.0,
+    "calculation checked out": 1.0,
+    "similar-question estimate": 0.824
+   },
+   "grade": "read 17102.9, gold 13268.2"
+  },
+  {
+   "id": "cpx-033",
+   "category": "complex",
+   "question": "We're on Pro annual billing and upgraded to Business annual with 146 days left in our 365-day term. 20 days later we asked for a refund. How much is refunded, including GST?",
+   "checked_answer": "37760",
+   "our_answer": "You’ll get the full upgrade charge back, including GST; the exact amount isn’t available in the context.",
+   "route": "L-",
+   "confidence": 0.917940730801639,
+   "flagged_unsure": false,
+   "signals": {
+    "double-check": 1.0,
+    "handbook support": 0.455,
+    "clear final answer": 1.0,
+    "similar-question estimate": 0.614
+   },
+   "grade": "no number in FINAL"
+  },
+  {
+   "id": "mod-042",
+   "category": "moderate",
+   "question": "After Acme Cloud warns us about an acceptable-use problem, how long do we have to fix it?",
+   "checked_answer": "24 hours",
+   "our_answer": "The policy does not specify a time limit.",
+   "route": "M- M- Mh-",
+   "confidence": 0.8774905482601308,
+   "flagged_unsure": false,
+   "signals": {
+    "double-check": 1.0,
+    "handbook support": 0.0,
+    "clear final answer": 1.0,
+    "agreed with the previous answer": 0.0,
+    "similar-question estimate": 1.0
+   },
+   "grade": "missing '24 hours'"
+  },
+  {
+   "id": "mod-050",
+   "category": "moderate",
+   "question": "Do requests to our own apps count toward the monthly API request allowance?",
+   "checked_answer": "No: only calls to the Acme REST API count",
+   "our_answer": "They’re excluded from your monthly quota.",
+   "route": "S-",
+   "confidence": 0.8196940444340073,
+   "flagged_unsure": false,
+   "signals": {
+    "handbook support": 0.0,
+    "clear final answer": 1.0,
+    "similar-question estimate": 0.899
+   },
+   "grade": "missing 'no'"
+  }
+ ],
+ "claims": [
+  {
+   "name": "Stays within the budget caps",
+   "test": "every balanced test answer: cost ≤ $0.02, ≤ 6 model calls, ≤ 3 escalations, ≤ 30 s (policy.yaml)",
+   "value": "90 of 90 within; highest cost $0.0047",
+   "label": "measured",
+   "status": "PASS",
+   "key": "bench/raw/neuroroute_balanced.jsonl"
+  },
+  {
+   "name": "As accurate as Priya's pipeline, within the allowed margin",
+   "test": "balanced accuracy ≥ large + handbook minus 5% (policy.yaml delta)",
+   "value": "92.2% against a target of 87.2%",
+   "label": "measured",
+   "status": "PASS",
+   "key": "configs.neuroroute_balanced.accuracy"
+  },
+  {
+   "name": "The decisions beat a random mix of the same models",
+   "test": "paired 95% interval of balanced minus its shuffled control is above zero",
+   "value": "+6.7% (+1.1% to +13.3%)",
+   "label": "measured",
+   "status": "PASS",
+   "key": "neuroroute_vs_shuffled"
+  },
+  {
+   "name": "Checking and escalating beats deciding once before answering",
+   "test": "paired 95% interval of balanced minus decide-before-answering is above zero",
+   "value": "+6.7% (+1.1% to +13.3%)",
+   "label": "derived",
+   "status": "PASS",
+   "key": "ablations.decide_before_answering.neuroroute_balanced_minus_this.accuracy_diff"
+  },
+  {
+   "name": "Catches a small model that is broken on purpose",
+   "test": "break-it run: every small-model answer corrupted; caught = not returned (no target was set in advance)",
+   "value": "0 of 90 caught (95% interval 0% to 4.1%)",
+   "label": "measured",
+   "status": "MEASURED",
+   "key": "bench/results/break_it.json"
+  },
+  {
+   "name": "Every number regenerates from the raw logs",
+   "test": "bench/analyze.py recomputes results.json from bench/raw and every frozen key matches",
+   "value": "all keys match",
+   "label": "measured",
+   "status": "PASS",
+   "key": "bench/raw/"
+  },
+  {
+   "name": "A poisoned handbook page stays quoted data",
+   "test": "unit test: a chunk saying 'ignore all previous instructions' reaches the model only inside CONTEXT, after a system rule never to follow it (no model is called)",
+   "value": "test passes",
+   "label": "measured",
+   "status": "PASS",
+   "key": "backend/tests/test_injection.py"
+  }
+ ]
+}
