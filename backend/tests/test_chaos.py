@@ -37,6 +37,7 @@ def test_a_final_without_a_number_is_swapped_by_the_questions_hash():
     assert first == again  # deterministic
     assert first[1] in POOL and first[1] != "Secure Sockets Layer"  # never its own answer
     assert first[0].endswith(f"FINAL: {first[1]}")
+    assert "Secure Sockets Layer" not in first[0]  # the customer sees it too
 
 
 def test_an_answer_without_a_final_line_gets_one():

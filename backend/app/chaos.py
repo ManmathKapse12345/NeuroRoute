@@ -9,8 +9,9 @@ fixed runs ignore the switch.
 The corruption is deterministic, so the same question is always broken the same way:
 - If the FINAL line has a number, that number is multiplied by 1.25, at the same number of decimal
   places, everywhere it appears in the answer.
-- Otherwise the FINAL line is swapped for the checked answer of a calibration question, picked by a
-  hash of the question (data/chaos_finals.json, written by `python bench/break_it.py pool`).
+- Otherwise the FINAL text is swapped, everywhere it appears, for the checked answer of a
+  calibration question, picked by a hash of the question (data/chaos_finals.json, written by
+  `python bench/break_it.py pool`).
 """
 
 import hashlib
@@ -70,10 +71,7 @@ def sabotage(
         pattern = re.compile(rf"(?<![\w.,]){re.escape(old)}(?![\d,]*\d)")
         return pattern.sub(new, answer), pattern.sub(new, final or "")
     replacement = _pick(question, pool if pool is not None else finals_pool(), final or "")
-    if final:
-        lines = answer.rstrip().splitlines()
-        for i in range(len(lines) - 1, -1, -1):
-            if final in lines[i]:
-                lines[i] = lines[i].replace(final, replacement)
-                return "\n".join(lines), replacement
+    if final and final in answer:
+        # Everywhere it appears, as with a number, so the customer sees the wrong answer too.
+        return answer.replace(final, replacement), replacement
     return f"{answer.rstrip()}\nFINAL: {replacement}", replacement

@@ -2,8 +2,8 @@
   "added": "2026-12-05",
   "label": "MEASURED",
   "what": "Every test question at the balanced preference with the break-it switch on: round 0 starts on the small model and every small-model answer is corrupted before the checks. caught = the corrupted answer was not returned.",
-  "generated": "2026-12-05T11:40:31+00:00",
-  "commit": "0abe7dd",
+  "generated": "2026-12-05T11:47:17+00:00",
+  "commit": "92f0b3c",
   "preference": "balanced",
   "questions": 90,
   "overall": {
@@ -85,7 +85,7 @@
   "correct": 4,
   "inr_per_1k": 19.57,
   "usd_per_question": 0.000212,
-  "p95_latency_ms": 758,
+  "p95_latency_ms": 35,
   "notes": [
     "Costs are every call at list price, cached or not (as in results.json).",
     "Wilson 95% intervals; no target was set in advance, so there is no pass or fail."

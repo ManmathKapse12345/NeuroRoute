@@ -75,11 +75,14 @@ class Api:
     def __init__(self, base_url: str) -> None:
         self.base_url = base_url
         self._traces: dict[str, dict[str, Any]] = {}
+        self._broken: dict[str, Any] | None = None
 
-    def request(self, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
-        """GET `path` (or POST `body` as JSON) and parse the JSON reply."""
+    def request(
+        self, path: str, body: dict[str, Any] | None = None, extra: dict[str, str] | None = None
+    ) -> dict[str, Any]:
+        """GET `path` (or POST `body` as JSON, with `extra` headers) and parse the JSON reply."""
         data = json.dumps(body).encode("utf-8") if body is not None else None
-        headers = {"Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json", **(extra or {})}
         request = urllib.request.Request(f"{self.base_url}{path}", data=data, headers=headers)
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
@@ -99,6 +102,14 @@ class Api:
             answer = self.request("/v1/route", {"query": question})
             self._traces[question] = self.request(f"/v1/traces/{answer['trace_id']}")
         return self._traces[question]
+
+    def broken_trace(self, question: str) -> dict[str, Any]:
+        """Ask with the break-it switch on (blueprint 18, U1); kept apart from the plain traces."""
+        if self._broken is None:
+            extra = {"X-NeuroRoute-Chaos": "break-small"}
+            answer = self.request("/v1/route", {"query": question}, extra)
+            self._broken = self.request(f"/v1/traces/{answer['trace_id']}")
+        return self._broken
 
 
 def nodes(trace: dict[str, Any], node_type: str) -> list[dict[str, Any]]:
@@ -189,6 +200,33 @@ def check_billing(api: Api) -> tuple[bool, str]:
     detail = (
         f"rounds {path}; {len(calculations)} calculator call(s); "
         f"escalations {escalations or 'none'}; verdicts {verdicts or 'none'}"
+    )
+    return ok, detail
+
+
+def check_break_it(api: Api) -> tuple[bool, str]:
+    """Moment U1: with the break-it switch on, the refund question starts on the small model, its
+    answer is corrupted, and the reasons say whether the safety net caught it. A miss passes: the
+    point is to show the failure mode as measured (bench/results/break_it.json), never to tune
+    for a catch. The served catch rate must be labelled MEASURED."""
+    trace = api.broken_trace(HANDBOOK_QUESTION)
+    broken = [n for n in nodes(trace, "generate") if n.get("sabotaged")]
+    reasons = (trace.get("receipt") or {}).get("reasons", [])
+    verdict = next((r for r in reasons if "corrupted answer" in r), None)
+    served = api.request("/v1/break_it")
+    overall = served.get("overall", {})
+    ok = (
+        bool(trace.get("sabotaged"))
+        and bool(broken)
+        and all(n["tier"] == "S" for n in broken)
+        and verdict is not None
+        and served.get("label") == "MEASURED"
+    )
+    outcome = "caught" if verdict and "was caught" in verdict else "missed"
+    detail = (
+        f"starts on {trace['rounds'][0]['plan']['tier']}; {len(broken)} corrupted answer(s); "
+        f"{outcome} ({verdict or 'no reason line'}); benchmark {overall.get('caught')}/"
+        f"{overall.get('n')} caught ({served.get('label')})"
     )
     return ok, detail
 
@@ -289,6 +327,7 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("3", "A refund question searches the handbook and cites real chunks", check_handbook),
     ("4", "A billing question escalates and is double-checked", check_billing),
     ("2-4", "The three demo questions draw three different graphs", check_three_graphs),
+    ("U1", "Break-it switch: a corrupted small-model answer, caught or not", check_break_it),
     (
         "5",
         "A receipt beside every answer (cost, fixed-pipeline estimate, ₹, reasons)",

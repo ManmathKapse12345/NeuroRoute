@@ -10,6 +10,7 @@ from scripts.demo_check import (
     PREFERENCES,
     Api,
     check_billing,
+    check_break_it,
     check_general,
     check_handbook,
     check_receipts,
@@ -46,7 +47,11 @@ class CannedApi(Api):
         self.canned = list(traces.items())
         self.asked: list[str] = []
 
-    def request(self, path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    def request(
+        self, path: str, body: dict[str, Any] | None = None, extra: dict[str, str] | None = None
+    ) -> dict[str, Any]:
+        if path == "/v1/break_it":
+            return {"label": "MEASURED", "overall": {"caught": 0, "n": 90}}
         if path == "/v1/route":
             assert body is not None
             self.asked.append(body["query"])
@@ -242,3 +247,13 @@ def test_moment_7_wants_every_example_recorded_at_every_preference():
     unlabelled = recordings()
     unlabelled["general.cost"] = {**unlabelled["general.cost"], "recorded": False}
     assert not check_recorded(RecordedApi(unlabelled))[0]
+
+
+def test_the_break_it_moment_passes_on_a_miss_but_needs_the_corruption():
+    broken = trace()
+    broken["sabotaged"] = True
+    broken["rounds"][0]["nodes"][0]["sabotaged"] = True
+    broken["receipt"] = {"reasons": ["Nothing caught the corrupted answer, so it was returned."]}
+    ok, detail = check_break_it(CannedApi({HANDBOOK_QUESTION: broken}))
+    assert ok and "missed" in detail
+    assert not check_break_it(CannedApi({HANDBOOK_QUESTION: trace()}))[0]  # switch didn't fire
