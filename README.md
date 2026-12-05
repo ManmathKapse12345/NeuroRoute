@@ -226,8 +226,14 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
   `/trace/<id>` links) and the response cache last only until the next deploy or restart. Until
   then, the same question at the same preference gets the same answer again, from the cache.
 - **Handbook search can miss a page.** Search takes the 5 closest passages, so for the demo's
-  billing question it misses the price list with Starter's price; the answer gives the proration
-  formula instead of an amount, and the double-check accepts that.
+  billing question it misses the price list with Starter's price and there is no amount to give. A
+  live run escalates and is marked unsure, or answers with the proration formula, as the recorded
+  runs do; the double-check can accept an answer that gives no amount.
+- **The safety net can miss.** Two cases seen in live checks outside the benchmark (5 Dec): the
+  large model's final line was a question asking for the missing Starter price, and it was marked
+  sure; and an answer to "this month's total" left out the subscription and the GST on extra users,
+  yet the double-check called it correct and it was marked sure. "Sure" means likely right, not
+  guaranteed.
 - **The recorded fallback covers only the three example questions;** any other question needs the
   live service.
 - **Answers render basic Markdown** (lists, bold, code, links) but not tables.
