@@ -55,7 +55,7 @@ which `bench/analyze.py` generates from the raw logs. Frozen at 02:44 IST on 4 D
 Latency runs on a virtual clock: each model call counts at its first live latency. Cost counts every
 call at list price, cached or not, so actual spend was lower. Every other setup (the small and
 medium models with the handbook, the other two preferences, the shuffled controls and the oracle)
-is on the Benchmark page and in [`bench/results/results.json`](bench/results/results.json).
+is on the Evidence page and in [`bench/results/results.json`](bench/results/results.json).
 
 ## How it works
 
@@ -213,7 +213,7 @@ python bench/proof.py                                      # the proof panel's d
 `bench/analyze.py` writes [`bench/results/results.json`](bench/results/results.json), its
 byte-identical copy `backend/data/results.json` (the API is deployed from `backend/` alone, and
 `GET /v1/benchmark` serves this copy) and [`pitch_numbers.md`](bench/results/pitch_numbers.md). The
-Benchmark page shows `results.json` as written and computes no numbers itself.
+Evidence page shows `results.json` as written and computes no numbers itself.
 
 The confidence model is a logistic regression over 14 signals read from each answer's trace (the
 double-check's verdict, agreement with the previous answer, whether the cited handbook text backs
