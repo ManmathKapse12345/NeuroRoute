@@ -1,57 +1,62 @@
 @import 'tailwindcss';
 
+/* The UI is dark only: `dark:` styles apply under <html class="dark">, whatever the OS prefers. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. The slate scale is re-tuned to a navy ramp, so every component shares one ground,
+ * panel, line and ink. Accents by meaning: cyan acts, violet marks escalation, emerald passed,
+ * amber unsure, rose failed.
+ */
+@theme {
+  --font-sans: 'Geist Variable', Inter, ui-sans-serif, system-ui, sans-serif;
+  --color-slate-50: #f4f7fc;
+  --color-slate-100: #e8eef9;
+  --color-slate-200: #d3ddee;
+  --color-slate-300: #b4c1da;
+  --color-slate-400: #8896b4;
+  --color-slate-500: #72809f;
+  --color-slate-600: #4a5877;
+  --color-slate-700: #2b3855;
+  --color-slate-800: #1c2740;
+  --color-slate-900: #111a2e;
+  --color-slate-950: #090e1a;
+  --color-accent: #22d3ee;
+  --color-accent-strong: #67e8f9;
+  --color-accent-ink: #05222b;
+  --color-violet-accent: #a78bfa;
+}
+
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 }
 
 /*
- * Chart and graph colours, by role. Each set was checked with the dataviz palette validator (CVD
- * separation, normal-vision floor, contrast) in both modes; dark mode has its own steps.
- * - NeuroRoute's three preferences and the three model tiers are ordered, so each is a one-hue
- *   ramp, light to dark (cost first / small model is lightest).
- * - Shuffled control and oracle take the next categorical slots (orange, aqua); fixed setups are
- *   a neutral grey. Charts never rely on colour alone: legends, labels, shapes and a table view.
+ * Chart and graph colours, by role. NeuroRoute's three preferences and the three model tiers are
+ * ordered, so each is a one-hue ramp (cost first / small model is darkest on this ground).
+ * Shuffled control and oracle take other hues; fixed setups are grey. Charts never rely on colour
+ * alone: legends, labels, shapes and a table view.
  */
 :root {
-  --surface: #ffffff;
-  --ink-2: #666666;
-  --grid: #e7e7e7;
-  --axis: #c2c2c2;
+  --surface: #090e1a;
+  --ink-2: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
   --fixed: #8a8a8a;
-  --nr-cost: #6aabf1;
-  --nr-balanced: #257de0;
-  --nr-quality: #0f4a96;
-  --shuffled: #f47230;
-  --oracle: #00b894;
-  --split-test: #257de0;
-  --split-cal: #00b894;
-  --tier-s: #6aabf1;
-  --tier-m: #257de0;
-  --tier-l: #0f4a96;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --surface: #020617;
-    --ink-2: #9c9c9c;
-    --grid: #303030;
-    --axis: #474747;
-    --fixed: #8a8a8a;
-    --nr-cost: #1b64be;
-    --nr-balanced: #338ced;
-    --nr-quality: #9dc8f7;
-    --shuffled: #e76624;
-    --oracle: #00a888;
-    --split-test: #338ced;
-    --split-cal: #00a888;
-    --tier-s: #1b64be;
-    --tier-m: #338ced;
-    --tier-l: #9dc8f7;
-  }
+  --nr-cost: #1b64be;
+  --nr-balanced: #338ced;
+  --nr-quality: #9dc8f7;
+  --shuffled: #e76624;
+  --oracle: #00a888;
+  --split-test: #338ced;
+  --split-cal: #00a888;
+  --tier-s: #1b64be;
+  --tier-m: #338ced;
+  --tier-l: #9dc8f7;
 }
 
 body {
-  @apply bg-white text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  @apply bg-slate-950 text-slate-100 antialiased;
 }
 
 /* Answers rendered from Markdown (Explain.tsx): Tailwind's reset removes list markers and
@@ -78,4 +83,19 @@ body {
 }
 .answer a {
   @apply underline underline-offset-2;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  @apply inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50;
+}
+.btn-quiet {
+  @apply inline-flex items-center justify-center rounded-lg border border-slate-700 px-3 py-1.5 text-sm hover:border-slate-500 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50;
+}
+.panel {
+  @apply rounded-xl border border-slate-800 bg-slate-900/60;
 }

@@ -93,3 +93,4 @@ datasets and services. This file is updated in the same commit that adds each on
 | dagre (@dagrejs/dagre, with @dagrejs/graphlib) | MIT | Lays out the replay graph |
 | openapi-typescript, run through npx with TypeScript 5.9 (not an installed dependency) | MIT; Apache-2.0 | Generates the UI's API types from FastAPI's OpenAPI schema (`npm run api-types`) |
 | react-markdown 10.1.0, with the unified, remark and rehype packages it pulls in (81 packages: 80 MIT, 1 ISC) | MIT; ISC | Shows answers as Markdown in the Playground and the Trace page; raw HTML in an answer is dropped, never rendered |
+| Geist typeface, via @fontsource-variable/geist 5.3.0 (added 5 Dec) | OFL-1.1 | The UI's font, bundled with the build; nothing is fetched from a font service |
