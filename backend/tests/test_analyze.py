@@ -315,6 +315,20 @@ def test_the_committed_checks_match_the_raw_logs():
     assert versus["cost_ratio"]["value"] == pytest.approx(54.71 / 39.76, abs=0.01)
 
 
+def test_pitch_numbers_carry_the_break_it_result_from_its_own_file():
+    """Pitch numbers may only come from pitch_numbers.md, so the break-it catch rate is a row."""
+    results = json.loads((REPO / "bench" / "results" / "results.json").read_text("utf-8"))
+    report = json.loads((REPO / "bench" / "results" / "break_it.json").read_text("utf-8"))
+    row = next(x for x in pitch_numbers(results, report).splitlines() if "Break-it" in x)
+    assert "0 of 90 caught (Wilson 95% interval 0.0% to 4.1%)" in row
+    assert "0 of 86 that made the answer wrong" in row
+    assert "(added 2026-12-05)" in row and "| measured | 90 |" in row
+    assert "`bench/results/break_it.json: overall`" in row
+    assert "Break-it" not in pitch_numbers(results)  # no report, no row
+    committed = (REPO / "bench" / "results" / "pitch_numbers.md").read_text("utf-8")
+    assert row in committed.splitlines()
+
+
 def test_the_proof_panel_states_the_comparisons_it_loses():
     proof = json.loads((REPO / "bench" / "results" / "proof.json").read_text("utf-8"))
     claims = {c["name"]: c for c in proof["claims"]}

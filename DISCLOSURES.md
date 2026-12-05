@@ -57,7 +57,8 @@ datasets and services. This file is updated in the same commit that adds each on
   fixes I approved from it were written by Claude Code: the added comparisons in `results.json`
   (`bench/analyze.py --add-checks`, no new model calls), the medium-model and second-model sections
   in the UI, the corrected claims in the proof panel and README, and the badge wording ("accepted",
-  "checked by a second model"). No result, prompt or threshold changed.
+  "checked by a second model"). It also added the break-it row to `pitch_numbers.md`, copied by
+  script from `break_it.json`. No result, prompt or threshold changed.
 
 ## APIs and models
 

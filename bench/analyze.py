@@ -69,6 +69,7 @@ from bench.run import (
 RESULTS_DIR = REPO / "bench" / "results"
 RESULTS_FILE = RESULTS_DIR / "results.json"
 PITCH_FILE = RESULTS_DIR / "pitch_numbers.md"
+BREAK_FILE = RESULTS_DIR / "break_it.json"  # written by bench/break_it.py; only read here
 CALIBRATION_FILE = RESULTS_DIR / "calibration.json"
 # The API is deployed from backend/ alone: GET /v1/benchmark serves this byte-identical copy.
 API_COPY = REPO / "backend" / "data" / "results.json"
@@ -864,6 +865,22 @@ def _check_rows(results: dict[str, Any], row: Any) -> None:
         )
 
 
+def _break_row(report: dict[str, Any], row: Any) -> None:
+    """The break-it catch rate. It has its own run and file, but pitch numbers may only be quoted
+    from pitch_numbers.md, so it is copied into a row, as measured."""
+    o = report["overall"]
+    low, high = o["wilson_95"]
+    row(
+        f"Break-it: corrupted small-model answers caught, {report['preference']} "
+        f"(added {report['added']})",
+        f"{o['caught']} of {o['n']} caught (Wilson 95% interval {low:.1%} to {high:.1%}); "
+        f"{o['wrong_corruptions_caught']} of {o['wrong_corruptions']} that made the answer wrong",
+        report["label"].lower(),
+        f"bench/results/{BREAK_FILE.name}: overall",
+        o["n"],
+    )
+
+
 # ---- Pitch numbers (blueprint 17) ------------------------------------------------------------
 
 
@@ -874,8 +891,9 @@ def _pct(x: dict[str, Any]) -> str:
     return text
 
 
-def pitch_numbers(results: dict[str, Any]) -> str:
-    """Each headline number with its label, n, interval, results.json key and commit."""
+def pitch_numbers(results: dict[str, Any], break_it: dict[str, Any] | None = None) -> str:
+    """Each headline number with its label, n, interval, results.json key and commit; the
+    break-it row, when its report is given, names its own file."""
     c = results["configs"]
     commit = (results["frozen"] or results["generated"])["commit"]
     n = results["questions"]
@@ -1006,6 +1024,8 @@ def pitch_numbers(results: dict[str, Any]) -> str:
         )
     if "checks" in results:
         _check_rows(results, row)
+    if break_it is not None:
+        _break_row(break_it, row)
     lines += ["", "Notes:", *(f"- {note}" for note in results["notes"]), ""]
     return "\n".join(lines)
 
@@ -1052,7 +1072,8 @@ def write(results: dict[str, Any]) -> None:
     text = json.dumps(results, indent=1, ensure_ascii=False, allow_nan=False) + "\n"
     for path in (RESULTS_FILE, API_COPY):
         path.write_text(text, encoding="utf-8", newline="\n")
-    PITCH_FILE.write_text(pitch_numbers(results), encoding="utf-8", newline="\n")
+    report = json.loads(BREAK_FILE.read_text("utf-8")) if BREAK_FILE.exists() else None
+    PITCH_FILE.write_text(pitch_numbers(results, report), encoding="utf-8", newline="\n")
 
 
 def main(argv: list[str] | None = None) -> int:
