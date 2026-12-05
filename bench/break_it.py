@@ -17,8 +17,9 @@ rate; the weak categories are reported as they are.
 - missed: NeuroRoute returned a corrupted answer.
 
 Outputs (added=2026-12-05; the 4 Dec results are not touched):
-- bench/raw/break_it.jsonl: one graded record per question with its full trace. The model calls
-  are appended to bench/raw/calls.jsonl like every other run's, so a fresh clone can replay them.
+- bench/raw/break_it.jsonl: one graded record per question with its full trace.
+- bench/raw/break_it_calls.jsonl: the model calls it made that calls.jsonl lacks, so a fresh clone
+  can replay it. They are kept apart because the frozen results record calls.jsonl's hash.
 - bench/results/break_it.json and its API copy backend/data/break_it.json: the catch rate with a
   Wilson 95% interval, per category, plus accuracy and cost under sabotage, labelled MEASURED.
 """
@@ -42,16 +43,17 @@ sys.path[:0] = [p for p in (str(REPO), str(REPO / "backend")) if p not in sys.pa
 
 from app import pipeline  # noqa: E402
 from app.chaos import BREAK_SMALL, POOL_PATH  # noqa: E402
+from app.providers.cache import ResponseCache  # noqa: E402
 from app.providers.pricing import inr_per_1k  # noqa: E402
 from app.schemas import RouteRequest, Trace  # noqa: E402
 from app.settings import Settings, get_settings  # noqa: E402
 from bench.run import (  # noqa: E402
+    CALLS_FILE,
     CATEGORIES,
     RAW_DIR,
     SpendGuard,
     append_record,
     build_services,
-    export_calls,
     import_calls,
     item_record,
     load_items,
@@ -61,6 +63,7 @@ from bench.run import (  # noqa: E402
     openrouter_usage,
     path_text,
     provider_failure,
+    record_keys,
     refusing_http_client,
     replay_settings,
     with_judges,
@@ -69,6 +72,7 @@ from bench.run import (  # noqa: E402
 
 RUN = "break_it"
 PREFERENCE = "balanced"
+CALLS_PATH = RAW_DIR / "break_it_calls.jsonl"
 RESULTS_PATH = REPO / "bench" / "results" / "break_it.json"
 API_COPY = REPO / "backend" / "data" / "break_it.json"
 ADDED = "2026-12-05"
@@ -85,6 +89,26 @@ def test_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def request(query: str) -> RouteRequest:
     return RouteRequest(query=query, preference=PREFERENCE, chaos=BREAK_SMALL)
+
+
+def load_calls(cache: ResponseCache) -> None:
+    """The frozen runs' calls, then this run's own."""
+    import_calls(cache, RAW_DIR)
+    if CALLS_PATH.exists():
+        lines = CALLS_PATH.read_text("utf-8").splitlines()
+        cache.import_rows([json.loads(line) for line in lines if line])
+
+
+def save_calls(records: list[dict[str, Any]], cache: ResponseCache) -> None:
+    """Append to break_it_calls.jsonl the calls these records used that neither file has."""
+    have: set[str] = set()
+    for path in (RAW_DIR / CALLS_FILE, CALLS_PATH):
+        if path.exists():
+            have |= {json.loads(x)["key"] for x in path.read_text("utf-8").splitlines() if x}
+    wanted = list(dict.fromkeys(k for r in records for k in record_keys(r) if k not in have))
+    with CALLS_PATH.open("a", encoding="utf-8", newline="\n") as f:
+        for row in cache.export_rows(wanted):
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
 # ---- The replacement pool ---------------------------------------------------------------------
@@ -264,7 +288,7 @@ async def estimate(items: list[dict[str, Any]], settings: Settings) -> None:
     services, cache = build_services(replay_settings(settings), "read", http)
     services = with_judges(services)
     try:
-        import_calls(cache, RAW_DIR)
+        load_calls(cache)
         misses = 0
         questions = 0
         for item in test_items(items):
@@ -302,7 +326,7 @@ async def run(items: list[dict[str, Any]], settings: Settings) -> int:
     print(f"break_it: {len(todo)} question(s) to run; ${guard.spent_usd:.4f} spent so far")
     stop = None
     try:
-        import_calls(cache, RAW_DIR)
+        load_calls(cache)
         known = cache.keys()
         for n, item in enumerate(todo, 1):
             if not guard.allows(0.05):
@@ -327,7 +351,7 @@ async def run(items: list[dict[str, Any]], settings: Settings) -> int:
                 await guard.refresh()
     finally:
         write_records(RUN, records, [i["id"] for i in order], RAW_DIR)
-        export_calls(list(records.values()), cache, RAW_DIR)
+        save_calls(list(records.values()), cache)
         await services.client.aclose()
         cache.close()
     print(f"Total spend ${guard.spent_usd:.4f}")
