@@ -1,7 +1,7 @@
 {
  "added": "2026-12-05",
- "generated": "2026-12-05T11:56:11+00:00",
- "commit": "806762a",
+ "generated": "2026-12-05T14:26:30+00:00",
+ "commit": "c68a637",
  "preference": "balanced",
  "questions": 90,
  "wrong": [
@@ -153,8 +153,16 @@
    "key": "neuroroute_vs_shuffled"
   },
   {
-   "name": "Checking and escalating beats deciding once before answering",
-   "test": "paired 95% interval of balanced minus decide-before-answering is above zero",
+   "name": "Costs less than always using the medium model",
+   "test": "paired 95% interval of balanced cost over medium + handbook is below 1",
+   "value": "1.38 times its cost (0.96 to 1.89), accuracy difference +0.0%",
+   "label": "estimated",
+   "status": "MISS",
+   "key": "checks.static_medium.neuroroute_balanced_minus_this.cost_ratio"
+  },
+  {
+   "name": "Beats deciding once before answering, with a different first plan",
+   "test": "paired 95% interval of balanced minus decide-before-answering is above zero; the other side uses the fixed runs' answers, so this is not the effect of checking alone (NeuroRoute's own answers: 79 right at first, 83 at the end)",
    "value": "+6.7% (+1.1% to +13.3%)",
    "label": "derived",
    "status": "PASS",
@@ -167,6 +175,14 @@
    "label": "measured",
    "status": "MEASURED",
    "key": "bench/results/break_it.json"
+  },
+  {
+   "name": "The second-model check catches wrong answers",
+   "test": "double-checked rounds with a known grade: wrong answers it judged incorrect (no target was set in advance)",
+   "value": "1 of 11 on test questions (best quality); 6 of 60 on calibration walks",
+   "label": "derived",
+   "status": "MEASURED",
+   "key": "checks.verifier"
   },
   {
    "name": "Every number regenerates from the raw logs",

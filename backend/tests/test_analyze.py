@@ -15,6 +15,7 @@ from bench.analyze import (
     pitch_numbers,
     projection,
     shuffled,
+    verdict_counts,
     virtual_ms,
 )
 from bench.run import ROUTED
@@ -263,3 +264,62 @@ def test_the_committed_ablation_is_added_beside_the_frozen_numbers():
     assert results["frozen"]["at"] == "2026-12-03T21:14:39+00:00"  # the 4 Dec stamp stays
     ablation_block = results["ablations"]["decide_before_answering"]
     assert ablation_block["added"] == "2026-12-05" and ablation_block["label"] == "derived"
+
+
+# ---- Checks added after the judge-style review (5 Dec) ---------------------------------------
+
+
+def judged_rounds(*rounds: tuple[bool, str | None]) -> dict:
+    """A logged record: per round, whether its answer was right and the second model's verdict."""
+    nodes = [
+        [{"type": "verify", "verdict": {"verdict": v}}] if v else [{"type": "generate"}]
+        for _, v in rounds
+    ]
+    return {
+        "correct": rounds[-1][0],
+        "rounds": [{"correct": right} for right, _ in rounds],
+        "trace": {"rounds": [{"nodes": n} for n in nodes]},
+    }
+
+
+def test_verdict_counts_split_wrong_and_right_answers():
+    records = [
+        judged_rounds((False, "correct")),
+        judged_rounds((False, "incorrect"), (True, "correct")),
+        judged_rounds((False, "unsure")),
+        judged_rounds((True, "incorrect")),
+        judged_rounds((True, None)),
+    ]
+    assert verdict_counts(records) == {
+        "wrong": 3, "wrong_flagged": 1, "wrong_unsure": 1, "wrong_passed": 1,
+        "right": 2, "right_flagged": 1,
+    }  # fmt: skip
+
+
+def test_the_committed_checks_match_the_raw_logs():
+    """The numbers were first counted by a separate script; this pins the committed block."""
+    results = json.loads((REPO / "bench" / "results" / "results.json").read_text("utf-8"))
+    assert results["frozen"]["at"] == "2026-12-03T21:14:39+00:00"
+    block = results["checks"]
+    assert block["added"] == "2026-12-05" and block["label"] == "derived"
+    own = block["own_trace"]
+    assert (own["first_answer_right"], own["final_right"]) == (79, 83)
+    assert (own["second_round"], own["fixed"], own["broken"]) == (6, 4, 0)
+    quality = block["verifier"]["quality_test"]
+    assert (quality["wrong"], quality["wrong_flagged"], quality["wrong_passed"]) == (11, 1, 9)
+    assert (quality["right"], quality["right_flagged"]) == (83, 3)
+    walks = block["verifier"]["calibration_walks"]
+    assert (walks["wrong"], walks["wrong_flagged"], walks["wrong_passed"]) == (60, 6, 51)
+    versus = block["static_medium"]["neuroroute_balanced_minus_this"]
+    assert versus["accuracy_diff"]["value"] == 0
+    assert versus["cost_ratio"]["value"] == pytest.approx(54.71 / 39.76, abs=0.01)
+
+
+def test_the_proof_panel_states_the_comparisons_it_loses():
+    proof = json.loads((REPO / "bench" / "results" / "proof.json").read_text("utf-8"))
+    claims = {c["name"]: c for c in proof["claims"]}
+    assert claims["Costs less than always using the medium model"]["status"] == "MISS"
+    check = claims["The second-model check catches wrong answers"]
+    assert check["status"] == "MEASURED" and "1 of 11" in check["value"]
+    ablation_claim = claims["Beats deciding once before answering, with a different first plan"]
+    assert "own answers" in ablation_claim["test"]

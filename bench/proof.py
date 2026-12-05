@@ -152,6 +152,38 @@ def injection_test() -> dict[str, str]:
     )
 
 
+def medium_claim(results: dict[str, Any]) -> dict[str, str]:
+    """The baseline NeuroRoute loses to: always the medium model with the handbook."""
+    versus = results["checks"]["static_medium"]["neuroroute_balanced_minus_this"]
+    ratio = versus["cost_ratio"]
+    low, high = ratio["ci95"]
+    return claim(
+        "Costs less than always using the medium model",
+        "paired 95% interval of balanced cost over medium + handbook is below 1",
+        f"{ratio['value']:.2f} times its cost ({low:.2f} to {high:.2f}), "
+        f"accuracy difference {versus['accuracy_diff']['value']:+.1%}",
+        "estimated",
+        "PASS" if high < 1 else "MISS",
+        "checks.static_medium.neuroroute_balanced_minus_this.cost_ratio",
+    )
+
+
+def verifier_claim(results: dict[str, Any]) -> dict[str, str]:
+    """How often the second model flags a wrong answer; no target was set in advance."""
+    quality = results["checks"]["verifier"]["quality_test"]
+    walks = results["checks"]["verifier"]["calibration_walks"]
+    return claim(
+        "The second-model check catches wrong answers",
+        "double-checked rounds with a known grade: wrong answers it judged incorrect (no target "
+        "was set in advance)",
+        f"{quality['wrong_flagged']} of {quality['wrong']} on test questions (best quality); "
+        f"{walks['wrong_flagged']} of {walks['wrong']} on calibration walks",
+        "derived",
+        "MEASURED",
+        "checks.verifier",
+    )
+
+
 def claims(items: list[dict[str, Any]], settings: Settings) -> list[dict[str, str]]:
     results = json.loads(RESULTS_FILE.read_text("utf-8"))
     c = results["configs"]
@@ -160,6 +192,7 @@ def claims(items: list[dict[str, Any]], settings: Settings) -> list[dict[str, st
     acc = c[HEADLINE]["accuracy"]["value"]
     shuffled = results["neuroroute_vs_shuffled"]
     ablation = results["ablations"][ABLATION]["neuroroute_balanced_minus_this"]["accuracy_diff"]
+    own = results["checks"]["own_trace"]
     broken = json.loads(BREAK_IT_FILE.read_text("utf-8"))["overall"]
     low, high = broken["wilson_95"]
     return [
@@ -180,9 +213,13 @@ def claims(items: list[dict[str, Any]], settings: Settings) -> list[dict[str, st
             "PASS" if shuffled["ci95"][0] > 0 else "MISS",
             "neuroroute_vs_shuffled",
         ),
+        medium_claim(results),
         claim(
-            "Checking and escalating beats deciding once before answering",
-            "paired 95% interval of balanced minus decide-before-answering is above zero",
+            "Beats deciding once before answering, with a different first plan",
+            "paired 95% interval of balanced minus decide-before-answering is above zero; the "
+            "other side uses the fixed runs' answers, so this is not the effect of checking "
+            f"alone (NeuroRoute's own answers: {own['first_answer_right']} right at first, "
+            f"{own['final_right']} at the end)",
             f"{ablation['value']:+.1%} ({ablation['ci95'][0]:+.1%} to {ablation['ci95'][1]:+.1%})",
             "derived",
             "PASS" if ablation["ci95"][0] > 0 else "MISS",
@@ -197,6 +234,7 @@ def claims(items: list[dict[str, Any]], settings: Settings) -> list[dict[str, st
             "MEASURED",
             "bench/results/break_it.json",
         ),
+        verifier_claim(results),
         regenerates(items, settings, results),
         injection_test(),
     ]

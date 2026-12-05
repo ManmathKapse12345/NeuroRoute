@@ -5,6 +5,7 @@ Usage, from the repo root with backend/.venv active:
     python bench/analyze.py --allow-partial  # the same over the questions every run has logged
     python bench/analyze.py --freeze         # frozen: a clean tree; records commit and hashes
     python bench/analyze.py --add-ablation   # add the 5 Dec ablation; the frozen numbers stay
+    python bench/analyze.py --add-checks     # add the 5 Dec checks the same way
     python bench/analyze.py --project --per-day 5000 --mix 50:30:20
                                              # Priya's projected monthly cost (printed only)
 
@@ -697,6 +698,172 @@ def add_ablation(items: list[dict[str, Any]], settings: Settings) -> int:
     return 0
 
 
+# ---- Checks, added 5 Dec after a judge-style review ------------------------------------------
+
+STATIC_MEDIUM = "fixed_M_rag"  # always the medium model with the handbook: the strongest fixed run
+
+
+def verdict_counts(records: list[dict[str, Any]]) -> dict[str, int]:
+    """How the second model judged answers whose grade is known: every double-checked round.
+
+    "flagged" is a verdict of incorrect; on a wrong answer that is a catch, on a right one a
+    false alarm. "passed" is a wrong answer judged correct.
+    """
+    seen: Counter[tuple[bool, str]] = Counter()
+    for record in records:
+        for graded, traced in zip(record["rounds"], record["trace"]["rounds"], strict=True):
+            for node_ in traced["nodes"]:
+                if node_["type"] == "verify" and node_.get("verdict"):
+                    seen[bool(graded["correct"]), node_["verdict"]["verdict"]] += 1
+    return {
+        "wrong": sum(n for (right, _), n in seen.items() if not right),
+        "wrong_flagged": seen[False, "incorrect"],
+        "wrong_unsure": seen[False, "unsure"],
+        "wrong_passed": seen[False, "correct"],
+        "right": sum(n for (right, _), n in seen.items() if right),
+        "right_flagged": seen[True, "incorrect"],
+    }
+
+
+def checks(items: list[dict[str, Any]], settings: Settings, raw: Path = RAW_DIR) -> dict:
+    """Three comparisons the frozen headline leaves out, from the same logs and resamples:
+    NeuroRoute against always using the medium model; NeuroRoute's own first answers against its
+    final ones; and how often the second model caught a wrong answer."""
+    policy: AnalysisPolicy = settings.policy.analysis
+    ids = sorted(i["id"] for i in items if i["split"] == "test")
+    records = {run: load_records(run, raw) for run in (STATIC_MEDIUM, HEADLINE)}
+    live = call_latencies(raw)
+    medium = column(STATIC_MEDIUM, records[STATIC_MEDIUM], ids, live)
+    headline = column(HEADLINE, records[HEADLINE], ids, live)
+    index = np.random.default_rng(policy.seed).integers(
+        0, len(ids), size=(policy.bootstrap, len(ids))
+    )
+    diff = (headline.correct - medium.correct)[index].mean(axis=1)
+    ratio = headline.cost[index].mean(axis=1) / medium.cost[index].mean(axis=1)
+
+    own = [records[HEADLINE][i] for i in ids]
+    first = np.array([bool(r["rounds"][0]["correct"]) for r in own], dtype=float)
+    final = np.array([bool(r["correct"]) for r in own], dtype=float)
+    gain = (final - first)[index].mean(axis=1)
+
+    quality = load_records("neuroroute_quality", raw)
+    walk_lines = (raw / "calibration_walks.jsonl").read_text("utf-8").splitlines()
+    return {
+        "added": ABLATION_ADDED,
+        "label": "derived",
+        "label_meaning": "recombined from answers already logged in bench/raw; no new model calls",
+        "static_medium": {
+            "run": STATIC_MEDIUM,
+            "neuroroute_balanced_minus_this": {
+                "accuracy_diff": num(
+                    (headline.correct - medium.correct).mean(),
+                    "derived",
+                    interval(diff),
+                    paired=True,
+                ),
+                "cost_ratio": num(
+                    headline.cost.mean() / medium.cost.mean(),
+                    "estimated",
+                    interval(ratio),
+                    paired=True,
+                ),
+            },
+        },
+        "own_trace": {
+            "questions": len(ids),
+            "first_answer_right": int(first.sum()),
+            "final_right": int(final.sum()),
+            "second_round": sum(len(r["rounds"]) > 1 for r in own),
+            "fixed": int(((final == 1) & (first == 0)).sum()),
+            "broken": int(((final == 0) & (first == 1)).sum()),
+            "first_answer_accuracy": num(
+                first.mean(), "derived", interval(first[index].mean(axis=1))
+            ),
+            "gain": num((final - first).mean(), "derived", interval(gain), paired=True),
+        },
+        "verifier": {
+            "quality_test": verdict_counts([quality[i] for i in ids]),
+            "calibration_walks": verdict_counts([json.loads(x) for x in walk_lines if x]),
+        },
+    }
+
+
+def add_checks(items: list[dict[str, Any]], settings: Settings) -> int:
+    """Recompute every frozen number and stop if any differs; otherwise add the checks."""
+    stored = json.loads(RESULTS_FILE.read_text("utf-8"))
+    fresh = json.loads(json.dumps(analyse(items, settings), ensure_ascii=False))
+    differ = [k for k in FROZEN_KEYS if fresh.get(k) != stored.get(k)]
+    if differ:
+        print(f"Not added: recomputing from bench/raw changes {differ}; the frozen file stays.")
+        return 1
+    stored["checks"] = checks(items, settings)
+    write(stored)
+    print("Every frozen number recomputes exactly; added checks (derived).")
+    return 0
+
+
+def _check_rows(results: dict[str, Any], row: Any) -> None:
+    """The pitch rows for the checks: the medium-model baseline, own answers and the verifier."""
+    block, medium = results["checks"], results["configs"][STATIC_MEDIUM]
+    added = f"(added {block['added']})"
+    key = f"configs.{STATIC_MEDIUM}"
+    row(
+        f"Accuracy: {medium['name']} {added}",
+        _pct(medium["accuracy"]),
+        "measured",
+        f"{key}.accuracy",
+    )
+    row(
+        f"₹ per 1,000 questions: {medium['name']} {added}",
+        f"₹{medium['inr_per_1k']['value']:,.2f}",
+        "estimated",
+        f"{key}.inr_per_1k",
+    )
+    row(
+        f"P95 latency: {medium['name']} {added}",
+        f"{medium['latency_ms']['p95']['value'] / 1000:.1f} s",
+        "measured (virtual clock)",
+        f"{key}.latency_ms.p95",
+    )
+    versus = block["static_medium"]["neuroroute_balanced_minus_this"]
+    row(
+        "Accuracy difference, NeuroRoute balanced minus medium + handbook (paired)",
+        _pct(versus["accuracy_diff"]),
+        "derived",
+        "checks.static_medium.neuroroute_balanced_minus_this.accuracy_diff",
+    )
+    ratio = versus["cost_ratio"]
+    row(
+        "Cost ratio, NeuroRoute balanced over medium + handbook (paired)",
+        f"{ratio['value']:.2f} (95% CI {ratio['ci95'][0]:.2f} to {ratio['ci95'][1]:.2f})",
+        "estimated",
+        "checks.static_medium.neuroroute_balanced_minus_this.cost_ratio",
+    )
+    own = block["own_trace"]
+    row(
+        "NeuroRoute balanced's own answers: first against final",
+        f"{own['first_answer_right']} to {own['final_right']} right; {own['second_round']} "
+        f"questions got a second round, {own['fixed']} fixed, {own['broken']} broken; "
+        f"gain {_pct(own['gain'])}",
+        "derived",
+        "checks.own_trace",
+        own["questions"],
+    )
+    for name, where in (
+        ("quality_test", "test split, best quality"),
+        ("calibration_walks", "calibration walks"),
+    ):
+        v = block["verifier"][name]
+        row(
+            f"Second-model check on wrong answers, {where}",
+            f"flagged {v['wrong_flagged']} of {v['wrong']} wrong, passed {v['wrong_passed']}; "
+            f"flagged {v['right_flagged']} of {v['right']} right",
+            "derived",
+            f"checks.verifier.{name}",
+            v["wrong"] + v["right"],
+        )
+
+
 # ---- Pitch numbers (blueprint 17) ------------------------------------------------------------
 
 
@@ -837,6 +1004,8 @@ def pitch_numbers(results: dict[str, Any]) -> str:
             "derived",
             f"{key}.neuroroute_balanced_minus_this.accuracy_diff",
         )
+    if "checks" in results:
+        _check_rows(results, row)
     lines += ["", "Notes:", *(f"- {note}" for note in results["notes"]), ""]
     return "\n".join(lines)
 
@@ -894,6 +1063,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--add-ablation", action="store_true", help="add the 5 Dec ablation to the frozen file"
     )
+    parser.add_argument(
+        "--add-checks", action="store_true", help="add the 5 Dec checks to the frozen file"
+    )
     parser.add_argument("--per-day", type=int, help="questions a day (for --project)")
     parser.add_argument("--mix", help="easy:moderate:complex shares (for --project), no default")
     args = parser.parse_args(argv)
@@ -907,8 +1079,9 @@ def main(argv: list[str] | None = None) -> int:
         print(projection(results, args.per_day, parse_mix(args.mix), days))
         return 0
 
-    if args.add_ablation:
-        code = add_ablation(load_items(), settings)
+    if args.add_ablation or args.add_checks:
+        add = add_checks if args.add_checks else add_ablation
+        code = add(load_items(), settings)
         if code == 0:
             print(PITCH_FILE.read_text("utf-8"))
         return code

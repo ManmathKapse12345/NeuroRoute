@@ -3953,5 +3953,76 @@
     "Intervals use the frozen analysis's bootstrap resamples (paired, same seed)."
    ]
   }
+ },
+ "checks": {
+  "added": "2026-12-05",
+  "label": "derived",
+  "label_meaning": "recombined from answers already logged in bench/raw; no new model calls",
+  "static_medium": {
+   "run": "fixed_M_rag",
+   "neuroroute_balanced_minus_this": {
+    "accuracy_diff": {
+     "value": 0.0,
+     "ci95": [
+      -0.044444,
+      0.044444
+     ],
+     "label": "derived",
+     "paired": true
+    },
+    "cost_ratio": {
+     "value": 1.375861,
+     "ci95": [
+      0.960379,
+      1.889082
+     ],
+     "label": "estimated",
+     "paired": true
+    }
+   }
+  },
+  "own_trace": {
+   "questions": 90,
+   "first_answer_right": 79,
+   "final_right": 83,
+   "second_round": 6,
+   "fixed": 4,
+   "broken": 0,
+   "first_answer_accuracy": {
+    "value": 0.877778,
+    "ci95": [
+     0.811111,
+     0.944444
+    ],
+    "label": "derived"
+   },
+   "gain": {
+    "value": 0.044444,
+    "ci95": [
+     0.011111,
+     0.088889
+    ],
+    "label": "derived",
+    "paired": true
+   }
+  },
+  "verifier": {
+   "quality_test": {
+    "wrong": 11,
+    "wrong_flagged": 1,
+    "wrong_unsure": 1,
+    "wrong_passed": 9,
+    "right": 83,
+    "right_flagged": 3
+   },
+   "calibration_walks": {
+    "wrong": 60,
+    "wrong_flagged": 6,
+    "wrong_unsure": 3,
+    "wrong_passed": 51,
+    "right": 689,
+    "right_flagged": 12
+   }
+  }
  }
 }
