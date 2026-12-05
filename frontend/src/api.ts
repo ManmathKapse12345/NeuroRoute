@@ -35,6 +35,7 @@ export type ChatReply = {
   costUsd: number | null
   singleTurn: boolean // the API answered the last question only (X-NeuroRoute-Note: single-turn)
   recorded: boolean // an example's recorded run, replayed (X-NeuroRoute-Recorded: true)
+  sabotaged: boolean // the break-it demo corrupted a small-model answer (X-NeuroRoute-Sabotaged)
 }
 
 /**
@@ -46,10 +47,15 @@ export async function sendChat(
   turns: ChatTurn[],
   preference: Preference,
   signal: AbortSignal,
+  breakSmall = false,
 ): Promise<ChatReply> {
   const response = await fetch(`${API_URL}/v1/chat/completions`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    // The break-it demo (blueprint 18): the API corrupts every small-model answer on purpose.
+    headers: {
+      'Content-Type': 'application/json',
+      ...(breakSmall ? { 'X-NeuroRoute-Chaos': 'break-small' } : {}),
+    },
     body: JSON.stringify({ model: `neuroroute-${preference}`, messages: turns }),
     signal,
   })
@@ -66,6 +72,7 @@ export async function sendChat(
     costUsd: cost === null ? null : Number(cost),
     singleTurn: response.headers.get('X-NeuroRoute-Note') === 'single-turn',
     recorded: response.headers.get('X-NeuroRoute-Recorded') === 'true',
+    sabotaged: response.headers.get('X-NeuroRoute-Sabotaged') === 'true',
   }
 }
 

@@ -57,6 +57,7 @@ function usd(value: number): string {
 
 export default function Playground() {
   const [preference, setPreference] = useState<Preference>('balanced')
+  const [breakSmall, setBreakSmall] = useState(false) // the break-it demo, off by default
   const [examples, setExamples] = useState<Example[]>([])
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
@@ -110,7 +111,7 @@ export default function Playground() {
       m.role === 'notice' ? [] : [{ role: m.role, content: m.content }],
     )
     try {
-      const { answer, ...reply } = await sendChat(turns, preference, controller.signal)
+      const { answer, ...reply } = await sendChat(turns, preference, controller.signal, breakSmall)
       setMessages((current) => [...current, { role: 'assistant', content: answer, ...reply }])
       if (reply.traceId) void showTrace(reply.traceId)
     } catch (error) {
@@ -181,6 +182,7 @@ export default function Playground() {
                     </div>
                     <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                       {message.recorded && <RecordedTag />}
+                      {message.sabotaged && <BrokenTag />}
                       <span title={message.tier ? `Tier ${message.tier}` : undefined}>
                         {tierWords(message.tier)}
                       </span>
@@ -272,6 +274,23 @@ export default function Playground() {
               What Priya sees for the selected answer: how sure NeuroRoute was, what it cost, why,
               and each step it ran.
             </p>
+            <label
+              className="mt-2 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300"
+              title="Sends X-NeuroRoute-Chaos: break-small. The question starts on the small model and every small-model answer is corrupted before the checks run, to show whether the safety net catches it."
+            >
+              <input
+                type="checkbox"
+                checked={breakSmall}
+                onChange={(event) => setBreakSmall(event.target.checked)}
+                className="accent-rose-600"
+              />
+              Break the small model (demo)
+              {breakSmall && (
+                <span className="text-rose-600 dark:text-rose-400">
+                  on: small-model answers are corrupted on purpose
+                </span>
+              )}
+            </label>
           </header>
           <TracePane view={traceView} />
         </section>
@@ -396,5 +415,17 @@ function TracePane({ view }: { view: TraceView }) {
         </pre>
       </details>
     </div>
+  )
+}
+
+/** Marks an answer from a run where the break-it demo corrupted a small-model answer. */
+function BrokenTag() {
+  return (
+    <span
+      title="The break-it demo was on: a small-model answer was corrupted on purpose. See what happened for whether it was caught."
+      className="rounded bg-rose-100 px-1.5 py-0.5 font-medium text-rose-800 dark:bg-rose-950 dark:text-rose-200"
+    >
+      break-it demo
+    </span>
   )
 }

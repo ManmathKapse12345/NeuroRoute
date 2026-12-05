@@ -88,6 +88,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/break_it": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Break It
+         * @description The break-it benchmark (blueprint 18, U1): how often a corrupted small-model answer was
+         *     caught, as bench/break_it.py measured it (copied from bench/results/break_it.json).
+         */
+        get: operations["break_it_v1_break_it_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/chat/completions": {
         parameters: {
             query?: never;
@@ -355,6 +376,11 @@ export interface components {
             /** Output */
             output?: string | null;
             verdict?: components["schemas"]["Verdict"] | null;
+            /**
+             * Sabotaged
+             * @default false
+             */
+            sabotaged: boolean;
             /** Cache Keys */
             cache_keys?: string[];
         };
@@ -447,6 +473,8 @@ export interface components {
              * @enum {string}
              */
             mode: "adaptive" | "fixed_S_rag" | "fixed_M_rag" | "fixed_L_rag" | "fixed_L_plain";
+            /** Chaos */
+            chaos?: "break-small" | null;
         };
         /**
          * RouteResponse
@@ -480,6 +508,11 @@ export interface components {
              * @default false
              */
             recorded: boolean;
+            /**
+             * Sabotaged
+             * @default false
+             */
+            sabotaged: boolean;
         };
         /** Totals */
         Totals: {
@@ -529,6 +562,11 @@ export interface components {
              * @default false
              */
             recorded: boolean;
+            /**
+             * Sabotaged
+             * @default false
+             */
+            sabotaged: boolean;
             totals: components["schemas"]["Totals"];
             receipt: components["schemas"]["Receipt"] | null;
             /**
@@ -667,6 +705,28 @@ export interface operations {
         };
     };
     benchmark_v1_benchmark_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    break_it_v1_break_it_get: {
         parameters: {
             query?: never;
             header?: never;

@@ -9,6 +9,7 @@ Playground's engineer pane does. For an example question the answer may be its r
 from fastapi import APIRouter, HTTPException, Request
 
 from app.api.guards import SPEND_CAP_MESSAGE, limiter, rate_limit
+from app.chaos import CHAOS_HEADER, chaos_from_header
 from app.recorded import Recordings, answer
 from app.schemas import RouteRequest, RouteResponse, Trace
 from app.services import Services
@@ -23,6 +24,7 @@ async def route_question(request: Request, body: RouteRequest) -> RouteResponse:
     services: Services = request.app.state.services
     if body.image_b64 is not None:
         raise HTTPException(status_code=400, detail="Images aren't supported yet.")
+    body.chaos = body.chaos or chaos_from_header(request.headers.get(CHAOS_HEADER))
     trace = await answer(body, services, request.app.state.recordings)
     if trace is None:
         raise HTTPException(status_code=429, detail=SPEND_CAP_MESSAGE)
@@ -38,6 +40,7 @@ async def route_question(request: Request, body: RouteRequest) -> RouteResponse:
         latency_ms=trace.totals.latency_ms,
         receipt=trace.receipt,
         recorded=trace.recorded,
+        sabotaged=trace.sabotaged,
     )
 
 

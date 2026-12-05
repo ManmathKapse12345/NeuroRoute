@@ -37,6 +37,10 @@ datasets and services. This file is updated in the same commit that adds each on
   at my request. The fixes I approved from it (the brief's five stage names in the README and the
   UI, removing the temporary debug endpoint, and publishing this file) were written by Claude Code,
   as was the fix for the one bug its fresh-clone run found (the benchmark replay needed API keys).
+- The break-it switch (5 Dec 2026: `app/chaos.py`, `bench/break_it.py`, the Playground toggle and
+  the graph's "broken on purpose" badge) was written by Claude Code from the plan I approved on
+  5 Dec 2026. Claude Code ran the 90-question break-it benchmark with my approval; its result is
+  reported as measured, and nothing was tuned after it.
 
 ## APIs and models
 

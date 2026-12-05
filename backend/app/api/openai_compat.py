@@ -24,6 +24,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.api.guards import SPEND_CAP_MESSAGE, limiter, openai_error, rate_limit
+from app.chaos import CHAOS_HEADER, chaos_from_header
 from app.recorded import answer
 from app.schemas import Preference, RouteRequest, Trace
 from app.services import Services
@@ -64,6 +65,8 @@ def trace_headers(trace: Trace) -> dict[str, str]:
     }
     if trace.recorded:
         headers["X-NeuroRoute-Recorded"] = "true"
+    if trace.sabotaged:
+        headers["X-NeuroRoute-Sabotaged"] = "true"  # the break-it demo was on
     return headers
 
 
@@ -96,6 +99,7 @@ async def chat_completions(request: Request, body: ChatCompletionRequest) -> JSO
             query=_text(body.messages[last].content),
             system="\n\n".join(n for n in notes if n) or None,
             preference=MODELS[body.model],
+            chaos=chaos_from_header(request.headers.get(CHAOS_HEADER)),
         )
     except ValidationError:
         message = "The last user message must have between 1 and 4,000 characters."

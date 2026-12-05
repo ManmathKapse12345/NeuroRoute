@@ -234,6 +234,17 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
   sure; and an answer to "this month's total" left out the subscription and the GST on extra users,
   yet the double-check called it correct and it was marked sure. "Sure" means likely right, not
   guaranteed.
+- **Break-it test: the balanced safety net caught none of the corrupted answers** (MEASURED,
+  5 Dec, `bench/results/break_it.json` from `python bench/break_it.py run`). With the break-it
+  switch on, every test question starts on the small model and its answer is corrupted (a number
+  ×1.25, or another question's answer swapped in) before the checks run. At the balanced
+  preference 0 of 90 were caught (Wilson 95% interval 0 to 4.1%), in every category. Balanced
+  doesn't double-check small-model answers, and the confidence signals (format, handbook support,
+  the similar-question prior) don't see a wrong number or a swapped answer that looks normal. In
+  the one question that was double-checked, the checker found the problem and the answer was still
+  accepted (0.79 against a bar of 0.73): the learned model gives the double-check little weight.
+  Nothing was tuned after this run. The switch is in the Playground ("Break the small model
+  (demo)") and the `X-NeuroRoute-Chaos: break-small` header.
 - **The recorded fallback covers only the three example questions;** any other question needs the
   live service.
 - **Answers render basic Markdown** (lists, bold, code, links) but not tables.

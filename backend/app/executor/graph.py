@@ -51,6 +51,7 @@ class Context:
     verdict: Verdict | None = None  # set by verify
     sample_answer: str | None = None  # set by sample: a second answer, for the agreement signal
     sample_final: str | None = None
+    chaos: bool = False  # the break-it switch: corrupt tier-S answers (app/chaos.py)
 
     def new_answer(self) -> None:
         """Forget the previous round's answer, before a round that writes its own."""
@@ -82,6 +83,7 @@ class NodeResult:
     error: str | None = None
     final: str | None = None  # generate and sample: the answer's FINAL line
     verdict: Verdict | None = None  # verify
+    sabotaged: bool = False  # generate: corrupted by the break-it switch
 
 
 @dataclass
@@ -155,5 +157,6 @@ def make_record(
         chunks=result.chunks,
         final=result.final,
         verdict=result.verdict,
+        sabotaged=result.sabotaged,
         cache_keys=[call.cache_key for call in calls],
     )

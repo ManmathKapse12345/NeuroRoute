@@ -108,6 +108,10 @@ def initial_plan(
         tier = floor
         reasons.append(f"High-risk topic, so it starts on the {TIER_NAMES[tier]} model.")
 
+    if request.chaos == "break-small" and tier != "S":
+        tier = "S"
+        reasons.append("Break-it demo: it starts on the small model, whose answers are corrupted.")
+
     effort = DEFAULT_EFFORT[tier]
     if tier == "M" and analysis.reasoning_depth >= policy.effort.m_high_from_depth:
         effort = "high"

@@ -95,6 +95,7 @@ async def route(
         operator_notes=request.system,
         query_vector=query_vector,
         benchmark=benchmark,
+        chaos=request.chaos == "break-small" and request.mode == "adaptive",
     )
     if request.mode == "adaptive":
         done = await _adaptive(request, services, analysis, probe, ctx, clock, records, walk)
@@ -120,6 +121,7 @@ async def route(
         receipt=None,
         answer_round=chosen,
         handbook_match=round(probe, 4),
+        sabotaged=any(n.sabotaged for r in rounds for n in r.nodes),
     )
     if done.projector is not None and walk is None:
         start_bar = policy.start_tier[request.preference]

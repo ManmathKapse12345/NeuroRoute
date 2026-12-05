@@ -44,6 +44,7 @@ import re
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from app.chaos import sabotage
 from app.executor.graph import Clock, Context, NodeResult
 from app.providers.client import LLMResult, ProviderClient, ProviderError, ToolCall
 from app.rag.retriever import ScoredChunk, format_context
@@ -248,7 +249,7 @@ def generate_node(
             for call in result.tool_calls:
                 reply = calc.tool_call(call)
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": reply})
-        _finish(out, ctx, result, calc.count, used_calc_lines, sample, capped)
+        _finish(out, ctx, result, calc.count, used_calc_lines, sample, capped, tier)
 
     return run
 
@@ -296,6 +297,7 @@ def _finish(
     used_calc_lines: bool,
     sample: int,
     capped: bool,
+    tier: Tier,
 ) -> None:
     """Store the answer in the context and summarise the node, or record why there's none."""
     if result is None or not result.text.strip():
@@ -310,6 +312,11 @@ def _finish(
         return
     answer = normalise_citations(result.text)
     out.final = parse_final(answer)
+    if ctx.chaos and tier == "S":
+        # The break-it demo (app/chaos.py): corrupted here, before the double-check and the
+        # confidence signals read it. The cache keeps the model's real answer.
+        answer, out.final = sabotage(answer, out.final, ctx.query)
+        out.sabotaged = True
     if sample:
         ctx.sample_answer, ctx.sample_final = answer, out.final
     else:
@@ -322,4 +329,5 @@ def _finish(
         if used_calc_lines:
             how += " (written as CALC lines: the tool call failed)"
     final = f"FINAL: {out.final}" if out.final else "no FINAL line"
-    out.summary = f"{'second sample' if sample else 'answered'}{how}; {final}"
+    broken = " (broken on purpose)" if out.sabotaged else ""
+    out.summary = f"{'second sample' if sample else 'answered'}{how}{broken}; {final}"

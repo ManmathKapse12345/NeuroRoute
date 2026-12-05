@@ -31,3 +31,17 @@ async def benchmark() -> dict[str, Any]:
             status_code=404, detail="No benchmark results yet: run `python bench/analyze.py`."
         )
     return await asyncio.to_thread(_read, RESULTS_PATH)
+
+
+BREAK_IT_PATH = BACKEND_DIR / "data" / "break_it.json"
+
+
+@router.get("/v1/break_it")
+async def break_it() -> dict[str, Any]:
+    """The break-it benchmark (blueprint 18, U1): how often a corrupted small-model answer was
+    caught, as bench/break_it.py measured it (copied from bench/results/break_it.json)."""
+    if not BREAK_IT_PATH.exists():
+        raise HTTPException(
+            status_code=404, detail="No break-it results yet: run `python bench/break_it.py run`."
+        )
+    return await asyncio.to_thread(_read, BREAK_IT_PATH)

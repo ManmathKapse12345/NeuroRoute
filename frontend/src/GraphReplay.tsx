@@ -21,7 +21,7 @@ function Step({ data }: NodeProps<StepNode>) {
   const { record, title, detail, tip, tier, phase, selected } = data
   const failed = record.status === 'error' || record.status === 'timeout'
   const skipped = record.status === 'skipped_budget'
-  const border = failed
+  const border = failed || record.sabotaged
     ? 'border-rose-500'
     : phase === 'running'
       ? 'border-slate-900 dark:border-white'
@@ -46,6 +46,14 @@ function Step({ data }: NodeProps<StepNode>) {
         {STATUS_WORDS[record.status]}
       </p>
       <p className="truncate text-[11px] leading-tight text-slate-500 dark:text-slate-400">{detail}</p>
+      {record.sabotaged && (
+        <p
+          className="mt-0.5 w-fit rounded bg-rose-600 px-1 text-[10px] leading-tight font-semibold text-white"
+          title="The break-it demo corrupted this answer before the checks ran"
+        >
+          broken on purpose
+        </p>
+      )}
       <Handle type="source" position={Position.Bottom} id="bottom" isConnectable={false} className="opacity-0!" />
       <Handle type="source" position={Position.Right} id="right" isConnectable={false} className="opacity-0!" />
     </div>

@@ -69,6 +69,9 @@ class RouteRequest(BaseModel):
     preference: Preference = "balanced"
     budget: Budget | None = None  # None means the defaults in policy.yaml
     mode: Mode = "adaptive"
+    # The break-it demo (blueprint 18, U1): start on tier S and corrupt every tier-S answer.
+    # Set from the X-NeuroRoute-Chaos header; fixed runs ignore it.
+    chaos: Literal["break-small"] | None = None
 
 
 class Analysis(BaseModel):
@@ -165,6 +168,7 @@ class NodeRecord(BaseModel):
     final: str | None = None  # generate and sample nodes: the FINAL line of their answer
     output: str | None = None  # tool_call nodes: what the calculator returned
     verdict: Verdict | None = None  # verify nodes: the parsed verdict
+    sabotaged: bool = False  # generate: the break-it switch corrupted this answer (U1)
     # Cache keys of the node's model calls, in order: benchmark logs export these responses to
     # bench/raw/ so a fresh clone can replay every run from the cache.
     cache_keys: list[str] = Field(default_factory=list)
@@ -214,6 +218,7 @@ class Trace(BaseModel):
     confidence: float | None  # p̂ of the returned answer; None in fixed runs
     low_confidence: bool
     recorded: bool = False  # True when replayed from backend/data/recorded/
+    sabotaged: bool = False  # the break-it switch corrupted at least one answer (U1)
     totals: Totals
     receipt: Receipt | None  # None in fixed runs: the benchmark measures cost itself
     answer_round: int = 0  # the round whose answer was returned
@@ -244,3 +249,4 @@ class RouteResponse(BaseModel):
     latency_ms: float
     receipt: Receipt | None
     recorded: bool = False  # True when this is an example's recorded run (app/recorded.py)
+    sabotaged: bool = False  # the break-it switch corrupted a small-model answer (app/chaos.py)

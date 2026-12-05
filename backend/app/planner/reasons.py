@@ -38,7 +38,11 @@ def build_reasons(trace: Trace, weak_support: float, start_bar: float) -> list[s
             "No past question was similar enough, so the start was chosen from each model's "
             "overall record."
         )
-    if estimate is not None and first.tier != estimate.start_tier:
+    if trace.sabotaged:
+        lines.append(
+            "Break-it demo: the small model went first, and its answers were corrupted on purpose."
+        )
+    elif estimate is not None and first.tier != estimate.start_tier:
         lines.append(f"It is a high-risk topic, so the {TIER_NAMES[first.tier]} model went first.")
     elif estimate is None or not estimate.knn_used:
         lines.append(f"The {TIER_NAMES[first.tier]} model answered first.")
@@ -62,8 +66,21 @@ def build_reasons(trace: Trace, weak_support: float, start_bar: float) -> list[s
     verdict = _verdict(trace)
     if verdict is not None:
         lines.append(f"Double-checked by a model from another family: {verdict}.")
+    if trace.sabotaged:
+        lines.append(_sabotage_line(trace, weak_support))
     lines.append(_outcome(trace))
     return lines
+
+
+def _sabotage_line(trace: Trace, weak_support: float) -> str:
+    """Whether the safety net caught the corrupted answer, and which signal moved first."""
+    source = answer_round(trace.rounds, trace.answer_round)
+    if any(n.sabotaged for n in trace.rounds[source].nodes):
+        return "Nothing caught the corrupted answer, so it was returned (a miss)."
+    broken = next(r for r in trace.rounds if any(n.sabotaged for n in r.nodes))
+    why = _why_not(broken, weak_support).split(": ", 1)
+    signal = why[1] if len(why) == 2 else "its confidence fell below the bar"
+    return f"The corrupted answer was caught ({signal}) and not returned."
 
 
 def _start_line(estimate: Estimate, start_bar: float) -> str:

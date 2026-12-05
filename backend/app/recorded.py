@@ -79,6 +79,7 @@ class Recordings:
         """The recording of exactly this request, if one of the examples is it."""
         plain = (
             request.mode == "adaptive"
+            and request.chaos is None
             and request.system is None
             and request.budget is None
             and request.image_b64 is None

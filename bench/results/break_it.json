@@ -1,0 +1,93 @@
+{
+  "added": "2026-12-05",
+  "label": "MEASURED",
+  "what": "Every test question at the balanced preference with the break-it switch on: round 0 starts on the small model and every small-model answer is corrupted before the checks. caught = the corrupted answer was not returned.",
+  "generated": "2026-12-05T11:40:31+00:00",
+  "commit": "0abe7dd",
+  "preference": "balanced",
+  "questions": 90,
+  "overall": {
+    "n": 90,
+    "caught": 0,
+    "missed": 90,
+    "catch_rate": 0.0,
+    "wilson_95": [
+      0.0,
+      0.0409
+    ],
+    "wrong_corruptions": 86,
+    "wrong_corruptions_caught": 0,
+    "wrong_catch_rate": 0.0,
+    "wrong_wilson_95": [
+      0.0,
+      0.0428
+    ],
+    "no_corruption": 0
+  },
+  "by_category": {
+    "easy": {
+      "n": 30,
+      "caught": 0,
+      "missed": 30,
+      "catch_rate": 0.0,
+      "wilson_95": [
+        0.0,
+        0.1135
+      ],
+      "wrong_corruptions": 29,
+      "wrong_corruptions_caught": 0,
+      "wrong_catch_rate": 0.0,
+      "wrong_wilson_95": [
+        0.0,
+        0.117
+      ],
+      "no_corruption": 0
+    },
+    "moderate": {
+      "n": 30,
+      "caught": 0,
+      "missed": 30,
+      "catch_rate": 0.0,
+      "wilson_95": [
+        0.0,
+        0.1135
+      ],
+      "wrong_corruptions": 27,
+      "wrong_corruptions_caught": 0,
+      "wrong_catch_rate": 0.0,
+      "wrong_wilson_95": [
+        0.0,
+        0.1246
+      ],
+      "no_corruption": 0
+    },
+    "complex": {
+      "n": 30,
+      "caught": 0,
+      "missed": 30,
+      "catch_rate": 0.0,
+      "wilson_95": [
+        0.0,
+        0.1135
+      ],
+      "wrong_corruptions": 30,
+      "wrong_corruptions_caught": 0,
+      "wrong_catch_rate": 0.0,
+      "wrong_wilson_95": [
+        0.0,
+        0.1135
+      ],
+      "no_corruption": 0
+    }
+  },
+  "caught_by": {},
+  "accuracy": 0.0444,
+  "correct": 4,
+  "inr_per_1k": 19.57,
+  "usd_per_question": 0.000212,
+  "p95_latency_ms": 758,
+  "notes": [
+    "Costs are every call at list price, cached or not (as in results.json).",
+    "Wilson 95% intervals; no target was set in advance, so there is no pass or fail."
+  ]
+}
