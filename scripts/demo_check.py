@@ -33,7 +33,7 @@ REPO = Path(__file__).resolve().parent.parent
 RESULTS_FILE = REPO / "bench" / "results" / "results.json"
 EXAMPLES_FILE = REPO / "backend" / "config" / "examples.yaml"
 PREFERENCES = ("cost", "balanced", "quality")
-LABELS = {"measured", "estimated", "projected"}
+LABELS = {"measured", "estimated", "projected", "derived"}  # derived: added 5 Dec
 
 # The demo questions (blueprint 17, strategy 14), from backend/config/examples.yaml. None is
 # special-cased anywhere in the code; how each was picked:

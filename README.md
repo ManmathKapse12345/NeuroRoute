@@ -43,6 +43,10 @@ which `bench/analyze.py` generates from the raw logs. Frozen at 02:44 IST on 4 D
 - **Slower at the tail.** Its slowest 1 in 20 answers took 6.0 s against 4.6 s (measured).
 - **The decisions matter, not only the mix of models.** It scored 6.7 points above a shuffled
   control, which deals the same mix of models to the questions at random (1.1 to 13.3, measured).
+- **Checking and escalating pays for itself.** Deciding the model once before answering, with no
+  check and no escalation, scored 85.6% (77.8% to 92.2%) at ₹44.45 per 1,000 questions and a P95
+  of 3.4 s; NeuroRoute, balanced, scored 6.7 points more (1.1 to 13.3, paired). Derived on 5 Dec
+  from the frozen logs, with no new model calls (`ablations` in `results.json`).
 - **Most questions don't need the large model.** A smaller model answered 93.3% of the test
   questions correctly (the oracle, measured). NeuroRoute, balanced, moved up to a bigger step on
   4.4% of them (measured).

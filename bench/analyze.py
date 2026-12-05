@@ -4,6 +4,7 @@ Usage, from the repo root with backend/.venv active:
     python bench/analyze.py                  # write bench/results/results.json, pitch_numbers.md
     python bench/analyze.py --allow-partial  # the same over the questions every run has logged
     python bench/analyze.py --freeze         # frozen: a clean tree; records commit and hashes
+    python bench/analyze.py --add-ablation   # add the 5 Dec ablation; the frozen numbers stay
     python bench/analyze.py --project --per-day 5000 --mix 50:30:20
                                              # Priya's projected monthly cost (printed only)
 
@@ -87,6 +88,7 @@ NAMES = {
     "shuffled_balanced": "Shuffled control (balanced mix)",
     "shuffled_quality": "Shuffled control (quality-first mix)",
     "oracle": "Oracle: the cheapest model that was right",
+    "decide_before_answering": "Decide before answering (round-0 model, no check or escalation)",
 }
 LABELS = {
     "measured": "counted from the raw logs of this benchmark",
@@ -581,6 +583,120 @@ def analyse(
     }
 
 
+# ---- Ablation, added 5 Dec (blueprint 18, U2) ----------------------------------------------------
+
+ABLATION = "decide_before_answering"
+ABLATION_ADDED = "2026-12-05"
+# Everything analyse() writes except when and from which commit it ran: an ablation may be added
+# only if recomputing these from bench/raw gives exactly what was frozen.
+FROZEN_KEYS = (
+    "schema", "labels", "split", "questions", "partial", "dataset_sha256", "raw_sha256",
+    "usd_inr", "bootstrap", "headline", "neuroroute_vs_shuffled", "cheaper_tier_right", "order",
+    "configs", "calibration", "tau_curve", "notes",
+)  # fmt: skip
+
+
+def decide_before(records: dict[str, dict[str, Any]], fixed: dict[str, Column], ids: list[str]):
+    """NeuroRoute balanced's round-0 decision without the safety net: each question answered once
+    by the model NeuroRoute chose before answering (the kNN estimate and the risk floor), scored
+    with that model's fixed run (handbook and calculator), with no check and no escalation."""
+    tiers = np.array([records[i]["rounds"][0]["tier"] for i in ids])
+    out = fixed[FIXED_BY_TIER["S"]].take(np.arange(len(ids)), ABLATION, "ablation")
+    for tier in TIERS:
+        mask = tiers == tier
+        source = fixed[FIXED_BY_TIER[tier]]
+        for name in out.__dataclass_fields__:
+            if name not in ("key", "kind"):
+                getattr(out, name)[mask] = getattr(source, name)[mask]
+    out.tiers = tiers
+    out.escalated = np.zeros(len(ids), dtype=bool)
+    out.unsure = np.zeros(len(ids), dtype=bool)
+    return out
+
+
+def _derived(value: Any) -> Any:
+    """The same block with "measured" relabelled "derived": recombined from logged answers."""
+    if isinstance(value, dict):
+        out = {k: _derived(v) for k, v in value.items()}
+        if out.get("label") == "measured":
+            out["label"] = "derived"
+        return out
+    if isinstance(value, list):
+        return [_derived(v) for v in value]
+    return value
+
+
+def ablation(items: list[dict[str, Any]], settings: Settings, raw: Path = RAW_DIR) -> dict:
+    """The decide-before-answering ablation, from the frozen logs, with the frozen resamples."""
+    policy: AnalysisPolicy = settings.policy.analysis
+    ids = sorted(i["id"] for i in items if i["split"] == "test")
+    records = {run: load_records(run, raw) for run in (*FIXED_RUNS, HEADLINE)}
+    by_id = {i["id"]: i for i in items}
+    categories = np.array([by_id[i]["category"] for i in ids])
+    live = call_latencies(raw)
+    fixed = {run: column(run, records[run], ids, live) for run in FIXED_RUNS}
+    headline = column(HEADLINE, records[HEADLINE], ids, live)
+    col = decide_before(records[HEADLINE], fixed, ids)
+    # The same draws, in the same order, as analyse(): the comparison is paired with every
+    # frozen interval.
+    rng = np.random.default_rng(policy.seed)
+    index = rng.integers(0, len(ids), size=(policy.bootstrap, len(ids)))
+    category_index = {
+        c: rng.integers(
+            0, int((categories == c).sum()), size=(policy.bootstrap, int((categories == c).sum()))
+        )
+        for c in CATEGORIES
+        if (categories == c).any()
+    }
+    rate = settings.prices.usd_inr.rate
+    best = oracle_tiers(fixed)
+    block = summarise(col, fixed[BASELINE], index, categories, category_index, best, rate)
+    diff = (headline.correct - col.correct)[index].mean(axis=1)
+    ratio = headline.cost[index].mean(axis=1) / col.cost[index].mean(axis=1)
+    high = sum(
+        records[HEADLINE][i]["rounds"][0]["tier"] == "M"
+        and records[HEADLINE][i]["rounds"][0]["effort"] == "high"
+        for i in ids
+    )
+    return {
+        "added": ABLATION_ADDED,
+        "label": "derived",
+        "label_meaning": "recombined from answers already logged in bench/raw; no new model calls",
+        "question": "Does answering, checking and escalating beat deciding once before answering?",
+        "config": _derived(block),
+        "neuroroute_balanced_minus_this": {
+            "accuracy_diff": num(
+                (headline.correct - col.correct).mean(), "derived", interval(diff), paired=True
+            ),
+            "cost_ratio": num(
+                headline.cost.mean() / col.cost.mean(), "estimated", interval(ratio), paired=True
+            ),
+        },
+        "notes": [
+            "Each test question takes NeuroRoute balanced's round-0 model (the similar-question "
+            "estimate, then the risk floor) and that model's Fixed + handbook + calculator answer "
+            "from the frozen fixed runs. No double-check, no escalation.",
+            f"The fixed medium run is at medium effort; {high} of these questions started on the "
+            "medium model at high effort in NeuroRoute, so they are scored at medium effort.",
+            "Intervals use the frozen analysis's bootstrap resamples (paired, same seed).",
+        ],
+    }
+
+
+def add_ablation(items: list[dict[str, Any]], settings: Settings) -> int:
+    """Recompute every frozen number and stop if any differs; otherwise add the ablation."""
+    stored = json.loads(RESULTS_FILE.read_text("utf-8"))
+    fresh = json.loads(json.dumps(analyse(items, settings), ensure_ascii=False))
+    differ = [k for k in FROZEN_KEYS if fresh.get(k) != stored.get(k)]
+    if differ:
+        print(f"Not added: recomputing from bench/raw changes {differ}; the frozen file stays.")
+        return 1
+    stored.setdefault("ablations", {})[ABLATION] = ablation(items, settings)
+    write(stored)
+    print(f"Every frozen number recomputes exactly; added ablations.{ABLATION} (derived).")
+    return 0
+
+
 # ---- Pitch numbers (blueprint 17) ------------------------------------------------------------
 
 
@@ -694,6 +810,33 @@ def pitch_numbers(results: dict[str, Any]) -> str:
             "calibration.held_out_test.auroc",
             ho["rows"],
         )
+    ab = results.get("ablations", {}).get(ABLATION)
+    if ab is not None:
+        key = f"ablations.{ABLATION}"
+        row(
+            f"Accuracy: {ab['config']['name']} (added {ab['added']})",
+            _pct(ab["config"]["accuracy"]),
+            "derived",
+            f"{key}.config.accuracy",
+        )
+        row(
+            f"₹ per 1,000 questions: decide before answering (added {ab['added']})",
+            f"₹{ab['config']['inr_per_1k']['value']:,.2f}",
+            "estimated",
+            f"{key}.config.inr_per_1k",
+        )
+        row(
+            f"P95 latency: decide before answering (added {ab['added']})",
+            f"{ab['config']['latency_ms']['p95']['value'] / 1000:.1f} s",
+            "derived (virtual clock)",
+            f"{key}.config.latency_ms.p95",
+        )
+        row(
+            "NeuroRoute balanced minus decide before answering (paired)",
+            _pct(ab["neuroroute_balanced_minus_this"]["accuracy_diff"]),
+            "derived",
+            f"{key}.neuroroute_balanced_minus_this.accuracy_diff",
+        )
     lines += ["", "Notes:", *(f"- {note}" for note in results["notes"]), ""]
     return "\n".join(lines)
 
@@ -748,6 +891,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--allow-partial", action="store_true", help="analyse logged questions")
     parser.add_argument("--freeze", action="store_true", help="freeze: clean tree, with hashes")
     parser.add_argument("--project", action="store_true", help="print a projected monthly cost")
+    parser.add_argument(
+        "--add-ablation", action="store_true", help="add the 5 Dec ablation to the frozen file"
+    )
     parser.add_argument("--per-day", type=int, help="questions a day (for --project)")
     parser.add_argument("--mix", help="easy:moderate:complex shares (for --project), no default")
     args = parser.parse_args(argv)
@@ -760,6 +906,12 @@ def main(argv: list[str] | None = None) -> int:
         days = settings.policy.analysis.days_per_month
         print(projection(results, args.per_day, parse_mix(args.mix), days))
         return 0
+
+    if args.add_ablation:
+        code = add_ablation(load_items(), settings)
+        if code == 0:
+            print(PITCH_FILE.read_text("utf-8"))
+        return code
 
     if args.freeze:
         if args.allow_partial:

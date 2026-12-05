@@ -7,6 +7,8 @@ import pytest
 
 from bench.analyze import (
     FIXED_RUNS,
+    REPO,
+    ablation,
     analyse,
     oracle_tiers,
     parse_mix,
@@ -233,3 +235,31 @@ def test_the_committed_results_match_the_api_copy_and_label_the_tau_curve():
         assert point["accuracy"]["label"] == point["escalation"]["label"] == "measured"
         assert point["inr_per_1k"]["label"] == point["cost_usd"]["label"] == "estimated"
     assert any(point["shift"] == 0 for point in curve)  # the ringed point: τ as frozen
+
+
+def test_decide_before_answering_scores_the_round_0_model_with_its_fixed_run(quick, tmp_path):
+    """Every question started on S, then NeuroRoute escalated some: the ablation stays on S."""
+    raw = tmp_path / "raw"
+    mix = {"e1": "S", "e2": "S", "m1": "S", "m2": "M", "c1": "M", "c2": "L"}
+    write_logs(raw, mix)
+    path = raw / "neuroroute_balanced.jsonl"
+    rows = [json.loads(line) for line in path.read_text("utf-8").splitlines()]
+    for row in rows:
+        row["rounds"][0] |= {"tier": "S", "effort": "low"}
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), "utf-8")
+
+    out = ablation(ITEMS, quick, raw)
+    assert out["added"] == "2026-12-05" and out["label"] == "derived"
+    config = out["config"]
+    assert config["accuracy"]["value"] == pytest.approx(3 / 6)  # S gets e1, e2, m1 right
+    assert config["accuracy"]["label"] == "derived"
+    assert config["tier_mix"]["S"]["value"] == 1 and config["rates"]["escalation"]["value"] == 0
+    diff = out["neuroroute_balanced_minus_this"]["accuracy_diff"]
+    assert diff["value"] == pytest.approx(3 / 6) and diff["paired"]
+
+
+def test_the_committed_ablation_is_added_beside_the_frozen_numbers():
+    results = json.loads((REPO / "bench" / "results" / "results.json").read_text("utf-8"))
+    assert results["frozen"]["at"] == "2026-12-03T21:14:39+00:00"  # the 4 Dec stamp stays
+    ablation_block = results["ablations"]["decide_before_answering"]
+    assert ablation_block["added"] == "2026-12-05" and ablation_block["label"] == "derived"

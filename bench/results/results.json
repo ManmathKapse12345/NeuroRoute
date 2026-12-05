@@ -3707,5 +3707,251 @@
   "Latency is on a virtual clock: model calls at their first live latency, the rest at measured local time; time lost to a failed attempt before a fallback is not counted.",
   "Cost is estimated at the list prices in backend/config/prices.yaml for every call, cached or not; actual spend was lower.",
   "Stopped before sure, on the test split: NeuroRoute, cost first: none; NeuroRoute, balanced: none; NeuroRoute, quality first: 1 at the model-call cap (max_calls)."
- ]
+ ],
+ "ablations": {
+  "decide_before_answering": {
+   "added": "2026-12-05",
+   "label": "derived",
+   "label_meaning": "recombined from answers already logged in bench/raw; no new model calls",
+   "question": "Does answering, checking and escalating beat deciding once before answering?",
+   "config": {
+    "name": "Decide before answering (round-0 model, no check or escalation)",
+    "kind": "ablation",
+    "n": 90,
+    "accuracy": {
+     "value": 0.855556,
+     "ci95": [
+      0.777778,
+      0.922222
+     ],
+     "label": "derived"
+    },
+    "cost_usd": {
+     "value": 0.000481,
+     "ci95": [
+      0.000322,
+      0.000668
+     ],
+     "label": "estimated",
+     "per": "question"
+    },
+    "inr_per_1k": {
+     "value": 44.45218,
+     "ci95": [
+      29.791816,
+      61.757831
+     ],
+     "label": "estimated"
+    },
+    "tokens": {
+     "in": {
+      "value": 821.355556,
+      "label": "derived",
+      "per": "question"
+     },
+     "out": {
+      "value": 137.177778,
+      "label": "derived",
+      "per": "question"
+     }
+    },
+    "latency_ms": {
+     "p50": {
+      "value": 583.5933,
+      "label": "derived",
+      "basis": "virtual clock"
+     },
+     "p95": {
+      "value": 3421.4977,
+      "label": "derived",
+      "basis": "virtual clock"
+     },
+     "mean": {
+      "value": 882.860813,
+      "label": "derived",
+      "basis": "virtual clock"
+     }
+    },
+    "tier_mix": {
+     "S": {
+      "value": 0.544444,
+      "label": "derived"
+     },
+     "M": {
+      "value": 0.377778,
+      "label": "derived"
+     },
+     "L": {
+      "value": 0.077778,
+      "label": "derived"
+     }
+    },
+    "rates": {
+     "escalation": {
+      "value": 0.0,
+      "label": "derived"
+     },
+     "tool": {
+      "value": 0.3,
+      "label": "derived"
+     },
+     "retrieval": {
+      "value": 1.0,
+      "label": "derived"
+     },
+     "verify": {
+      "value": 0.0,
+      "label": "derived"
+     },
+     "failure": {
+      "value": 0.066667,
+      "label": "derived",
+      "basis": "no FINAL line"
+     },
+     "unsure": {
+      "value": 0.0,
+      "label": "derived",
+      "basis": "flagged low confidence"
+     }
+    },
+    "router_overhead": {
+     "ms": {
+      "value": 28.517778,
+      "label": "derived",
+      "basis": "virtual clock"
+     },
+     "usd": {
+      "value": 0.0,
+      "label": "estimated",
+      "per": "question"
+     }
+    },
+    "routing": {
+     "questions": 84,
+     "accuracy": {
+      "value": 0.535714,
+      "label": "derived",
+      "basis": "answer tier = oracle tier"
+     },
+     "over": {
+      "value": 0.380952,
+      "label": "derived",
+      "basis": "a bigger model than needed"
+     },
+     "under": {
+      "value": 0.083333,
+      "label": "derived",
+      "basis": "a smaller model than needed"
+     }
+    },
+    "by_category": {
+     "easy": {
+      "n": 30,
+      "accuracy": {
+       "value": 0.966667,
+       "ci95": [
+        0.9,
+        1.0
+       ],
+       "label": "derived"
+      },
+      "cost_usd": {
+       "value": 0.000212,
+       "label": "estimated",
+       "per": "question"
+      },
+      "inr_per_1k": {
+       "value": 19.598437,
+       "label": "estimated"
+      }
+     },
+     "moderate": {
+      "n": 30,
+      "accuracy": {
+       "value": 0.833333,
+       "ci95": [
+        0.7,
+        0.966667
+       ],
+       "label": "derived"
+      },
+      "cost_usd": {
+       "value": 0.000274,
+       "label": "estimated",
+       "per": "question"
+      },
+      "inr_per_1k": {
+       "value": 25.376419,
+       "label": "estimated"
+      }
+     },
+     "complex": {
+      "n": 30,
+      "accuracy": {
+       "value": 0.766667,
+       "ci95": [
+        0.6,
+        0.9
+       ],
+       "label": "derived"
+      },
+      "cost_usd": {
+       "value": 0.000955,
+       "label": "estimated",
+       "per": "question"
+      },
+      "inr_per_1k": {
+       "value": 88.381684,
+       "label": "estimated"
+      }
+     }
+    },
+    "vs_baseline": {
+     "accuracy_diff": {
+      "value": -0.066667,
+      "ci95": [
+       -0.133333,
+       -0.011111
+      ],
+      "label": "derived",
+      "paired": true
+     },
+     "cost_ratio": {
+      "value": 0.242358,
+      "ci95": [
+       0.170265,
+       0.324066
+      ],
+      "label": "estimated",
+      "paired": true
+     }
+    }
+   },
+   "neuroroute_balanced_minus_this": {
+    "accuracy_diff": {
+     "value": 0.066667,
+     "ci95": [
+      0.011111,
+      0.133333
+     ],
+     "label": "derived",
+     "paired": true
+    },
+    "cost_ratio": {
+     "value": 1.230675,
+     "ci95": [
+      1.060818,
+      1.47794
+     ],
+     "label": "estimated",
+     "paired": true
+    }
+   },
+   "notes": [
+    "Each test question takes NeuroRoute balanced's round-0 model (the similar-question estimate, then the risk floor) and that model's Fixed + handbook + calculator answer from the frozen fixed runs. No double-check, no escalation.",
+    "The fixed medium run is at medium effort; 1 of these questions started on the medium model at high effort in NeuroRoute, so they are scored at medium effort.",
+    "Intervals use the frozen analysis's bootstrap resamples (paired, same seed)."
+   ]
+  }
+ }
 }
