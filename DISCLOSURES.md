@@ -45,6 +45,10 @@ datasets and services. This file is updated in the same commit that adds each on
   (`bench/proof.py`, the Benchmark page's proof section) and the prompt-injection unit test
   (5 Dec 2026) were written by Claude Code from the plan I approved on 5 Dec 2026. The ablation
   is recombined from the frozen logs with no new model calls.
+- The UI redesign (5 Dec 2026: the dark theme, the Overview, Safety and Developers pages, the
+  two-pane Playground, the full receipt and the break-it result view) was written by Claude Code
+  (model: Claude Sonnet 5.5), using its bundled frontend-design guidance, from the approach I chose on
+  5 Dec 2026. It shows the frozen results and live traces; no result or threshold changed.
 
 ## APIs and models
 

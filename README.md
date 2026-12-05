@@ -5,18 +5,17 @@ For each question it picks the cheapest plan likely to get it right: which model
 search the company handbook, whether to use a calculator, and whether to double-check the answer.
 It escalates only when it is unsure, and shows a receipt for every answer.
 
-> **Status, 4 Dec 2026 (milestone 5 of 6): the demo UI is built.**
+> **Status, 5 Dec 2026 (milestone 5 of 6): the demo UI is built and was redesigned.**
 > - **Built and measured:** right-sized answers with a safety net. NeuroRoute starts each question
 >   at the model size that worked for the most similar calibration questions, scores its confidence
 >   in every answer, and escalates (handbook, calculator, bigger model, more reasoning, the large
 >   model) only when that score is low, within the request's budget. It ran on the 90 test
 >   questions at three preferences against four fixed setups, a shuffled control and an oracle. The
->   results are frozen: see [Results](#results-frozen-4-dec-2026) and the UI's Benchmark page.
+>   results are frozen: see [Results](#results-frozen-4-dec-2026) and the UI's Evidence page.
 > - **Built, not yet measured:** the OpenAI-compatible endpoint (`/v1/chat/completions`),
->   `/v1/route` with a full trace at `/v1/traces/{id}`, and the UI around them: the Playground (the
->   one-line switch, example questions, and beside every answer a confidence badge, a receipt, the
->   reasons and the steps as a graph), a Trace page that inspects each step, and recorded runs of
->   the example questions that replay when the live service can't answer.
+>   `/v1/route` with a full trace at `/v1/traces/{id}`, and the UI around them (see
+>   [The UI](#the-ui)), plus recorded runs of the example questions that replay when the live
+>   service can't answer.
 > - **Next:** the submission (M6).
 
 ## Live
@@ -97,6 +96,22 @@ trace, which is stored in SQLite (`store.py`) and served at `/v1/traces/{id}`. M
 cached in SQLite too (`providers/cache.py`); the benchmark replays its logged calls through that
 cache.
 
+## The UI
+
+| Page | What it shows |
+|---|---|
+| Overview (`/`) | Who it is for, the cost and accuracy comparison from the frozen results, example questions, the limits, and your own recent answers (kept in the browser only) |
+| Playground (`/playground`) | A support chat on one side; on the other the steps as a graph, a confidence badge, the receipt and the reasons. Below both, the "Break the small model" switch |
+| Evidence (`/benchmark`) | The benchmark and the proof panel with every wrong answer |
+| Safety (`/safety`) | How often it double-checks and steps up, the break-it result, confidence against accuracy, every miss. Hand-off to a person is marked planned: it is not built |
+| Developers (`/developers`) | Python, JavaScript and curl examples, response headers, limits |
+| Receipt (`/trace/<id>`) | One answer, step by step |
+
+The graph is replayed from the trace after the answer arrives; nothing is streamed. The Overview,
+Safety page and break-it switch read copies of the frozen files in `frontend/src/data/`, so they show
+while the free API instance wakes up. If a file in `backend/data/` changes, copy it there too
+(`backend/tests/test_frontend_evidence.py` fails until the copies match).
+
 ## Use it from an app
 
 Change the OpenAI client's `base_url`; the `model` name picks how careful NeuroRoute is:
@@ -159,7 +174,7 @@ python examples/switch_demo.py http://localhost:8000
 # UI (second terminal, from the repo root)
 cd frontend
 npm install
-npm run dev                            # http://localhost:5173; the Benchmark page is at /benchmark
+npm run dev                            # http://localhost:5173; pages are listed under The UI
 npm run api-types                      # with the API running: regenerate src/api-types.ts from its
                                        # OpenAPI schema (openapi-typescript via npx, TypeScript 5.9)
 ```
@@ -252,8 +267,8 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
   the similar-question prior) don't see a wrong number or a swapped answer that looks normal. In
   the one question that was double-checked, the checker found the problem and the answer was still
   accepted (0.79 against a bar of 0.73): the learned model gives the double-check little weight.
-  Nothing was tuned after this run. The switch is in the Playground ("Break the small model
-  (demo)") and the `X-NeuroRoute-Chaos: break-small` header.
+  Nothing was tuned after this run. The switch is below the Playground's two panes ("Break the
+  small model") and is the `X-NeuroRoute-Chaos: break-small` header.
 - **The recorded fallback covers only the three example questions;** any other question needs the
   live service.
 - **Answers render basic Markdown** (lists, bold, code, links) but not tables.
@@ -271,8 +286,8 @@ backend/    FastAPI app (app/), config (config/: tiers, prices, policy and the d
             the recorded demo runs (data/), tests
 bench/      benchmark items, splits, graders, the runner (run.py), calibration (calibrate.py,
             oracle.py), the analysis (analyze.py), raw logs (raw/) and frozen results (results/)
-frontend/   Vite + React + TypeScript + Tailwind UI: the Playground, the Trace page (/trace/<id>)
-            and the Benchmark page
+frontend/   Vite + React + TypeScript + Tailwind UI: Overview, Playground, Evidence, Safety,
+            Developers and the receipt page (/trace/<id>)
 scripts/    demo_check.py: checks each demo moment against a running API; record_demo.py: records
             the example questions' runs
 examples/   switch_demo.py: the one-line OpenAI SDK switch
