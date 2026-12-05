@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { fetchTrace, type NodeRecord, type RoundRecord, type Trace } from './api.ts'
 import { Answer, Basis, ConfidenceBadge, ReceiptCard, RecordedTag, WhyPanel } from './Explain.tsx'
+import { BreakItResult } from './BreakIt.tsx'
+import { FullReceipt } from './Receipt.tsx'
 import { StageList } from './Stages.tsx'
 import { MOVE_WORDS, STATUS_WORDS, buildGraph, modelName, type StepData } from './traceGraph.ts'
 
@@ -97,7 +99,7 @@ export default function TracePage({ id }: { id: string }) {
         </p>
         <p className="text-slate-600 dark:text-slate-300">
           Live traces last until the server restarts. Ask the question again in the{' '}
-          <a href="/" className="underline underline-offset-2">
+          <a href="/playground" className="underline underline-offset-2">
             Playground
           </a>
           .
@@ -122,7 +124,7 @@ function TraceView({ trace }: { trace: Trace }) {
     <div className="flex flex-col gap-6">
       <section aria-labelledby="trace-title" className="space-y-3">
         <p className="text-sm">
-          <a href="/" className="underline underline-offset-2">
+          <a href="/playground" className="underline underline-offset-2">
             Back to the Playground
           </a>
         </p>
@@ -141,13 +143,15 @@ function TraceView({ trace }: { trace: Trace }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-3">
           <p className="flex justify-end">
-            <span className="max-w-[85%] rounded-2xl bg-slate-900 px-4 py-2 whitespace-pre-wrap text-white dark:bg-slate-100 dark:text-slate-900">
+            <span className="max-w-[85%] rounded-2xl border border-accent/30 bg-accent/10 px-4 py-2 break-words whitespace-pre-wrap">
               {trace.query}
             </span>
           </p>
           <div className="max-w-[85%] rounded-2xl bg-slate-100 px-4 py-2 dark:bg-slate-800">
             <Answer text={trace.answer} />
           </div>
+          <BreakItResult trace={trace} />
+          <FullReceipt trace={trace} open />
         </div>
         <div className="space-y-3">
           <ReceiptCard trace={trace} />

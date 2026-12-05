@@ -17,15 +17,28 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
+/** A step's state at the replay's clock: pending, running, completed, escalated or failed. */
+function stateOf(failed: boolean, skipped: boolean, phase: StepNode['data']['phase'], escalated: boolean) {
+  if (phase === 'waiting') return { word: 'Pending', tone: 'text-slate-400' }
+  if (phase === 'running') return { word: 'Running', tone: 'text-accent' }
+  if (failed) return { word: 'Failed', tone: 'text-rose-300' }
+  if (skipped) return { word: 'Skipped', tone: 'text-amber-300' }
+  if (escalated) return { word: 'Escalated', tone: 'text-violet-accent' }
+  return { word: 'Completed', tone: 'text-emerald-300' }
+}
+
 function Step({ data }: NodeProps<StepNode>) {
-  const { record, title, detail, tip, tier, phase, selected } = data
+  const { record, title, detail, tip, tier, phase, selected, escalated } = data
   const failed = record.status === 'error' || record.status === 'timeout'
   const skipped = record.status === 'skipped_budget'
   const border = failed || record.sabotaged
     ? 'border-rose-500'
     : phase === 'running'
-      ? 'border-slate-900 dark:border-white'
-      : 'border-slate-300 dark:border-slate-700'
+      ? 'border-accent'
+      : phase === 'done' && escalated
+        ? 'border-violet-accent'
+        : 'border-slate-700'
+  const state = stateOf(failed, skipped, phase, escalated ?? false)
   return (
     <div
       title={tip}
@@ -33,7 +46,7 @@ function Step({ data }: NodeProps<StepNode>) {
         'flex h-full w-full flex-col justify-center rounded-lg border bg-white px-3 shadow-sm transition-opacity duration-300 motion-reduce:transition-none dark:bg-slate-900',
         border,
         skipped ? 'border-dashed' : '',
-        phase === 'waiting' ? 'opacity-25' : '',
+        phase === 'waiting' ? 'opacity-50' : '',
         phase === 'running' ? 'animate-pulse motion-reduce:animate-none' : '',
         selected ? 'ring-2 ring-slate-900 ring-offset-2 dark:ring-white dark:ring-offset-slate-950' : '',
       ].join(' ')}
@@ -45,7 +58,10 @@ function Step({ data }: NodeProps<StepNode>) {
         {title}
         {STATUS_WORDS[record.status]}
       </p>
-      <p className="truncate text-[11px] leading-tight text-slate-500 dark:text-slate-400">{detail}</p>
+      <p className="flex justify-between gap-2 text-[11px] leading-tight text-slate-500 dark:text-slate-400">
+        <span className="truncate">{detail}</span>
+        <span className={`shrink-0 font-medium ${state.tone}`}>{state.word}</span>
+      </p>
       {record.sabotaged && (
         <p
           className="mt-0.5 w-fit rounded bg-rose-600 px-1 text-[10px] leading-tight font-semibold text-white"
@@ -160,7 +176,8 @@ export default function GraphReplay({
             className="flex-1"
           />
         </label>
-        <span className="tabular-nums text-slate-500 dark:text-slate-400" title="The trace's own clock (measured)">
+        <span className="tabular-nums text-slate-500 dark:text-slate-400" title="A replay of the timings this run measured, not a live view">
+          Replay:{' '}
           {(clock / 1000).toFixed(1)} s of {(end / 1000).toFixed(1)} s
         </span>
       </div>

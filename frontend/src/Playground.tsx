@@ -10,13 +10,17 @@ import {
   type Preference,
   type Trace,
 } from './api.ts'
+import { BreakItResult, BreakItSwitch } from './BreakIt.tsx'
 import { Answer, ConfidenceBadge, ReceiptCard, RecordedTag, WhyPanel } from './Explain.tsx'
+import { remember } from './history.ts'
+import { FullReceipt } from './Receipt.tsx'
 import { StageList } from './Stages.tsx'
 
-// The Playground (blueprint section 10). Top: the one-line switch, and the preference the app's
-// `model` name picks. Left, the customer view: Acme Cloud's support chat, which calls
+// The Playground (blueprint section 10). Top: the preference the app's `model` name picks, the
+// one-line switch and the break-it demo. Left, the customer view: Acme Cloud's support chat, which calls
 // /v1/chat/completions like any OpenAI app. Right, the engineer view of the selected answer: its
-// confidence badge, receipt and reasons, and the steps it took, replayed as a graph.
+// confidence badge, receipt and reasons, and the steps it took, replayed as a graph once the
+// trace arrives (the API sends no live step events).
 
 // Loaded with the first trace: the graph library is most of its weight.
 const GraphReplay = lazy(() => import('./GraphReplay.tsx'))
@@ -59,6 +63,10 @@ export default function Playground() {
   const [preference, setPreference] = useState<Preference>('balanced')
   const [breakSmall, setBreakSmall] = useState(false) // the break-it demo, off by default
   const [examples, setExamples] = useState<Example[]>([])
+  const [examplesFailed, setExamplesFailed] = useState(false)
+  const [examplesTry, setExamplesTry] = useState(0)
+  const autoAsked = useRef(false)
+  const tracePane = useRef<HTMLElement | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
@@ -68,18 +76,33 @@ export default function Playground() {
   const traceRequest = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' })
+    // Scrolls the chat's own list, never the page.
+    const list = end.current?.parentElement
+    if (list) list.scrollTop = list.scrollHeight
   }, [messages, busy])
 
   useEffect(() => () => traceRequest.current?.abort(), [])
 
   useEffect(() => {
     const controller = new AbortController()
+    setExamplesFailed(false)
     fetchExamples(controller.signal)
       .then(setExamples)
-      .catch(() => setExamples([])) // no example buttons; the chat still works
+      .catch(() => {
+        if (!controller.signal.aborted) setExamplesFailed(true) // the chat still works
+      })
     return () => controller.abort()
-  }, [])
+  }, [examplesTry])
+
+  // /playground?example=<id>, from the Overview's "Try a question": asked once.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('example')
+    const example = examples.find((e) => e.id === wanted)
+    if (!example || autoAsked.current) return
+    autoAsked.current = true
+    window.history.replaceState(null, '', window.location.pathname)
+    void ask(example.question)
+  })
 
   async function showTrace(id: string) {
     traceRequest.current?.abort()
@@ -88,7 +111,9 @@ export default function Playground() {
     setTraceView({ kind: 'loading', id })
     try {
       const trace = await fetchTrace(id, controller.signal)
-      if (traceRequest.current === controller) setTraceView({ kind: 'ok', trace })
+      if (traceRequest.current !== controller) return
+      setTraceView({ kind: 'ok', trace })
+      remember(trace)
     } catch (error) {
       if (traceRequest.current !== controller) return // a newer request replaced this one
       const reason = error instanceof Error ? error.message : 'unknown error'
@@ -96,13 +121,15 @@ export default function Playground() {
     }
   }
 
-  async function ask(question: string) {
+  async function ask(question: string, broken = breakSmall) {
     question = question.trim()
     if (!question || busy) return
     const history = [...messages, { role: 'user', content: question } as const]
     setMessages(history)
     setDraft('')
     setBusy(true)
+    traceRequest.current?.abort()
+    setTraceView({ kind: 'empty' })
     const controller = new AbortController()
     const slowTimer = setTimeout(() => setSlow(true), WAKE_HINT_AFTER_MS)
     const giveUpTimer = setTimeout(() => controller.abort(), GIVE_UP_AFTER_MS)
@@ -111,7 +138,7 @@ export default function Playground() {
       m.role === 'notice' ? [] : [{ role: m.role, content: m.content }],
     )
     try {
-      const { answer, ...reply } = await sendChat(turns, preference, controller.signal, breakSmall)
+      const { answer, ...reply } = await sendChat(turns, preference, controller.signal, broken)
       setMessages((current) => [...current, { role: 'assistant', content: answer, ...reply }])
       if (reply.traceId) void showTrace(reply.traceId)
     } catch (error) {
@@ -140,22 +167,20 @@ export default function Playground() {
   const selectedId =
     traceView.kind === 'ok' ? traceView.trace.id : traceView.kind === 'empty' ? null : traceView.id
 
-  return (
-    <div className="flex flex-col gap-6">
-      <SwitchCard preference={preference} onPreference={setPreference} />
+  const refund = examples.find((e) => e.id === 'handbook')?.question ?? null
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section
-          aria-labelledby="chat-heading"
-          className="flex h-[75vh] min-h-[28rem] flex-col rounded-xl border border-slate-200 dark:border-slate-800"
-        >
-          <header className="border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+  return (
+    <div className="flex flex-col gap-4">
+      <Toolbar preference={preference} onPreference={setPreference} />
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <section aria-labelledby="chat-heading" className="panel flex h-[32rem] min-w-0 flex-col lg:h-[48rem]">
+          <header className="border-b border-slate-800 px-4 py-3">
             <h2 id="chat-heading" className="font-semibold">
               Acme Cloud support
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              What Priya's customers see: an ordinary OpenAI-style chat app. Only its server address
-              points at NeuroRoute.
+            <p className="text-xs text-slate-400">
+              What Priya's customers see: an ordinary OpenAI-style chat app pointed at NeuroRoute.
             </p>
           </header>
 
@@ -168,7 +193,7 @@ export default function Playground() {
             {messages.map((message, index) => (
               <li key={index} className={message.role === 'user' ? 'flex justify-end' : 'flex'}>
                 {message.role === 'user' && (
-                  <p className="max-w-[85%] rounded-2xl bg-slate-900 px-4 py-2 whitespace-pre-wrap text-white dark:bg-slate-100 dark:text-slate-900">
+                  <p className="max-w-[85%] rounded-2xl border border-accent/30 bg-accent/10 px-4 py-2 break-words whitespace-pre-wrap">
                     {message.content}
                   </p>
                 )}
@@ -199,7 +224,10 @@ export default function Playground() {
                       {message.traceId && (
                         <button
                           type="button"
-                          onClick={() => message.traceId && void showTrace(message.traceId)}
+                          onClick={() => {
+                            if (message.traceId) void showTrace(message.traceId)
+                            tracePane.current?.scrollIntoView({ block: 'start' })
+                          }}
                           aria-pressed={selectedId === message.traceId}
                           className="underline decoration-dotted underline-offset-2 hover:text-slate-900 aria-pressed:font-semibold aria-pressed:text-slate-900 dark:hover:text-slate-100 dark:aria-pressed:text-slate-100"
                         >
@@ -221,23 +249,27 @@ export default function Playground() {
             <li ref={end} aria-hidden="true" />
           </ol>
 
-          {examples.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 px-3 pt-3 text-sm dark:border-slate-800">
-              <span className="text-xs text-slate-500 dark:text-slate-400">Try:</span>
-              {examples.map((example) => (
-                <button
-                  key={example.id}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void ask(example.question)}
-                  title={example.question}
-                  className="rounded-full border border-slate-300 px-3 py-1 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
-                >
-                  {example.label}
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 px-3 pt-3 text-sm">
+            <span className="text-xs text-slate-400">Try:</span>
+            {examples.map((example) => (
+              <button
+                key={example.id}
+                type="button"
+                disabled={busy}
+                onClick={() => void ask(example.question)}
+                title={example.question}
+                className="btn-quiet rounded-full px-3 py-1"
+              >
+                {example.label}
+              </button>
+            ))}
+            {examples.length === 0 && !examplesFailed && <span className="text-xs text-slate-400">Loading examples…</span>}
+            {examplesFailed && (
+              <button type="button" className="btn-quiet" onClick={() => setExamplesTry((n) => n + 1)}>
+                Examples didn't load. Try again
+              </button>
+            )}
+          </div>
 
           <form onSubmit={submit} className="flex gap-2 p-3">
             <label htmlFor="question" className="sr-only">
@@ -252,88 +284,62 @@ export default function Playground() {
               autoComplete="off"
               className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-transparent px-3 py-2 dark:border-slate-700"
             />
-            <button
-              type="submit"
-              disabled={busy || !draft.trim()}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
-            >
+            <button type="submit" disabled={busy || !draft.trim()} className="btn-primary">
               Send
             </button>
           </form>
         </section>
 
-        <section
-          aria-labelledby="trace-heading"
-          className="flex h-[75vh] min-h-[28rem] flex-col rounded-xl border border-slate-200 dark:border-slate-800"
-        >
-          <header className="border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+        <section ref={tracePane} aria-labelledby="trace-heading" className="panel flex min-w-0 scroll-mt-4 flex-col lg:h-[48rem]">
+          <header className="border-b border-slate-800 px-4 py-3">
             <h2 id="trace-heading" className="font-semibold">
-              What happened
+              Engineer console
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              What Priya sees for the selected answer: how sure NeuroRoute was, what it cost, why,
-              and each step it ran.
+            <p className="text-xs text-slate-400">
+              The selected answer: each step it ran, how sure it was, what it cost and why.
             </p>
-            <label
-              className="mt-2 flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300"
-              title="Sends X-NeuroRoute-Chaos: break-small. The question starts on the small model and every small-model answer is corrupted before the checks run, to show whether the safety net catches it."
-            >
-              <input
-                type="checkbox"
-                checked={breakSmall}
-                onChange={(event) => setBreakSmall(event.target.checked)}
-                className="accent-rose-600"
-              />
-              Break the small model (demo)
-              {breakSmall && (
-                <span className="text-rose-600 dark:text-rose-400">
-                  on: small-model answers are corrupted on purpose
-                </span>
-              )}
-            </label>
           </header>
-          <TracePane view={traceView} />
+          {busy ? <Working slow={slow} /> : <TracePane view={traceView} onRetry={(id) => void showTrace(id)} />}
         </section>
       </div>
+
+      <BreakItSwitch
+        on={breakSmall}
+        onToggle={setBreakSmall}
+        busy={busy}
+        question={refund}
+        onRun={() => {
+          if (!refund) return
+          setBreakSmall(true)
+          tracePane.current?.scrollIntoView({ block: 'start' })
+          void ask(refund, true)
+        }}
+      />
     </div>
   )
 }
 
-/** The one-line switch (feature F1), with the preference the `model` name picks. */
-function SwitchCard({
-  preference,
-  onPreference,
-}: {
-  preference: Preference
-  onPreference: (p: Preference) => void
-}) {
+/** While a request runs. The API answers in one piece, so no step is shown as running until its
+ * trace says what ran. */
+function Working({ slow }: { slow: boolean }) {
   return (
-    <section
-      aria-labelledby="switch-heading"
-      className="grid gap-4 rounded-xl border border-slate-200 p-4 lg:grid-cols-[minmax(0,1fr)_auto] dark:border-slate-800"
-    >
-      <div className="min-w-0">
-        <h2 id="switch-heading" className="font-semibold">
-          The one-line switch
-        </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          Acme Cloud's support app keeps its OpenAI code. Only the server address changes, and the
-          model name says how careful NeuroRoute should be.
-        </p>
-        <pre className="mt-3 overflow-x-auto rounded-lg bg-slate-50 p-3 text-[13px] leading-6 dark:bg-slate-900">
-          <code>
-            <span className="block text-rose-700 dark:text-rose-300">- client = OpenAI()</span>
-            <span className="block text-emerald-700 dark:text-emerald-300">
-              + client = OpenAI(base_url="{API_URL}/v1", api_key="demo")
-            </span>
-            <span className="block text-slate-600 dark:text-slate-300">
-              {'  '}reply = client.chat.completions.create(model="neuroroute-{preference}", messages=...)
-            </span>
-          </code>
-        </pre>
-      </div>
-      <div className="flex flex-col gap-2 lg:items-end lg:justify-center">
-        <span id="preference-label" className="text-sm font-medium">
+    <div role="status" className="px-4 py-4 text-sm text-slate-300">
+      <p className="flex items-center gap-2">
+        <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
+        Waiting for the answer. The steps appear when it arrives.
+      </p>
+      {slow && <p className="mt-2 text-slate-400">The free server may be waking up, which can take up to a minute.</p>}
+    </div>
+  )
+}
+
+/** The preference, and the one-line switch (feature F1) that carries it. */
+function Toolbar({ preference, onPreference }: { preference: Preference; onPreference: (p: Preference) => void }) {
+  return (
+    <section aria-label="Settings for the next question" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="mr-auto text-2xl font-semibold tracking-tight">Playground</h1>
+        <span id="preference-label" className="text-sm text-slate-300">
           How careful
         </span>
         <div role="group" aria-labelledby="preference-label" className="flex">
@@ -344,46 +350,55 @@ function SwitchCard({
               aria-pressed={preference === p.value}
               onClick={() => onPreference(p.value)}
               title={`model="neuroroute-${p.value}": the confidence an answer needs (τ) and the caps come from this preference`}
-              className="border border-slate-300 px-3 py-1.5 text-sm first:rounded-l-lg last:rounded-r-lg aria-pressed:bg-slate-900 aria-pressed:text-white dark:border-slate-700 dark:aria-pressed:bg-white dark:aria-pressed:text-slate-900"
+              className="border border-slate-700 px-3 py-1.5 text-sm first:rounded-l-lg last:rounded-r-lg aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:font-semibold aria-pressed:text-accent-ink"
             >
               {p.label}
             </button>
           ))}
         </div>
-        <p className="text-xs text-slate-500 lg:text-right dark:text-slate-400">
-          The benchmark measured all three.{' '}
-          <a href="/benchmark" className="underline underline-offset-2">
-            See the results
-          </a>
-        </p>
       </div>
+      <details className="panel px-4 py-2 text-sm">
+        <summary className="cursor-pointer text-slate-300">The one-line switch: how Acme Cloud's app reaches NeuroRoute</summary>
+        <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-950 p-3 text-[13px] leading-6 break-all whitespace-pre-wrap">
+          <code>
+            <span className="block text-rose-300">- client = OpenAI()</span>
+            <span className="block text-emerald-300">
+              + client = OpenAI(base_url="{API_URL}/v1", api_key="demo")
+            </span>
+            <span className="block text-slate-300">
+              reply = client.chat.completions.create(model="neuroroute-{preference}", messages=...)
+            </span>
+          </code>
+        </pre>
+      </details>
     </section>
   )
 }
 
-function TracePane({ view }: { view: TraceView }) {
+function TracePane({ view, onRetry }: { view: TraceView; onRetry: (id: string) => void }) {
   if (view.kind === 'empty') {
-    return (
-      <p className="px-4 py-4 text-sm text-slate-500 dark:text-slate-400">
-        Ask something on the left to see how NeuroRoute answered it.
-      </p>
-    )
+    return <p className="px-4 py-4 text-sm text-slate-400">Pick an example or ask a question to see how NeuroRoute answers it.</p>
   }
   if (view.kind === 'loading') {
-    return <p className="px-4 py-4 text-sm text-slate-500 dark:text-slate-400">Loading {view.id}…</p>
+    return <p className="px-4 py-4 text-sm text-slate-400">Loading the record of answer {view.id}…</p>
   }
   if (view.kind === 'error') {
     return (
-      <p className="px-4 py-4 text-sm text-rose-600 dark:text-rose-400">
-        Could not load trace {view.id} ({view.reason}).
-      </p>
+      <div role="alert" className="px-4 py-4 text-sm text-rose-300">
+        <p>
+          Could not load the record of answer {view.id} ({view.reason}).
+        </p>
+        <button type="button" className="btn-quiet mt-2 text-slate-100" onClick={() => onRetry(view.id)}>
+          Try again
+        </button>
+      </div>
     )
   }
   const { trace } = view
   const tier = trace.rounds[trace.answer_round]?.plan.tier ?? null
   const calls = trace.totals.model_calls
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div className="flex min-h-0 flex-1 flex-col lg:overflow-y-auto">
       <div className="space-y-3 px-4 py-3">
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <ConfidenceBadge trace={trace} />
@@ -392,20 +407,29 @@ function TracePane({ view }: { view: TraceView }) {
           </span>
           {trace.recorded && <RecordedTag when={trace.created_at} />}
         </p>
-        <ReceiptCard trace={trace} />
-        <WhyPanel trace={trace} />
-        <StageList trace={trace} />
+        <BreakItResult trace={trace} />
       </div>
-      <div className="flex h-80 shrink-0 flex-col border-t border-slate-200 dark:border-slate-800">
-        <Suspense fallback={<p className="px-4 py-2 text-sm text-slate-500">Loading the graph…</p>}>
+      <div className="flex h-80 shrink-0 flex-col border-y border-slate-800">
+        <Suspense fallback={<p className="px-4 py-2 text-sm text-slate-400">Loading the graph…</p>}>
           <GraphReplay key={trace.id} trace={trace} />
         </Suspense>
       </div>
-      <p className="px-4 pb-2 text-sm">
-        <a href={`/trace/${trace.id}`} className="underline underline-offset-2">
-          Inspect every step
-        </a>
-      </p>
+      <div className="space-y-3 px-4 py-3">
+        <ReceiptCard trace={trace} />
+        <FullReceipt trace={trace} />
+        <WhyPanel trace={trace} />
+        <details className="rounded-lg border border-slate-800">
+          <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Execution trace, stage by stage</summary>
+          <div className="px-1 pb-1">
+            <StageList trace={trace} />
+          </div>
+        </details>
+        <p className="text-sm">
+          <a href={`/trace/${trace.id}`} className="text-accent underline underline-offset-2">
+            Inspect every step
+          </a>
+        </p>
+      </div>
       <details className="mx-4 mb-3 text-xs">
         <summary className="cursor-pointer text-slate-500 dark:text-slate-400">
           The full record (raw trace JSON)

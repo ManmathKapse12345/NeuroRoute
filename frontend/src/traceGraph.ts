@@ -28,6 +28,7 @@ export type StepData = {
   detail: string // the model underneath, or what the step found
   tip: string // the technical details, for the tooltip
   tier: Tier | null // set on the steps where a model answered
+  escalated?: boolean // a round's closing check that sent the request on
   phase: Phase // where the replay's clock is
   selected?: boolean // the step the Trace page's inspector shows
 }
@@ -112,7 +113,7 @@ function describe(record: NodeRecord, round: RoundRecord): Omit<StepData, 'recor
         ? { title: `Double-checked: ${record.summary}`, detail: model, tier: null }
         : { title: 'Double-check', detail: record.summary, tier: null }
     case 'finalize':
-      return { ...judged(round), tier: null }
+      return { ...judged(round), tier: null, escalated: round.decision === 'escalate' }
   }
 }
 
