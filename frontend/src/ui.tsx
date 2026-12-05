@@ -1,0 +1,62 @@
+import { useState, type ReactNode } from 'react'
+
+/** Small shared pieces of the UI: a page heading, a panel and a code block with a copy button. */
+
+export function PageHeading({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <header className="max-w-2xl">
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <p className="mt-1.5 text-slate-300">{children}</p>
+    </header>
+  )
+}
+
+export function Panel({ id, title, note, children }: { id: string; title: ReactNode; note?: ReactNode; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="panel min-w-0 p-4 sm:p-5">
+      <h2 id={id} className="text-lg font-semibold">
+        {title}
+      </h2>
+      {note && <p className="mt-1 max-w-2xl text-sm text-slate-400">{note}</p>}
+      <div className="mt-3">{children}</div>
+    </section>
+  )
+}
+
+/** A label from the results file (measured, estimated, ...), or a feature's status. */
+export function Tag({ children, tip }: { children: ReactNode; tip?: string }) {
+  return (
+    <span
+      title={tip}
+      className="inline-block rounded-full border border-slate-700 px-1.5 align-middle text-[10px] leading-4 font-normal tracking-wide text-slate-400 uppercase"
+    >
+      {children}
+    </span>
+  )
+}
+
+export function CodeBlock({ code, label }: { code: string; label: string }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code)
+      setState('copied')
+    } catch {
+      setState('failed') // no clipboard access: the text stays selectable
+    }
+    setTimeout(() => setState('idle'), 2000)
+  }
+  return (
+    <figure className="min-w-0 overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
+      <figcaption className="flex items-center justify-between gap-3 border-b border-slate-800 px-3 py-1.5 text-xs text-slate-400">
+        {label}
+        <button type="button" onClick={() => void copy()} className="btn-quiet px-2 py-0.5 text-xs">
+          <span aria-live="polite">{state === 'copied' ? 'Copied' : state === 'failed' ? 'Select and copy' : 'Copy'}</span>
+        </button>
+      </figcaption>
+      <pre tabIndex={0} aria-label={label} className="overflow-x-auto p-3 text-[13px] leading-6">
+        <code>{code}</code>
+      </pre>
+    </figure>
+  )
+}
