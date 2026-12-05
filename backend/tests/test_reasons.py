@@ -207,3 +207,13 @@ def test_no_answer_at_all(settings):
         None, node("generate", status="error"), decision="stop", stop_reason="ladder_exhausted"
     )
     assert build_reasons(trace([empty]), WEAK, BAR)[-1] == "No model could answer; marked unsure."
+
+
+def test_with_the_break_it_switch_only_the_switch_decides_who_went_first(settings):
+    """The estimate's choice is overridden, so quoting it would contradict the break-it line."""
+    est = estimate(start="L", right=(False, True, True), p_ok={"S": 0.16, "M": 0.18, "L": 0.18})
+    first = judged("30 days", node("generate", sabotaged=True), p=0.92)
+    broken = trace([first], est=est).model_copy(update={"sabotaged": True})
+    lines = build_reasons(broken, WEAK, 0.75)
+    assert lines[0].startswith("Break-it demo: the small model went first")
+    assert not any("large model went first" in line for line in lines)

@@ -31,21 +31,26 @@ def build_reasons(trace: Trace, weak_support: float, start_bar: float) -> list[s
     rounds = trace.rounds
     first = rounds[0].plan
     estimate = trace.estimate
-    if estimate is not None and estimate.knn_used:
-        lines.append(_start_line(estimate, start_bar))
-    elif estimate is not None:
-        lines.append(
-            "No past question was similar enough, so the start was chosen from each model's "
-            "overall record."
-        )
     if trace.sabotaged:
+        # The break-it switch overrides the estimate's choice, so quoting the estimate here
+        # would name a different first model.
         lines.append(
             "Break-it demo: the small model went first, and its answers were corrupted on purpose."
         )
-    elif estimate is not None and first.tier != estimate.start_tier:
-        lines.append(f"It is a high-risk topic, so the {TIER_NAMES[first.tier]} model went first.")
-    elif estimate is None or not estimate.knn_used:
-        lines.append(f"The {TIER_NAMES[first.tier]} model answered first.")
+    else:
+        if estimate is not None and estimate.knn_used:
+            lines.append(_start_line(estimate, start_bar))
+        elif estimate is not None:
+            lines.append(
+                "No past question was similar enough, so the start was chosen from each model's "
+                "overall record."
+            )
+        if estimate is not None and first.tier != estimate.start_tier:
+            lines.append(
+                f"It is a high-risk topic, so the {TIER_NAMES[first.tier]} model went first."
+            )
+        elif estimate is None or not estimate.knn_used:
+            lines.append(f"The {TIER_NAMES[first.tier]} model answered first.")
 
     if any(n.type == "retrieve" for n in rounds[0].nodes):
         if trace.analysis.needs_retrieval:
