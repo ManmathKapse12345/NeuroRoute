@@ -63,6 +63,10 @@ GENERAL_QUESTION = example_question(2)
 HANDBOOK_QUESTION = example_question(3)
 BILLING_QUESTION = example_question(4)
 SWITCH_QUESTION = HANDBOOK_QUESTION
+# The Playground's break-it button (frontend/src/BreakIt.tsx; a test keeps the two equal). Chosen
+# on 5 Dec because corrupting it changes the answer's substance: on the refund example the changed
+# number is the customer's own "20 days", which leaves the advice right.
+BREAK_IT_QUESTION = "How many days do annual-plan customers have to request a refund?"
 
 
 class DemoError(Exception):
@@ -205,11 +209,11 @@ def check_billing(api: Api) -> tuple[bool, str]:
 
 
 def check_break_it(api: Api) -> tuple[bool, str]:
-    """Moment U1: with the break-it switch on, the refund question starts on the small model, its
+    """Moment U1: with the break-it switch on, a refund question starts on the small model, its
     answer is corrupted, and the reasons say whether the safety net caught it. A miss passes: the
     point is to show the failure mode as measured (bench/results/break_it.json), never to tune
     for a catch. The served catch rate must be labelled MEASURED."""
-    trace = api.broken_trace(HANDBOOK_QUESTION)
+    trace = api.broken_trace(BREAK_IT_QUESTION)
     broken = [n for n in nodes(trace, "generate") if n.get("sabotaged")]
     reasons = (trace.get("receipt") or {}).get("reasons", [])
     verdict = next((r for r in reasons if "corrupted answer" in r), None)

@@ -10,17 +10,19 @@ import { Tag } from './ui.tsx'
  * below the switch is read from that request's trace: caught or missed, whichever happened.
  */
 
+// The button's question. A refund-window question, because corrupting it changes the answer itself
+// (the number of days). scripts/demo_check.py asks the same one.
+export const BREAK_IT_QUESTION = 'How many days do annual-plan customers have to request a refund?'
+
 export function BreakItSwitch({
   on,
   onToggle,
   onRun,
-  question,
   busy,
 }: {
   on: boolean
   onToggle: (on: boolean) => void
   onRun: () => void
-  question: string | null
   busy: boolean
 }) {
   const measured = BREAK_IT.overall
@@ -54,10 +56,10 @@ export function BreakItSwitch({
         quality double-checks every answer; its catch rate hasn't been measured.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <button type="button" className="btn-primary" disabled={busy || !question} onClick={onRun}>
-          Switch on and ask the refund question
+        <button type="button" className="btn-primary" disabled={busy} onClick={onRun}>
+          Switch on and ask a refund question
         </button>
-        <span className="min-w-0 text-sm text-slate-400">{question ?? 'The example questions are still loading.'}</span>
+        <span className="min-w-0 text-sm text-slate-400">{BREAK_IT_QUESTION}</span>
       </div>
     </section>
   )

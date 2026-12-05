@@ -10,7 +10,7 @@ import {
   type Preference,
   type Trace,
 } from './api.ts'
-import { BreakItResult, BreakItSwitch } from './BreakIt.tsx'
+import { BREAK_IT_QUESTION, BreakItResult, BreakItSwitch } from './BreakIt.tsx'
 import { Answer, ConfidenceBadge, ReceiptCard, RecordedTag, WhyPanel } from './Explain.tsx'
 import { remember } from './history.ts'
 import { FullReceipt } from './Receipt.tsx'
@@ -167,8 +167,6 @@ export default function Playground() {
   const selectedId =
     traceView.kind === 'ok' ? traceView.trace.id : traceView.kind === 'empty' ? null : traceView.id
 
-  const refund = examples.find((e) => e.id === 'handbook')?.question ?? null
-
   return (
     <div className="flex flex-col gap-4">
       <Toolbar preference={preference} onPreference={setPreference} />
@@ -307,12 +305,10 @@ export default function Playground() {
         on={breakSmall}
         onToggle={setBreakSmall}
         busy={busy}
-        question={refund}
         onRun={() => {
-          if (!refund) return
           setBreakSmall(true)
           tracePane.current?.scrollIntoView({ block: 'start' })
-          void ask(refund, true)
+          void ask(BREAK_IT_QUESTION, true)
         }}
       />
     </div>

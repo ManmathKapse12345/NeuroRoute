@@ -268,7 +268,10 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
   the one question that was double-checked, the checker found the problem and the answer was still
   accepted (0.79 against a bar of 0.73): the learned model gives the double-check little weight.
   Nothing was tuned after this run. The switch is below the Playground's two panes ("Break the
-  small model") and is the `X-NeuroRoute-Chaos: break-small` header.
+  small model") and is the `X-NeuroRoute-Chaos: break-small` header. Its button asks "How many
+  days do annual-plan customers have to request a refund?", one of the 90 test questions, picked on
+  5 Dec because corrupting it changes the number of days. On the refund example question the
+  changed number was the customer's own "20 days", which left the advice right.
 - **The recorded fallback covers only the three example questions;** any other question needs the
   live service.
 - **Answers render basic Markdown** (lists, bold, code, links) but not tables.

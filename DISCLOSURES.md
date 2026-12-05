@@ -49,6 +49,9 @@ datasets and services. This file is updated in the same commit that adds each on
   two-pane Playground, the full receipt and the break-it result view) was written by Claude Code
   (model: Claude Sonnet 5.5), using its bundled frontend-design guidance, from the approach I chose on
   5 Dec 2026. It shows the frozen results and live traces; no result or threshold changed.
+- Two break-it fixes (5 Dec 2026) were written by Claude Code and approved by me: the "why" lines no
+  longer name a second first model, and the button asks a refund question where the corruption
+  changes the answer. The corruption rule and the measured result are unchanged.
 
 ## APIs and models
 

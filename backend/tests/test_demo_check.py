@@ -2,8 +2,10 @@
 
 from typing import Any
 
+from app.settings import BACKEND_DIR
 from scripts.demo_check import (
     BILLING_QUESTION,
+    BREAK_IT_QUESTION,
     EXAMPLES,
     GENERAL_QUESTION,
     HANDBOOK_QUESTION,
@@ -254,6 +256,11 @@ def test_the_break_it_moment_passes_on_a_miss_but_needs_the_corruption():
     broken["sabotaged"] = True
     broken["rounds"][0]["nodes"][0]["sabotaged"] = True
     broken["receipt"] = {"reasons": ["Nothing caught the corrupted answer, so it was returned."]}
-    ok, detail = check_break_it(CannedApi({HANDBOOK_QUESTION: broken}))
+    ok, detail = check_break_it(CannedApi({BREAK_IT_QUESTION: broken}))
     assert ok and "missed" in detail
-    assert not check_break_it(CannedApi({HANDBOOK_QUESTION: trace()}))[0]  # switch didn't fire
+    assert not check_break_it(CannedApi({BREAK_IT_QUESTION: trace()}))[0]  # switch didn't fire
+
+
+def test_the_break_it_button_asks_the_question_the_demo_check_asks():
+    ui = (BACKEND_DIR.parent / "frontend" / "src" / "BreakIt.tsx").read_text("utf-8")
+    assert f"BREAK_IT_QUESTION = '{BREAK_IT_QUESTION}'" in ui
