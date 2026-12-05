@@ -53,6 +53,12 @@ datasets and services. This file is updated in the same commit that adds each on
   longer name a second first model, and the button asks a refund question where the corruption
   changes the answer. The corruption rule and the measured result are unchanged.
 
+- A judge-style review of the project (5 Dec 2026) was run by Claude Code at my request. The two
+  fixes I approved from it were written by Claude Code: the added comparisons in `results.json`
+  (`bench/analyze.py --add-checks`, no new model calls), the medium-model and second-model sections
+  in the UI, the corrected claims in the proof panel and README, and the badge wording ("accepted",
+  "checked by a second model"). No result, prompt or threshold changed.
+
 ## APIs and models
 
 | Name | Used for | Link |

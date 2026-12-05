@@ -3,7 +3,7 @@
 A budget-aware inference planner, built for SNH'26 (AI track, problem statement **SNH-AI-02**).
 For each question it picks the cheapest plan likely to get it right: which model size, whether to
 search the company handbook, whether to use a calculator, and whether to double-check the answer.
-It escalates only when it is unsure, and shows a receipt for every answer.
+It escalates when its confidence score is below a bar, and shows a receipt for every answer.
 
 > **Status, 5 Dec 2026 (milestone 5 of 6): the demo UI is built and was redesigned.**
 > - **Built and measured:** right-sized answers with a safety net. NeuroRoute starts each question
@@ -33,19 +33,37 @@ which `bench/analyze.py` generates from the raw logs. Frozen at 02:44 IST on 4 D
 | Setup | Answered correctly (measured) | ₹ per 1,000 questions (estimated) | Slowest 1 in 20, P95 (measured, virtual clock) |
 |---|---|---|---|
 | Large model + handbook (Priya's pipeline today) | 92.2% (86.7% to 97.8%) | ₹183.42 | 4.6 s |
+| Medium model + handbook for every question | 92.2% (86.7% to 97.8%) | ₹39.76 | 1.6 s |
 | NeuroRoute, balanced | 92.2% (86.7% to 97.8%) | ₹54.71 | 6.0 s |
 | Large model alone (the brief's fixed pipeline) | 47.8% (37.8% to 57.8%) | ₹51.78 | 2.7 s |
 
-- **Same accuracy, about a third of the cost.** Question by question, NeuroRoute (balanced) scored
+- **A fixed medium model does as well on this benchmark, for less.** NeuroRoute (balanced) scored
+  0.0 points different from it (−4.4 to +4.4, derived) and cost 1.38 times as much (0.96 to 1.89,
+  estimated); the medium model is also faster at the tail. Routing pays on the easy questions (₹15.8
+  per 1,000 against ₹27.5; 30 of 30 right against 29) and costs more on the moderate ones (₹38.5
+  against ₹27.4; 28 against 29) and the complex ones (₹109.8 against ₹64.4; 25 each). Costs
+  estimated, accuracy measured.
+- **Against the large model: the same measured accuracy, about a third of the cost.** Question by question, NeuroRoute (balanced) scored
   0.0 points different from the large model with the handbook (−4.4 to +4.4, measured) and cost
   0.30 times as much (0.22 to 0.39, estimated at list prices).
 - **Slower at the tail.** Its slowest 1 in 20 answers took 6.0 s against 4.6 s (measured).
 - **The decisions matter, not only the mix of models.** It scored 6.7 points above a shuffled
   control, which deals the same mix of models to the questions at random (1.1 to 13.3, measured).
-- **Checking and escalating pays for itself.** Deciding the model once before answering, with no
-  check and no escalation, scored 85.6% (77.8% to 92.2%) at ₹44.45 per 1,000 questions and a P95
-  of 3.4 s; NeuroRoute, balanced, scored 6.7 points more (1.1 to 13.3, paired). Derived on 5 Dec
-  from the frozen logs, with no new model calls (`ablations` in `results.json`).
+- **What the second round added.** On NeuroRoute's own answers (balanced), 79 of 90 first answers
+  were right and 83 final ones: 6 questions got a second round, which fixed 4 and broke none, a
+  gain of 4.4 points (1.1 to 8.9, derived from the logs on 5 Dec; `checks.own_trace` in
+  `results.json`). The 6 include 2 that repeated a step to use the calculator, which the 4.4%
+  escalation rate below does not count.
+- **The second model rarely catches a wrong answer.** Where it checked every test answer (best
+  quality), it flagged 1 of 11 wrong ones and passed 9, and flagged 3 of 83 right ones. On the
+  calibration walks it flagged 6 of 60 wrong answers and passed 51 (derived,
+  `checks.verifier`).
+- **Against a different first plan.** Deciding the model once before answering, with no check and
+  no escalation, scored 85.6% (77.8% to 92.2%) at ₹44.45 per 1,000 questions and a P95 of 3.4 s;
+  NeuroRoute, balanced, scored 6.7 points more (1.1 to 13.3, paired). This is not the effect of
+  checking and escalating alone: that side uses the fixed runs' answers, with search and the
+  calculator always on, 77 of 90 right against NeuroRoute's own 79 first answers. Derived on 5 Dec
+  from the frozen logs (`ablations` in `results.json`).
 - **Most questions don't need the large model.** A smaller model answered 93.3% of the test
   questions correctly (the oracle, measured). NeuroRoute, balanced, moved up to a bigger step on
   4.4% of them (measured).
@@ -81,8 +99,8 @@ question
  4. Confidence check
     score      a calibrated model turns 14 signals from the round into a confidence  confidence/
  5. Escalation or termination
-      sure enough -> stop: the answer, with a receipt and plain-language reasons     planner/reasons.py
-      not sure    -> escalate: the next ladder step (search the handbook, add the calculator, the
+      score ≥ bar -> stop: the answer, with a receipt and plain-language reasons     planner/reasons.py
+      score < bar -> escalate: the next ladder step (search the handbook, add the calculator, the
                      medium model, more thought, the large model, ask again) and back to stage 3,
                      within the request's cost, time, model-call and escalation caps; at a cap,
                      stop with the most confident answer, marked unsure              planner/ladder.py,
@@ -103,7 +121,7 @@ cache.
 | Overview (`/`) | Who it is for, the cost and accuracy comparison from the frozen results, example questions, the limits, and your own recent answers (kept in the browser only) |
 | Playground (`/playground`) | A support chat on one side; on the other the steps as a graph, a confidence badge, the receipt and the reasons. Below both, the "Break the small model" switch |
 | Evidence (`/benchmark`) | The benchmark and the proof panel with every wrong answer |
-| Safety (`/safety`) | How often it double-checks and steps up, the break-it result, confidence against accuracy, every miss. Hand-off to a person is marked planned: it is not built |
+| Safety (`/safety`) | How often a second model checks and it steps up, what that fixed and missed, the break-it result, confidence against accuracy, every miss. Hand-off to a person is marked planned: it is not built |
 | Developers (`/developers`) | Python, JavaScript and curl examples, response headers, limits |
 | Receipt (`/trace/<id>`) | One answer, step by step |
 
@@ -205,6 +223,8 @@ python bench/analyze.py --project --per-day N --mix E:M:C  # projected monthly c
                                                            # (easy:moderate:complex shares; no default mix)
 python bench/analyze.py --add-ablation                     # 5 Dec: recheck every frozen number, then add
                                                            # the decide-before-answering ablation
+python bench/analyze.py --add-checks                       # 5 Dec: the same recheck, then add the medium-model,
+                                                           # own-answer and second-model comparisons
 python bench/break_it.py estimate                          # break-it run: cache misses (no calls)
 python bench/break_it.py run                               # live, spends credit: break-it over the 90 test questions
 python bench/proof.py                                      # the proof panel's data (no model calls)
@@ -213,7 +233,9 @@ python bench/proof.py                                      # the proof panel's d
 `bench/analyze.py` writes [`bench/results/results.json`](bench/results/results.json), its
 byte-identical copy `backend/data/results.json` (the API is deployed from `backend/` alone, and
 `GET /v1/benchmark` serves this copy) and [`pitch_numbers.md`](bench/results/pitch_numbers.md). The
-Evidence page shows `results.json` as written and computes no numbers itself.
+Evidence page shows `results.json` as written and computes no numbers itself. A plain
+`python bench/analyze.py` rewrites these files without the two 5 Dec additions and the freeze
+stamp; run the two `--add-` commands again, or restore the committed files with git.
 
 The confidence model is a logistic regression over 14 signals read from each answer's trace (the
 double-check's verdict, agreement with the previous answer, whether the cited handbook text backs
@@ -252,12 +274,14 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
 - **Handbook search can miss a page.** Search takes the 5 closest passages, so for the demo's
   billing question it misses the price list with Starter's price and there is no amount to give. A
   live run escalates and is marked unsure, or answers with the proration formula, as the recorded
-  runs do; the double-check can accept an answer that gives no amount.
+  runs do; the second model can accept an answer that gives no amount.
 - **The safety net can miss.** Two cases seen in live checks outside the benchmark (5 Dec): the
-  large model's final line was a question asking for the missing Starter price, and it was marked
-  sure; and an answer to "this month's total" left out the subscription and the GST on extra users,
-  yet the double-check called it correct and it was marked sure. "Sure" means likely right, not
-  guaranteed.
+  large model's final line was a question asking for the missing Starter price, and it was
+  accepted; and an answer to "this month's total" left out the subscription and the GST on extra users,
+  yet the second model called it correct and it was accepted. "Accepted" means the score passed the
+  bar for that model (which can be low, so the badge shows both), not that the answer is right. All
+  7 wrong balanced answers on the test split were accepted, and it marked none unsure; handing a
+  question to a person is not built.
 - **Break-it test: the balanced safety net caught none of the corrupted answers** (MEASURED,
   5 Dec, `bench/results/break_it.json` from `python bench/break_it.py run`). With the break-it
   switch on, every test question starts on the small model and its answer is corrupted (a number
