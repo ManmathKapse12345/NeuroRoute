@@ -8,8 +8,8 @@ Priya changes only `base_url` (and any api_key) in her OpenAI client. NeuroRoute
   header says so;
 - replies with a standard chat completion: the answer without its FINAL line, and usage summed
   over every model call it made;
-- adds X-NeuroRoute-Trace, X-NeuroRoute-Cost-USD and X-NeuroRoute-Tier headers, and
-  X-NeuroRoute-Recorded: true when the answer is an example's recorded run (app/recorded.py).
+- adds X-NeuroRoute-Trace and cost/tier headers, plus handoff, masking, and recorded-run headers
+  when applicable (app/recorded.py).
 
 Streaming, client-supplied tools (NeuroRoute brings its own calculator), images and unknown model
 names get a 400 in OpenAI's error format, so the SDK raises its usual BadRequestError. Sampling
@@ -61,8 +61,13 @@ def trace_headers(trace: Trace) -> dict[str, str]:
     headers = {
         "X-NeuroRoute-Trace": trace.id,
         "X-NeuroRoute-Cost-USD": f"{trace.totals.cost_usd:.8f}",
-        "X-NeuroRoute-Tier": trace.answer_tier,  # the tier that wrote the returned answer
     }
+    if trace.answer_tier is not None:
+        headers["X-NeuroRoute-Tier"] = trace.answer_tier
+    if trace.handoff:
+        headers["X-NeuroRoute-Handoff"] = "true"
+    if trace.pii_masked:
+        headers["X-NeuroRoute-PII-Masked"] = str(trace.pii_masked)
     if trace.recorded:
         headers["X-NeuroRoute-Recorded"] = "true"
     if trace.sabotaged:

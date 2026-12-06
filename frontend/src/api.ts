@@ -36,6 +36,8 @@ export type ChatReply = {
   singleTurn: boolean // the API answered the last question only (X-NeuroRoute-Note: single-turn)
   recorded: boolean // an example's recorded run, replayed (X-NeuroRoute-Recorded: true)
   sabotaged: boolean // the break-it demo corrupted a small-model answer (X-NeuroRoute-Sabotaged)
+  handoff: boolean // stopped for a person without calling a model
+  piiMasked: number // email addresses and phone-like values replaced before routing
 }
 
 /**
@@ -73,6 +75,8 @@ export async function sendChat(
     singleTurn: response.headers.get('X-NeuroRoute-Note') === 'single-turn',
     recorded: response.headers.get('X-NeuroRoute-Recorded') === 'true',
     sabotaged: response.headers.get('X-NeuroRoute-Sabotaged') === 'true',
+    handoff: response.headers.get('X-NeuroRoute-Handoff') === 'true',
+    piiMasked: Number(response.headers.get('X-NeuroRoute-PII-Masked') ?? 0),
   }
 }
 

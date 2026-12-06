@@ -50,6 +50,8 @@ const HEADERS = [
   ['X-NeuroRoute-Note', 'single-turn: earlier messages were not used'],
   ['X-NeuroRoute-Recorded', 'true: a recorded run of an example question'],
   ['X-NeuroRoute-Sabotaged', 'true: the break-it demo corrupted a small-model answer'],
+  ['X-NeuroRoute-Handoff', 'true: stopped before calling a model; check the trace for the reason'],
+  ['X-NeuroRoute-PII-Masked', 'Count of email addresses and phone-like values replaced before routing'],
 ]
 
 export default function DevelopersPage() {

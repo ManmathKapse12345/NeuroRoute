@@ -15,6 +15,9 @@ recorded=True; the API says so (X-NeuroRoute-Recorded, RouteResponse.recorded) a
 it "recorded run".
 """
 
+import secrets
+import time
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import get_args
 
@@ -22,8 +25,9 @@ import yaml
 from pydantic import BaseModel
 
 from app.api.guards import spend_cap_reached
+from app.handoff import HANDOFF_MESSAGE, prepare
 from app.pipeline import route
-from app.schemas import Preference, RouteRequest, Trace
+from app.schemas import Analysis, Preference, RouteRequest, Totals, Trace
 from app.services import Services
 from app.settings import BACKEND_DIR, CONFIG_DIR
 
@@ -107,12 +111,64 @@ async def answer(request: RouteRequest, services: Services, recordings: Recordin
     """The trace to return for a request: the live one, or its recording where the fallback
     applies. None means today's spend cap is reached and there is no recording (the caller
     answers 429)."""
+    started = time.perf_counter()
+    request, pii_masked, reason = prepare(request, services.settings.policy.rules)
+    if reason is not None:
+        latency_ms = round((time.perf_counter() - started) * 1000, 1)
+        trace = _handoff_trace(request, reason, pii_masked, latency_ms)
+        if services.store is not None:
+            await services.store.save(trace)
+        return trace
+
     recorded = recordings.find(request)
     if recorded is not None and services.settings.env.demo_force_recorded:
         return recorded
     if await spend_cap_reached(services):
         return recorded
     trace = await route(request, services)
+    trace = trace.model_copy(update={"pii_masked": pii_masked})
+    if pii_masked and services.store is not None:
+        # route() saved before this metadata was attached; persist the complete sanitized trace.
+        await services.store.save(trace)
     if recorded is not None and trace.rounds[trace.answer_round].answer is None:
         return recorded  # the live run has no answer at all; its trace is still saved
     return trace
+
+
+def _handoff_trace(request: RouteRequest, reason: str, pii_masked: int, latency_ms: float) -> Trace:
+    """Build a zero-model-call trace for a deterministic refusal before normal routing."""
+    return Trace(
+        id=secrets.token_hex(8),
+        created_at=datetime.now(UTC),
+        query=request.query,
+        preference=request.preference,
+        analysis=Analysis(
+            intent="other",
+            domain="out_of_scope",
+            risk="high",
+            modality="text",
+            needs_retrieval=False,
+            needs_calculation=False,
+            needs_fresh_info=False,
+            reasoning_depth=1,
+            source="rules",
+        ),
+        estimate=None,
+        rounds=[],
+        answer=HANDOFF_MESSAGE,
+        confidence=None,
+        low_confidence=True,
+        totals=Totals(
+            cost_usd=0,
+            tokens_in=0,
+            tokens_out=0,
+            latency_ms=latency_ms,
+            model_calls=0,
+            router_overhead_ms=0,
+            router_overhead_usd=0,
+        ),
+        receipt=None,
+        handoff=True,
+        handoff_reason=reason,
+        pii_masked=pii_masked,
+    )

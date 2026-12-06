@@ -369,7 +369,12 @@ export default function Playground() {
                 className="flex-1 flex flex-col min-h-0"
               >
                 <div className="relative h-80 min-h-[20rem] w-full">
-                  {hasTrace ? (
+                  {hasTrace && trace?.handoff ? (
+                    <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-amber-200">
+                      <p className="font-medium">Stopped — contact a person</p>
+                      <p className="max-w-md text-sm text-slate-400">NeuroRoute stopped before a provider call. This demo has no staffed transfer integration.</p>
+                    </div>
+                  ) : hasTrace ? (
                     <GraphReplay
                       trace={trace}
                       clockMs={clockMs}
@@ -478,7 +483,7 @@ export default function Playground() {
         </div>
 
         {/* Break-It Result Banner (if break-it mode and we have a reply and a trace) */}
-        {breakIt && reply && trace && (
+        {breakIt && reply && trace && !reply.handoff && (
           <BreakItResult trace={trace} />
         )}
       </main>
@@ -507,10 +512,17 @@ function AnswerReceiptDisplay({
     <Panel
       id="answer"
       title="Answer"
-      subtitle="The final answer with its receipt. Every number is from the measured trace."
+      subtitle={reply.handoff ? 'A refusal trace: no model call or provider cost.' : 'The final answer with its receipt. Every number is from the measured trace.'}
       className="mt-4"
     >
       <div className="space-y-4">
+        {reply.handoff && (
+          <div role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+            <p className="font-semibold">Stopped — contact a person</p>
+            <p className="mt-1 text-amber-100/80">{trace?.handoff_reason ?? 'This request is outside the support assistant’s scope.'} No model was called, and no staffed human-transfer system is connected.</p>
+            {reply.piiMasked > 0 && <p className="mt-1 text-amber-100/80">Masked {reply.piiMasked} email address or phone-like value before routing <Basis kind="measured" />.</p>}
+          </div>
+        )}
         {/* Answer text */}
         <div className="prose prose-invert max-w-none text-slate-100">
           <p className="whitespace-pre-wrap">{reply.answer}</p>
@@ -520,15 +532,15 @@ function AnswerReceiptDisplay({
         <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3">
           <div className="flex flex-wrap items-center gap-3 text-sm">
             {/* Confidence / Safety badge */}
-            <ConfidenceSafetyBadge breakIt={breakIt} trace={trace} />
+            {!reply.handoff && <ConfidenceSafetyBadge breakIt={breakIt} trace={trace} />}
 
             {/* Model tier */}
-            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800">
+            {!reply.handoff && <span className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800">
               <span className="text-slate-400">Model:</span>
               <span className="font-mono text-xs font-medium" style={{ color: `var(--tier-${finalTier.toLowerCase()})` }}>
                 {finalTier}
               </span>
-            </span>
+            </span>}
 
             {/* Latency */}
             {totals && (

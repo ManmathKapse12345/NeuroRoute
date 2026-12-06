@@ -51,6 +51,8 @@ EXPOSED_HEADERS = [
     "X-NeuroRoute-Note",
     "X-NeuroRoute-Recorded",
     "X-NeuroRoute-Sabotaged",
+    "X-NeuroRoute-Handoff",
+    "X-NeuroRoute-PII-Masked",
 ]
 
 

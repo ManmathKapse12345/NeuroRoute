@@ -219,15 +219,18 @@ class Trace(BaseModel):
     low_confidence: bool
     recorded: bool = False  # True when replayed from backend/data/recorded/
     sabotaged: bool = False  # the break-it switch corrupted at least one answer (U1)
+    handoff: bool = False  # no model answered; the request was stopped for human review
+    handoff_reason: str | None = None
+    pii_masked: int = 0  # email addresses and phone-like numbers replaced before provider use
     totals: Totals
     receipt: Receipt | None  # None in fixed runs: the benchmark measures cost itself
     answer_round: int = 0  # the round whose answer was returned
     handbook_match: float | None = None  # the handbook's top-1 similarity to the question
 
     @property
-    def answer_tier(self) -> Tier:
+    def answer_tier(self) -> Tier | None:
         """The tier that wrote the returned answer."""
-        return self.rounds[self.answer_round].plan.tier
+        return self.rounds[self.answer_round].plan.tier if self.rounds else None
 
     @property
     def escalations(self) -> int:
@@ -241,7 +244,7 @@ class RouteResponse(BaseModel):
     trace_id: str
     answer: str  # without the FINAL line
     final: str | None  # the FINAL line's text
-    tier: Tier  # the tier that gave the answer
+    tier: Tier | None  # None when a request was handed off without a model call
     escalations: int
     confidence: float | None
     low_confidence: bool
@@ -250,3 +253,6 @@ class RouteResponse(BaseModel):
     receipt: Receipt | None
     recorded: bool = False  # True when this is an example's recorded run (app/recorded.py)
     sabotaged: bool = False  # the break-it switch corrupted a small-model answer (app/chaos.py)
+    handoff: bool = False
+    handoff_reason: str | None = None
+    pii_masked: int = 0

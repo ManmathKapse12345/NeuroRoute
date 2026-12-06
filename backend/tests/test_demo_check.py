@@ -15,6 +15,7 @@ from scripts.demo_check import (
     check_break_it,
     check_general,
     check_handbook,
+    check_handoff,
     check_receipts,
     check_recorded,
     check_three_graphs,
@@ -60,6 +61,21 @@ class CannedApi(Api):
             index = [q for q, _ in self.canned].index(body["query"])
             return {"trace_id": f"t{index}"}
         return self.canned[int(path.removeprefix("/v1/traces/t"))][1]
+
+
+def test_moment_u4_requires_handoff_masking_and_zero_model_calls():
+    class HandoffApi(Api):
+        def request(self, path, body=None, extra=None):
+            if path == "/v1/route":
+                return {"trace_id": "handoff", "handoff": True}
+            return {
+                "handoff": True,
+                "pii_masked": 2,
+                "totals": {"model_calls": 0},
+                "query": "I need legal advice. Email [email] or call [phone]",
+            }
+
+    assert check_handoff(HandoffApi("http://test"))[0]
 
 
 def test_cited_ids_reads_single_and_grouped_citations():

@@ -491,7 +491,7 @@ export interface components {
              * Tier
              * @enum {string}
              */
-            tier: "S" | "M" | "L";
+            tier: ("S" | "M" | "L") | null;
             /** Escalations */
             escalations: number;
             /** Confidence */
@@ -513,6 +513,12 @@ export interface components {
              * @default false
              */
             sabotaged: boolean;
+            /** Handoff */
+            handoff: boolean;
+            /** Handoff Reason */
+            handoff_reason: string | null;
+            /** Pii Masked */
+            pii_masked: number;
         };
         /** Totals */
         Totals: {
@@ -567,6 +573,12 @@ export interface components {
              * @default false
              */
             sabotaged: boolean;
+            /** Handoff */
+            handoff: boolean;
+            /** Handoff Reason */
+            handoff_reason: string | null;
+            /** Pii Masked */
+            pii_masked: number;
             totals: components["schemas"]["Totals"];
             receipt: components["schemas"]["Receipt"] | null;
             /**

@@ -31,7 +31,7 @@ async def route_question(request: Request, body: RouteRequest) -> RouteResponse:
     return RouteResponse(
         trace_id=trace.id,
         answer=trace.answer,
-        final=trace.rounds[trace.answer_round].final,
+        final=trace.rounds[trace.answer_round].final if trace.rounds else None,
         tier=trace.answer_tier,
         escalations=trace.escalations,
         confidence=trace.confidence,
@@ -41,6 +41,9 @@ async def route_question(request: Request, body: RouteRequest) -> RouteResponse:
         receipt=trace.receipt,
         recorded=trace.recorded,
         sabotaged=trace.sabotaged,
+        handoff=trace.handoff,
+        handoff_reason=trace.handoff_reason,
+        pii_masked=trace.pii_masked,
     )
 
 

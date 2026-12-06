@@ -43,6 +43,32 @@ def test_the_one_line_switch(make_api, fake):
     assert trace["preference"] == "balanced"
 
 
+def test_handoff_header_and_trace_mask_personal_details_without_provider_call(make_api, fake):
+    with make_api() as api:
+        response = api.post(
+            "/v1/chat/completions",
+            json={
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": (
+                            "I need legal advice. Email priya@example.com or call 9876543210"
+                        ),
+                    }
+                ]
+            },
+        )
+        trace = api.get(f"/v1/traces/{response.headers['X-NeuroRoute-Trace']}").json()
+    assert response.status_code == 200
+    assert response.headers["X-NeuroRoute-Handoff"] == "true"
+    assert response.headers["X-NeuroRoute-PII-Masked"] == "2"
+    assert trace["handoff"] is True
+    assert trace["pii_masked"] == 2
+    assert "priya@example.com" not in str(trace)
+    assert "9876543210" not in str(trace)
+    assert fake.requests == []
+
+
 def test_model_name_sets_the_preference(make_api, fake):
     fake.add(OPENROUTER, ok(text=ANSWER))
     with make_api() as api:

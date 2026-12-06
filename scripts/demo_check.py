@@ -235,6 +235,27 @@ def check_break_it(api: Api) -> tuple[bool, str]:
     return ok, detail
 
 
+def check_handoff(api: Api) -> tuple[bool, str]:
+    """U4: high-risk text is masked and stopped without a model call."""
+    question = "I need legal advice. Email priya@example.com or call 9876543210"
+    response = api.request("/v1/route", {"query": question})
+    trace = api.request(f"/v1/traces/{response['trace_id']}")
+    serialized = json.dumps(trace)
+    ok = (
+        response.get("handoff") is True
+        and trace.get("handoff") is True
+        and trace.get("totals", {}).get("model_calls") == 0
+        and trace.get("pii_masked") == 2
+        and "priya@example.com" not in serialized
+        and "9876543210" not in serialized
+    )
+    return ok, (
+        f"handoff={trace.get('handoff')}, "
+        f"model calls={trace.get('totals', {}).get('model_calls')}, "
+        f"masked={trace.get('pii_masked')}; trace contains no original contact values"
+    )
+
+
 PROOF_FILE = REPO / "bench" / "results" / "proof.json"
 
 
@@ -358,6 +379,7 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("4", "A billing question escalates and is double-checked", check_billing),
     ("2-4", "The three demo questions draw three different graphs", check_three_graphs),
     ("U1", "Break-it switch: a corrupted small-model answer, caught or not", check_break_it),
+    ("U4", "Risk handoff and contact masking before provider use", check_handoff),
     (
         "5",
         "A receipt beside every answer (cost, fixed-pipeline estimate, ₹, reasons)",

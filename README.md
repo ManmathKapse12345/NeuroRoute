@@ -121,7 +121,7 @@ cache.
 | Overview (`/`) | Who it is for, the cost and accuracy comparison from the frozen results, example questions, the limits, and your own recent answers (kept in the browser only) |
 | Playground (`/playground`) | A support chat beside the execution graph, step inspector, confidence badge and receipt. The break-it control is in Configuration; its result appears below the panes |
 | Evidence (`/benchmark`) | The benchmark and the proof panel with every wrong answer |
-| Safety (`/safety`) | How often a second model checks and it steps up, what that fixed and missed, the break-it result, confidence against accuracy, every miss. Hand-off to a person is marked planned: it is not built |
+| Safety (`/safety`) | How often a second model checks and it steps up, what that fixed and missed, the break-it result, confidence against accuracy, every miss, and the rule-based refusal path |
 | Developers (`/developers`) | Python, JavaScript and curl examples, response headers, limits |
 | Receipt (`/trace/<id>`) | One answer, step by step |
 
@@ -148,9 +148,14 @@ reply = client.chat.completions.create(
 
 The reply is a standard chat completion. NeuroRoute's own numbers come back in headers:
 `X-NeuroRoute-Trace` (the trace id), `X-NeuroRoute-Tier` (the model size that wrote the answer),
-`X-NeuroRoute-Cost-USD` (estimated at list prices), `X-NeuroRoute-Recorded: true` for a recorded run
-and `X-NeuroRoute-Note: single-turn` when earlier messages were not used. System messages are passed
-on to the model as notes. Streaming, images and client-supplied tools get a 400 in OpenAI's error
+`X-NeuroRoute-Cost-USD` (estimated at list prices), `X-NeuroRoute-Recorded: true` for a recorded run,
+`X-NeuroRoute-Handoff: true` when a request is stopped before any model call, and
+`X-NeuroRoute-PII-Masked` with the count of email/phone-like values replaced. Earlier messages are
+not used (`X-NeuroRoute-Note: single-turn`). Email addresses and phone-like values are masked in the
+question and system notes before routing and trace storage. This is a limited regex heuristic, not a
+complete privacy filter. High-risk topics and recognized account-takeover requests get a fixed
+refusal asking the customer to contact a qualified person; the demo does not connect to a staffed
+human-transfer system. Streaming, images and client-supplied tools get a 400 in OpenAI's error
 format. The public demo takes any API key and is protected by a limit of 10 requests a minute per
 IP, 4,000 characters per question and a daily spending cap.
 

@@ -130,11 +130,9 @@ function Confidence() {
 
 function Handoff() {
   return (
-    <Panel id="handoff" title={<>Hand-off to a person <Tag>planned</Tag></>}>
+    <Panel id="handoff" title={<>Refusal before a model call <Tag>built</Tag></>}>
       <p className="max-w-2xl text-sm text-slate-300">
-        Not built yet: no question is passed to a human, and emails and phone numbers are not masked. Today,
-        when NeuroRoute runs out of affordable steps while still unsure, it returns its best answer marked
-        <strong className="text-amber-300"> unsure</strong>. Don't send personal data to this demo.
+        A small set of visible rules stops recognized high-risk topics and account-takeover requests before provider use. Email addresses and phone-like values are replaced in the question and operator notes before routing and trace storage. This is a limited regex heuristic; no staffed human-transfer system is connected.
       </p>
     </Panel>
   )

@@ -65,6 +65,11 @@ datasets and services. This file is updated in the same commit that adds each on
   sized container on desktop and mobile. The break-it badge now reflects whether the corrupted answer
   was returned, and its explanation states the measured 0 of 90 result. No backend behavior,
   benchmark result, prompt or threshold changed.
+- The U4 refusal and masking path (6 Dec 2026) was implemented by Codex from my approved plan:
+  visible regexes mask email addresses and phone-like values before routing and trace storage, while
+  recognized high-risk and account-takeover requests stop before provider calls. The UI and docs
+  state that detection is heuristic and no staffed human-transfer system is connected. No dependency,
+  benchmark output, prompt or threshold changed.
 
 ## APIs and models
 

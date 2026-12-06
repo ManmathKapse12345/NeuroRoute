@@ -124,6 +124,18 @@ function TraceView({ trace }: { trace: Trace }) {
   const [selectedId, setSelectedId] = useState<string | null>(answering?.id ?? steps[0]?.id ?? null)
   const selected = steps.find((s) => s.id === selectedId)?.data ?? null
 
+  if (trace.handoff) {
+    return (
+      <section className="mx-auto max-w-3xl space-y-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-6">
+        <a href="/playground" className="text-sm text-accent underline underline-offset-2">Back to the Playground</a>
+        <h2 className="text-xl font-semibold">Stopped — contact a person</h2>
+        <p className="text-sm text-slate-300">{trace.handoff_reason}. No model was called. This demo does not connect to a staffed human-transfer system.</p>
+        <p className="break-words text-sm text-slate-400">Request: {trace.query}</p>
+        <p className="font-mono text-xs text-slate-500">Trace {trace.id} · no model call or provider cost · {trace.pii_masked} values masked (measured from trace)</p>
+      </section>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <section aria-labelledby="trace-title" className="space-y-3">
