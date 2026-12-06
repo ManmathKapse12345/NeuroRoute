@@ -195,7 +195,7 @@ export default function Playground() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-2">Preference</label>
-                  <div className="flex gap-2" role="radiogroup" aria-label="Preference">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Preference">
                     {(['cost', 'balanced', 'quality'] as const).map((p) => (
                       <button
                         key={p}
@@ -203,14 +203,14 @@ export default function Playground() {
                         aria-checked={preference === p}
                         onClick={() => setPreference(p)}
                         className={`
-                          flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-all
+                          flex min-w-0 flex-col items-start rounded-lg border px-3 py-2 text-left text-sm font-medium transition-all
                           ${preference === p
                             ? 'border-accent bg-accent/10 text-accent'
                             : 'border-slate-700 text-slate-300 hover:border-slate-500 hover:bg-slate-800'}
                         `}
                       >
                         {p === 'cost' ? 'Cost' : p.charAt(0).toUpperCase() + p.slice(1)}
-                        <span className="ml-1 hidden text-xs opacity-70 sm:inline">
+                        <span className="mt-1 block min-w-0 whitespace-normal break-words text-left text-xs leading-4 opacity-70">
                           {p === 'cost' && 'cheapest likely answer'}
                           {p === 'balanced' && 'good answer, controlled cost'}
                           {p === 'quality' && 'best effort within caps'}

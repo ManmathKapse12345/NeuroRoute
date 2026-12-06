@@ -53,167 +53,37 @@ export default function Overview() {
   )
 }
 
-/**
- * Static mini-DAG showing the orchestration flow: Analyze → Plan → Run → Check → Step Up
- * SVG-based, no React Flow bundle. Uses CSS variables for colours.
- */
+/** Plain-language map of the routing stages; the final escalation is conditional. */
 function OrchestrationViz() {
-  const nodes = [
-    { id: 'analyze', label: 'Analyze', sub: 'Size it up', x: 50, y: 50, color: 'var(--tier-s)' },
-    { id: 'plan', label: 'Plan', sub: 'Pick model, search, tools', x: 230, y: 50, color: 'var(--tier-m)' },
-    { id: 'run', label: 'Run', sub: 'Execute within caps', x: 410, y: 50, color: 'var(--tier-l)' },
-    { id: 'check', label: 'Check', sub: 'Score confidence', x: 590, y: 50, color: 'var(--accent)' },
-    { id: 'stepup', label: 'Step Up', sub: 'Escalate if low score', x: 770, y: 50, color: 'var(--violet-accent)' },
-  ] as const
-
-  const edges = [
-    { from: 'analyze', to: 'plan' },
-    { from: 'plan', to: 'run' },
-    { from: 'run', to: 'check' },
-    { from: 'check', to: 'stepup' },
+  const stages = [
+    { label: 'Analyze', detail: 'Estimate question difficulty.', color: 'var(--tier-s)' },
+    { label: 'Plan', detail: 'Choose a model, search and tools.', color: 'var(--tier-m)' },
+    { label: 'Run', detail: 'Execute the selected plan.', color: 'var(--tier-l)' },
+    { label: 'Check', detail: 'Score how likely the answer is right.', color: 'var(--color-accent)' },
+    { label: 'Step up or stop', detail: 'Escalate if unsure; stop at a limit.', color: 'var(--color-violet-accent)' },
   ] as const
 
   return (
-    <section aria-labelledby="orch-viz" className="panel p-4 sm:p-6 relative">
-      <h2 id="orch-viz" className="sr-only">Orchestration flow</h2>
-      <svg
-        viewBox="0 0 920 140"
-        preserveAspectRatio="xMidYMid meet"
-        className="w-full h-auto"
-        role="img"
-        aria-label="NeuroRoute orchestration: Analyze → Plan → Run → Check → Step Up"
-      >
-        <defs>
-          <marker
-            id="arrowhead"
-            markerWidth="10"
-            markerHeight="7"
-            refX="9"
-            refY="3.5"
-            orient="auto"
-            markerUnits="strokeWidth"
+    <section aria-labelledby="orch-viz" className="panel min-w-0 p-4 sm:p-6">
+      <h2 id="orch-viz" className="text-base font-semibold">One request, five stages</h2>
+      <ol className="mt-4 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" aria-label="NeuroRoute request stages">
+        {stages.map((stage, index) => (
+          <li
+            key={stage.label}
+            className="min-w-0 rounded-lg border border-slate-800 bg-slate-950/60 p-3"
+            style={{ borderTopColor: stage.color }}
           >
-            <path d="M0,0 L0,7 L9,3.5 Z" fill="var(--slate-500)" />
-          </marker>
-          <linearGradient id="nodeGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="var(--slate-800)" />
-            <stop offset="100%" stopColor="var(--slate-900)" />
-          </linearGradient>
-        </defs>
-
-        {/* Edges */}
-        {edges.map((edge, i) => {
-          const fromNode = nodes.find(n => n.id === edge.from)!
-          const toNode = nodes.find(n => n.id === edge.to)!
-          const x1 = fromNode.x + 80
-          const y1 = fromNode.y + 40
-          const x2 = toNode.x
-          const y2 = toNode.y + 40
-          const cx = (x1 + x2) / 2
-          return (
-            <g key={i}>
-              <path
-                d={`M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}`}
-                stroke="var(--slate-500)"
-                strokeWidth="2"
-                fill="none"
-                markerEnd="url(#arrowhead)"
-                className="transition-all duration-500"
-              />
-              {/* Pulse animation hint on the middle edge */}
-              {i === 2 && (
-                <animateMotion
-                  path={`M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}`}
-                  dur="3s"
-                  repeatCount="indefinite"
-                >
-                  <circle r="4" fill="var(--accent)" opacity="0.6">
-                    <animate attributeName="opacity" values="0.6;0;0.6" dur="3s" repeatCount="indefinite" />
-                  </circle>
-                </animateMotion>
-              )}
-            </g>
-          )
-        })}
-
-        {/* Nodes */}
-        {nodes.map((node, i) => (
-          <g key={node.id} className="node-group">
-            {/* Outer glow ring */}
-            <circle
-              cx={node.x + 40}
-              cy={node.y + 40}
-              r={48}
-              fill="none"
-              stroke={node.color}
-              strokeWidth="1"
-              opacity="0.3"
-              className="pulse-ring"
-              style={{ animationDelay: `${i * 0.3}s` }}
-            />
-            {/* Main node */}
-            <rect
-              x={node.x}
-              y={node.y}
-              width={80}
-              height={80}
-              rx={12}
-              fill="url(#nodeGradient)"
-              stroke={node.color}
-              strokeWidth="2"
-              className="node-rect"
-            />
-            {/* Color accent bar at top */}
-            <rect
-              x={node.x}
-              y={node.y}
-              width={80}
-              height={4}
-              rx={12}
-              fill={node.color}
-            />
-            {/* Label */}
-            <text
-              x={node.x + 40}
-              y={node.y + 36}
-              textAnchor="middle"
-              fill="var(--slate-100)"
-              fontSize="13"
-              fontWeight="600"
-              fontFamily="Geist Variable, Inter, system-ui, sans-serif"
-            >
-              {node.label}
-            </text>
-            <text
-              x={node.x + 40}
-              y={node.y + 56}
-              textAnchor="middle"
-              fill="var(--slate-400)"
-              fontSize="10"
-              fontFamily="Geist Variable, Inter, system-ui, sans-serif"
-            >
-              {node.sub}
-            </text>
-          </g>
+            <span className="font-mono text-xs text-slate-500">0{index + 1}</span>
+            <h3 className="mt-1 text-sm font-semibold leading-5" style={{ color: stage.color }}>
+              {stage.label}
+            </h3>
+            <p className="mt-1 text-xs leading-5 text-slate-400">{stage.detail}</p>
+          </li>
         ))}
-
-        {/* CSS animations injected via style */}
-        <style dangerouslySetInnerHTML={{
-          __html: `
-            @keyframes pulse-ring {
-              0% { r: 48; opacity: 0.3; }
-              50% { r: 58; opacity: 0.1; }
-              100% { r: 48; opacity: 0.3; }
-            }
-            .pulse-ring { animation: pulse-ring 3s ease-in-out infinite; }
-            .node-rect { transition: transform 0.2s ease, box-shadow 0.2s ease; }
-            .node-group:hover .node-rect { transform: translateY(-2px); }
-          `
-        }} />
-      </svg>
-      <p className="mt-4 text-center text-sm text-slate-400">
-        Every question flows through these five steps. The route is chosen by code from the question's
-        labels and similar past questions — no hard-coded rules for demo questions.
+      </ol>
+      <p className="mt-4 text-sm leading-6 text-slate-400">
+        NeuroRoute chooses each plan from the question and similar past runs. A low score can trigger
+        another model; if a configured limit is reached, the answer is marked unsure.
       </p>
     </section>
   )
