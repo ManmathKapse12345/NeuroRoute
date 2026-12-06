@@ -17,6 +17,7 @@ import {
 import CostAccuracyChart from './CostAccuracyChart.tsx'
 import ProofPanel from './ProofPanel.tsx'
 import { MediumComparison, SafetyNetEvidence } from '../Checks.tsx'
+import { PageHeading } from '../ui.tsx'
 import { ChartCard, LabelTag, LabelsContext, Term } from './parts.tsx'
 import ReliabilityChart from './ReliabilityChart.tsx'
 import TauCurveChart from './TauCurveChart.tsx'
@@ -60,13 +61,21 @@ export default function BenchmarkPage() {
 
   if (view.kind === 'loading') {
     return (
-      <p className="text-sm text-slate-500 dark:text-slate-400">
-        {slow ? 'Loading the results… (the free server may be waking up, which can take up to a minute)' : 'Loading the results…'}
-      </p>
+      <div className="space-y-5">
+        <PageHeading title="Benchmark evidence" subtitle="Compare NeuroRoute with fixed model setups on the same held-out questions." />
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          {slow ? 'Loading the results… (the free server may be waking up, which can take up to a minute)' : 'Loading the results…'}
+        </p>
+      </div>
     )
   }
   if (view.kind === 'error') {
-    return <p className="text-sm text-rose-600 dark:text-rose-400">Could not load the benchmark results ({view.reason}).</p>
+    return (
+      <div className="space-y-5">
+        <PageHeading title="Benchmark evidence" subtitle="Compare NeuroRoute with fixed model setups on the same held-out questions." />
+        <p className="text-sm text-rose-600 dark:text-rose-400">Could not load the benchmark results ({view.reason}).</p>
+      </div>
+    )
   }
 
   const { results } = view
@@ -75,6 +84,10 @@ export default function BenchmarkPage() {
   return (
     <LabelsContext.Provider value={results.labels}>
       <div className="flex flex-col gap-6">
+        <PageHeading
+          title="Benchmark evidence"
+          subtitle="A reproducible comparison of answer quality, cost, and reliability on the same held-out questions."
+        />
         {results.partial && (
           <p className="rounded-lg border border-amber-400 px-4 py-2 text-sm">
             Partial results: not every test question has been run yet. These are not the final numbers.

@@ -4,10 +4,11 @@ import { useState, type ReactNode } from 'react'
 
 export function PageHeading({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="max-w-2xl">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      {subtitle && <p className="mt-1.5 text-slate-300">{subtitle}</p>}
-      {children && <p className="mt-1.5 text-slate-300">{children}</p>}
+    <header className="max-w-3xl">
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">NeuroRoute</p>
+      <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">{title}</h1>
+      {subtitle && <p className="mt-2 max-w-2xl text-base leading-7 text-slate-300">{subtitle}</p>}
+      {children && <p className="mt-2 max-w-2xl text-base leading-7 text-slate-300">{children}</p>}
     </header>
   )
 }
@@ -15,7 +16,7 @@ export function PageHeading({ title, subtitle, children }: { title: string; subt
 export function Panel({ id, title, note, subtitle, className, children }: { id: string; title: ReactNode; note?: ReactNode; subtitle?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className={`panel min-w-0 p-4 sm:p-5 ${className}`}>
-      <h2 id={id} className="text-lg font-semibold">
+      <h2 id={id} className="text-base font-semibold tracking-tight sm:text-lg">
         {title}
       </h2>
       {note && <p className="mt-1 max-w-2xl text-sm text-slate-400">{note}</p>}
@@ -49,7 +50,7 @@ export function CodeBlock({ code, label }: { code: string; label: string }) {
     setTimeout(() => setState('idle'), 2000)
   }
   return (
-    <figure className="min-w-0 overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
+    <figure className="min-w-0 overflow-hidden rounded-xl border border-slate-800 bg-slate-950 shadow-sm">
       <figcaption className="flex items-center justify-between gap-3 border-b border-slate-800 px-3 py-1.5 text-xs text-slate-400">
         {label}
         <button type="button" onClick={() => void copy()} className="btn-quiet px-2 py-0.5 text-xs">

@@ -11,7 +11,7 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   in every answer, and escalates (handbook, calculator, bigger model, more reasoning, the large
 >   model) only when that score is low, within the request's budget. It ran on the 90 test
 >   questions at three preferences against four fixed setups, a shuffled control and an oracle. The
->   results are frozen: see [Results](#results-frozen-4-dec-2026) and the UI's Evidence page.
+>   results are frozen: see [Results](#results-frozen-4-dec-2026) and the UI's Benchmark page.
 > - **Built, not yet measured:** the OpenAI-compatible endpoint (`/v1/chat/completions`),
 >   `/v1/route` with a full trace at `/v1/traces/{id}`, and the UI around them (see
 >   [The UI](#the-ui)), plus recorded runs of the example questions that replay when the live
@@ -75,7 +75,7 @@ which `bench/analyze.py` generates from the raw logs. Frozen at 02:44 IST on 4 D
 Latency runs on a virtual clock: each model call counts at its first live latency. Cost counts every
 call at list price, cached or not, so actual spend was lower. Every other setup (the small and
 medium models with the handbook, the other two preferences, the shuffled controls and the oracle)
-is on the Evidence page and in [`bench/results/results.json`](bench/results/results.json).
+is on the Benchmark page and in [`bench/results/results.json`](bench/results/results.json).
 
 ## How it works
 
@@ -122,7 +122,7 @@ cache.
 |---|---|
 | Overview (`/`) | Who it is for, the cost and accuracy comparison from the frozen results, example questions, the limits, and your own recent answers (kept in the browser only) |
 | Playground (`/playground`) | A support chat beside the execution graph, step inspector, confidence badge and receipt. The break-it control is in Configuration; its result appears below the panes. “Try a question we didn't choose” runs one held-out test question and shows the rubric verdict beside its actual trace. |
-| Evidence (`/benchmark`) | The benchmark and the proof panel with every wrong answer |
+| Benchmark (`/benchmark`) | The benchmark and the proof panel with every wrong answer |
 | Safety (`/safety`) | How often a second model checks and it steps up, what that fixed and missed, the break-it result, confidence against accuracy, every miss, and the rule-based refusal path |
 | Developers (`/developers`) | Python, JavaScript and curl examples, response headers, limits |
 | Receipt (`/trace/<id>`) | One answer, step by step |
@@ -131,6 +131,7 @@ The graph is replayed from the trace after the answer arrives; nothing is stream
 Safety page and break-it switch read copies of the frozen files in `frontend/src/data/`, so they show
 while the free API instance wakes up. If a file in `backend/data/` changes, copy it there too
 (`backend/tests/test_frontend_evidence.py` fails until the copies match).
+Use the Light/Dark control in the top bar to switch themes; the choice is remembered in this browser.
 Overview cards and Playground buttons load the examples returned by `/v1/examples`; the API reads
 them from `backend/config/examples.yaml`, and each link uses an ID from that list.
 The held-out check uses `GET /v1/examples/random` followed by
@@ -248,7 +249,7 @@ python bench/proof.py                                      # the proof panel's d
 `bench/analyze.py` writes [`bench/results/results.json`](bench/results/results.json), its
 byte-identical copy `backend/data/results.json` (the API is deployed from `backend/` alone, and
 `GET /v1/benchmark` serves this copy) and [`pitch_numbers.md`](bench/results/pitch_numbers.md). The
-Evidence page shows `results.json` as written and computes no numbers itself. A plain
+The Benchmark page shows `results.json` as written and computes no numbers itself. A plain
 `python bench/analyze.py` rewrites these files without the two 5 Dec additions and the freeze
 stamp; run the two `--add-` commands again, or restore the committed files with git.
 
@@ -329,7 +330,7 @@ backend/    FastAPI app (app/), config (config/: tiers, prices, policy and the d
 bench/      benchmark items, splits, graders, the runner (run.py), calibration (calibrate.py,
             oracle.py), analysis (analyze.py), held-out exporter (export_heldout.py), raw logs
             (raw/) and frozen results (results/)
-frontend/   Vite + React + TypeScript + Tailwind UI: Overview, Playground, Evidence, Safety,
+frontend/   Vite + React + TypeScript + Tailwind UI: Overview, Playground, Benchmark, Safety,
             Developers and the receipt page (/trace/<id>)
 scripts/    demo_check.py: checks each demo moment against a running API; record_demo.py: records
             the example questions' runs

@@ -226,14 +226,14 @@ export default function Playground() {
       <main className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Page heading */}
         <PageHeading
-          title="Try NeuroRoute on your questions"
-          subtitle="Watch the execution graph replay the actual trace. Click any step to inspect it."
+          title="Right-sized answers, with a receipt"
+          subtitle="Ask a support question. See the answer, the plan that produced it, and what happened at every step."
         />
 
-        {/* Layout: three panels responsive */}
+        {/* Keep the customer request and the engineer's trace in two clear work areas. */}
         <div className={`
           grid min-w-0 gap-4
-          ${layoutMode === 'desktop' ? 'grid-cols-[1fr_1.5fr_0.8fr]' : ''}
+          ${layoutMode === 'desktop' ? 'grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.7fr)]' : ''}
           ${layoutMode === 'tablet' ? 'grid-cols-[1fr_1fr]' : ''}
           ${layoutMode === 'mobile' ? 'grid-cols-1' : ''}
         `}>
@@ -420,6 +420,7 @@ export default function Playground() {
             )}
           </aside>
 
+          <div className="grid min-w-0 content-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(17rem,0.8fr)]">
           {/* CENTER PANEL: Execution Graph Replay */}
           {(layoutMode === 'desktop' || layoutMode === 'tablet' || showGraph) && (
             <section className="flex flex-col min-h-0" style={{ minWidth: 0 }}>
@@ -435,7 +436,7 @@ export default function Playground() {
               >
                 <div className="relative h-80 min-h-[20rem] w-full">
                   {hasTrace && trace?.handoff ? (
-                    <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-amber-200">
+                    <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-amber-800 dark:text-amber-200">
                       <p className="font-medium">Stopped — contact a person</p>
                       <p className="max-w-md text-sm text-slate-400">NeuroRoute stopped before a provider call. This demo has no staffed transfer integration.</p>
                     </div>
@@ -521,7 +522,7 @@ export default function Playground() {
             </section>
           )}
 
-          {/* RIGHT PANEL: Execution Inspector */}
+          {/* The trace inspector belongs with the engineer's execution view. */}
           {(layoutMode === 'desktop' || showInspector) && (
             <aside className="flex flex-col min-h-0" style={{ minWidth: 0 }}>
               <Panel
@@ -546,6 +547,7 @@ export default function Playground() {
               </Panel>
             </aside>
           )}
+          </div>
         </div>
 
         {/* Break-It Result Banner (if break-it mode and we have a reply and a trace) */}
@@ -587,7 +589,7 @@ function AnswerReceiptDisplay({
         {judgeResult && (
           <div
             role="status"
-            className={`rounded-lg border p-4 ${judgeResult.correct ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-100' : 'border-rose-500/30 bg-rose-500/10 text-rose-100'}`}
+            className={`rounded-lg border p-4 ${judgeResult.correct ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-100' : 'border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-100'}`}
           >
             <p className="font-semibold">
               {judgeResult.correct ? 'Correct by the benchmark rubric' : 'Not correct by the benchmark rubric'}
@@ -598,10 +600,10 @@ function AnswerReceiptDisplay({
           </div>
         )}
         {reply.handoff && (
-          <div role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+          <div role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-100">
             <p className="font-semibold">Stopped — contact a person</p>
-            <p className="mt-1 text-amber-100/80">{trace?.handoff_reason ?? 'This request is outside the support assistant’s scope.'} No model was called, and no staffed human-transfer system is connected.</p>
-            {reply.piiMasked > 0 && <p className="mt-1 text-amber-100/80">Masked {reply.piiMasked} email address or phone-like value before routing <Basis kind="measured" />.</p>}
+            <p className="mt-1 text-amber-900/80 dark:text-amber-100/80">{trace?.handoff_reason ?? 'This request is outside the support assistant’s scope.'} No model was called, and no staffed human-transfer system is connected.</p>
+            {reply.piiMasked > 0 && <p className="mt-1 text-amber-900/80 dark:text-amber-100/80">Masked {reply.piiMasked} email address or phone-like value before routing <Basis kind="measured" />.</p>}
           </div>
         )}
         {/* Answer text */}
