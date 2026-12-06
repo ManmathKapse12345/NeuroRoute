@@ -32,6 +32,7 @@ from app.api.guards import limiter, rate_limit_exceeded
 from app.confidence.model import ConfidenceModel
 from app.estimator.embed import Embedder, TextEmbedder, embed_query
 from app.estimator.knn import KnnIndex
+from app.evaluation import EvaluationItems
 from app.providers.cache import ResponseCache
 from app.providers.client import ProviderClient
 from app.rag.ingest import load_index
@@ -129,6 +130,10 @@ def create_app(
         store = TraceStore(settings.env.sqlite_path)
         app.state.settings = settings
         app.state.recordings = recordings if recordings is not None else Recordings.load()
+        app.state.evaluation_items = EvaluationItems.load(
+            example_ids={example.id for example in app.state.recordings.examples},
+            example_questions={example.question for example in app.state.recordings.examples},
+        )
         app.state.client = client
         app.state.services = Services(
             settings=settings,

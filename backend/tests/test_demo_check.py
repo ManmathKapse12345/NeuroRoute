@@ -16,6 +16,7 @@ from scripts.demo_check import (
     check_general,
     check_handbook,
     check_handoff,
+    check_heldout_judge,
     check_receipts,
     check_recorded,
     check_three_graphs,
@@ -76,6 +77,23 @@ def test_moment_u4_requires_handoff_masking_and_zero_model_calls():
             }
 
     assert check_handoff(HandoffApi("http://test"))[0]
+
+
+def test_moment_u5_requires_an_unpicked_question_verdict_and_its_trace():
+    class HeldoutApi(Api):
+        def request(self, path, body=None, extra=None):
+            if path == "/v1/examples/random":
+                return {"id": "easy-002", "question": "Thanks a lot, that fixed it!"}
+            if path == "/v1/examples/easy-002/grade":
+                return {
+                    "id": "easy-002",
+                    "correct": True,
+                    "verdict": "correct",
+                    "trace_id": "heldout-trace",
+                }
+            return {"id": "heldout-trace", "query": "Thanks a lot, that fixed it!"}
+
+    assert check_heldout_judge(HeldoutApi("http://test"))[0]
 
 
 def test_cited_ids_reads_single_and_grouped_citations():

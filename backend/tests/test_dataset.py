@@ -15,6 +15,7 @@ REPO = Path(__file__).resolve().parents[2]
 ITEMS_PATH = REPO / "bench" / "items.jsonl"
 SPLITS_PATH = REPO / "bench" / "splits.json"
 DATA = REPO / "backend" / "data"
+HELDOUT_PATH = DATA / "heldout_items.jsonl"
 
 ITEMS = [json.loads(line) for line in ITEMS_PATH.read_text(encoding="utf-8").splitlines() if line]
 CONSTRAINT_KEYS = {"max_words", "must_include", "must_include_any", "must_not_include"}
@@ -68,6 +69,16 @@ def test_splits_json_matches_the_items():
     for split in ("calibration", "test"):
         assert splits[split] == [item["id"] for item in ITEMS if item["split"] == split]
     assert splits["items_sha256"] == hashlib.sha256(ITEMS_PATH.read_bytes()).hexdigest()
+
+
+def test_backend_judge_items_are_the_frozen_test_split_only():
+    heldout = [
+        json.loads(line)
+        for line in HELDOUT_PATH.read_text(encoding="utf-8").splitlines()
+        if line
+    ]
+    assert heldout == [item for item in ITEMS if item["split"] == "test"]
+    assert all(item["split"] == "test" for item in heldout)
 
 
 def test_each_category_is_about_forty_percent_calibration():

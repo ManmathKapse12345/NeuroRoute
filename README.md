@@ -5,7 +5,7 @@ For each question it picks the cheapest plan likely to get it right: which model
 search the company handbook, whether to use a calculator, and whether to double-check the answer.
 It escalates when its confidence score is below a bar, and shows a receipt for every answer.
 
-> **Status, 5 Dec 2026 (milestone 5 of 6): the demo UI is built and was redesigned.**
+> **Status, 6 Dec 2026 (milestone 5 of 6): the demo UI and one-question judge check are built.**
 > - **Built and measured:** right-sized answers with a safety net. NeuroRoute starts each question
 >   at the model size that worked for the most similar calibration questions, scores its confidence
 >   in every answer, and escalates (handbook, calculator, bigger model, more reasoning, the large
@@ -15,7 +15,9 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 > - **Built, not yet measured:** the OpenAI-compatible endpoint (`/v1/chat/completions`),
 >   `/v1/route` with a full trace at `/v1/traces/{id}`, and the UI around them (see
 >   [The UI](#the-ui)), plus recorded runs of the example questions that replay when the live
->   service can't answer.
+>   service can't answer. The Playground also offers one question from the held-out test split;
+>   it runs through the live API and returns a single rubric verdict linked to its trace. This is
+>   an individual check, not an aggregate accuracy estimate.
 > - **Next:** the submission (M6).
 
 ## Live
@@ -119,7 +121,7 @@ cache.
 | Page | What it shows |
 |---|---|
 | Overview (`/`) | Who it is for, the cost and accuracy comparison from the frozen results, example questions, the limits, and your own recent answers (kept in the browser only) |
-| Playground (`/playground`) | A support chat beside the execution graph, step inspector, confidence badge and receipt. The break-it control is in Configuration; its result appears below the panes |
+| Playground (`/playground`) | A support chat beside the execution graph, step inspector, confidence badge and receipt. The break-it control is in Configuration; its result appears below the panes. “Try a question we didn't choose” runs one held-out test question and shows the rubric verdict beside its actual trace. |
 | Evidence (`/benchmark`) | The benchmark and the proof panel with every wrong answer |
 | Safety (`/safety`) | How often a second model checks and it steps up, what that fixed and missed, the break-it result, confidence against accuracy, every miss, and the rule-based refusal path |
 | Developers (`/developers`) | Python, JavaScript and curl examples, response headers, limits |
@@ -131,6 +133,12 @@ while the free API instance wakes up. If a file in `backend/data/` changes, copy
 (`backend/tests/test_frontend_evidence.py` fails until the copies match).
 Overview cards and Playground buttons load the examples returned by `/v1/examples`; the API reads
 them from `backend/config/examples.yaml`, and each link uses an ID from that list.
+The held-out check uses `GET /v1/examples/random` followed by
+`POST /v1/examples/{id}/grade`. Its answer and rubric stay on the server; the UI receives only the
+question, correct/incorrect verdict and trace ID. The source is the frozen test split in
+`bench/items.jsonl`; regenerate the backend-only copy with `python bench/export_heldout.py` after
+changing the source dataset. The verdict is useful for inspecting one example, not for estimating
+overall system accuracy.
 
 ## Use it from an app
 
@@ -319,7 +327,8 @@ backend/    FastAPI app (app/), config (config/: tiers, prices, policy and the d
             questions), the handbook corpus, its index, the kNN index, the confidence model and
             the recorded demo runs (data/), tests
 bench/      benchmark items, splits, graders, the runner (run.py), calibration (calibrate.py,
-            oracle.py), the analysis (analyze.py), raw logs (raw/) and frozen results (results/)
+            oracle.py), analysis (analyze.py), held-out exporter (export_heldout.py), raw logs
+            (raw/) and frozen results (results/)
 frontend/   Vite + React + TypeScript + Tailwind UI: Overview, Playground, Evidence, Safety,
             Developers and the receipt page (/trace/<id>)
 scripts/    demo_check.py: checks each demo moment against a running API; record_demo.py: records

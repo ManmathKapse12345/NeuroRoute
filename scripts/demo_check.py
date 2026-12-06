@@ -256,6 +256,29 @@ def check_handoff(api: Api) -> tuple[bool, str]:
     )
 
 
+def check_heldout_judge(api: Api) -> tuple[bool, str]:
+    """U5: a non-demo test question is answered, rubric-graded and linked to its real trace."""
+    selected = api.request("/v1/examples/random")
+    grade = api.request(f"/v1/examples/{selected['id']}/grade", {})
+    trace = api.request(f"/v1/traces/{grade['trace_id']}")
+    examples = {e["question"].strip().casefold() for e in EXAMPLES}
+    question = selected.get("question", "")
+    ok = (
+        bool(selected.get("id"))
+        and bool(question.strip())
+        and question.strip().casefold() not in examples
+        and grade.get("id") == selected["id"]
+        and isinstance(grade.get("correct"), bool)
+        and grade.get("verdict") == ("correct" if grade.get("correct") else "incorrect")
+        and trace.get("id") == grade["trace_id"]
+        and trace.get("query") == question
+        and "gold" not in grade
+        and "reason" not in grade
+    )
+    return ok, (
+        f"{selected.get('id')}: {grade.get('verdict')}; trace {grade.get('trace_id')}; "
+        "answer came from the held-out question and the verdict contains no gold data"
+    )
 PROOF_FILE = REPO / "bench" / "results" / "proof.json"
 
 
@@ -380,6 +403,7 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("2-4", "The three demo questions draw three different graphs", check_three_graphs),
     ("U1", "Break-it switch: a corrupted small-model answer, caught or not", check_break_it),
     ("U4", "Risk handoff and contact masking before provider use", check_handoff),
+    ("U5", "Judge-selected held-out question, rubric verdict and trace", check_heldout_judge),
     (
         "5",
         "A receipt beside every answer (cost, fixed-pipeline estimate, ₹, reasons)",

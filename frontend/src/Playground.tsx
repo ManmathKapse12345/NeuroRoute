@@ -1,5 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { fetchExamples, sendChat, fetchTrace, type Trace, type ChatReply, type Example } from './api.ts'
+import {
+  fetchExamples,
+  fetchRandomQuestion,
+  gradeQuestion,
+  sendChat,
+  fetchTrace,
+  type Trace,
+  type ChatReply,
+  type Example,
+  type GradeResponse,
+} from './api.ts'
 import GraphReplay from './GraphReplay.tsx'
 import { ExecutionInspector } from './ExecutionInspector.tsx'
 import { Panel, PageHeading } from './ui.tsx'
@@ -24,6 +34,7 @@ export default function Playground() {
   const [showInspector, setShowInspector] = useState(true)
   const [showGraph, setShowGraph] = useState(true)
   const [examples, setExamples] = useState<Example[]>([])
+  const [judgeResult, setJudgeResult] = useState<GradeResponse | null>(null)
   const [activeExampleId, setActiveExampleId] = useState<string | null>(null)
   const [examplesError, setExamplesError] = useState(false)
   const submitExampleRef = useRef<(example: Example) => void>(() => {})
@@ -105,6 +116,7 @@ export default function Playground() {
     setLoading(true)
     setError(null)
     setReply(null)
+    setJudgeResult(null)
     setTrace(null)
     setSelectedNodeId(null)
     setClockMs(0)
@@ -127,6 +139,46 @@ export default function Playground() {
       setLoading(false)
     }
   }, [question, preference, breakIt, loading])
+
+  const handleJudgeQuestion = useCallback(async () => {
+    if (loading) return
+    setLoading(true)
+    setError(null)
+    setReply(null)
+    setTrace(null)
+    setJudgeResult(null)
+    setSelectedNodeId(null)
+    setClockMs(0)
+    setPlaying(false)
+    setBreakIt(false)
+    setActiveExampleId(null)
+    lastFrameRef.current = 0
+
+    try {
+      const controller = new AbortController()
+      const question = await fetchRandomQuestion(controller.signal)
+      setQuestion(question.question)
+      const result = await gradeQuestion(question.id, preference, controller.signal)
+      const fullTrace = await fetchTrace(result.trace_id, controller.signal)
+      setTrace(fullTrace)
+      setJudgeResult(result)
+      setReply({
+        answer: fullTrace.answer,
+        traceId: fullTrace.id,
+        tier: fullTrace.rounds[fullTrace.answer_round]?.plan.tier ?? null,
+        costUsd: fullTrace.totals.cost_usd,
+        singleTurn: true,
+        recorded: fullTrace.recorded,
+        sabotaged: fullTrace.sabotaged,
+        handoff: fullTrace.handoff,
+        piiMasked: fullTrace.pii_masked,
+      })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The held-out question could not be graded')
+    } finally {
+      setLoading(false)
+    }
+  }, [loading, preference])
 
   const handleExampleClick = (ex: Example) => {
     setQuestion(ex.question)
@@ -303,6 +355,19 @@ export default function Playground() {
             {/* Example Questions */}
             <Panel id="examples" title="Example questions" note="Click any example to run it.">
               {examplesError && <p role="alert" className="mb-2 text-sm text-amber-300">The configured examples could not be loaded.</p>}
+              <div className="mb-3 rounded-lg border border-accent/25 bg-accent/5 p-3">
+                <button
+                  type="button"
+                  onClick={() => void handleJudgeQuestion()}
+                  disabled={loading}
+                  className="w-full rounded-md border border-accent/40 px-3 py-2 text-left text-sm font-medium text-accent hover:bg-accent/10 disabled:cursor-wait disabled:opacity-60"
+                >
+                  {loading ? 'Running the question…' : 'Try a question we didn’t choose'}
+                </button>
+                <p className="mt-1 text-xs text-slate-400">
+                  One held-out test question. NeuroRoute answers it, then the benchmark rubric checks the result.
+                </p>
+              </div>
               <div className="space-y-2 max-h-64 overflow-y-auto">
                 {examples.map((ex) => (
                   <button
@@ -450,6 +515,7 @@ export default function Playground() {
                   reply={reply}
                   trace={trace}
                   breakIt={breakIt}
+                  judgeResult={judgeResult}
                 />
               )}
             </section>
@@ -499,10 +565,12 @@ function AnswerReceiptDisplay({
   reply,
   trace,
   breakIt,
+  judgeResult,
 }: {
   reply: ChatReply
   trace: Trace | null
   breakIt: boolean
+  judgeResult: GradeResponse | null
 }) {
   const totals = trace?.totals
   const escalationCount = trace?.rounds.length ? trace.rounds.length - 1 : 0
@@ -516,6 +584,19 @@ function AnswerReceiptDisplay({
       className="mt-4"
     >
       <div className="space-y-4">
+        {judgeResult && (
+          <div
+            role="status"
+            className={`rounded-lg border p-4 ${judgeResult.correct ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-100' : 'border-rose-500/30 bg-rose-500/10 text-rose-100'}`}
+          >
+            <p className="font-semibold">
+              {judgeResult.correct ? 'Correct by the benchmark rubric' : 'Not correct by the benchmark rubric'}
+            </p>
+            <p className="mt-1 text-sm opacity-80">
+              One held-out question, graded from the actual execution trace. Question id: <code>{judgeResult.id}</code>.
+            </p>
+          </div>
+        )}
         {reply.handoff && (
           <div role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">
             <p className="font-semibold">Stopped — contact a person</p>

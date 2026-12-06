@@ -70,6 +70,14 @@ datasets and services. This file is updated in the same commit that adds each on
   recognized high-risk and account-takeover requests stop before provider calls. The UI and docs
   state that detection is heuristic and no staffed human-transfer system is connected. No dependency,
   benchmark output, prompt or threshold changed.
+- The U5 held-out judge question (6 Dec 2026) was implemented by Codex from my approved plan:
+  a deterministic export copies only the frozen test split into the backend deployment bundle;
+  the API selects a question not used by the configured demo, runs it through NeuroRoute, applies
+  the existing benchmark rubric to the actual final answer, and returns only a verdict and trace
+  ID. The Playground shows that verdict beside the trace. The grader was moved into the backend
+  and the benchmark module re-exports it; frozen benchmark items, prompts, thresholds and results
+  did not change. Unit tests use mocked provider replies; no paid API call or new dependency was
+  used.
 
 ## APIs and models
 

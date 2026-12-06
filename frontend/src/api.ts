@@ -93,6 +93,9 @@ export type Trace = components['schemas']['Trace']
 export type RoundRecord = components['schemas']['RoundRecord']
 export type NodeRecord = components['schemas']['NodeRecord']
 export type Example = components['schemas']['ExampleOut']
+export type RandomQuestion = components['schemas']['RandomQuestion']
+export type GradeRequest = components['schemas']['GradeRequest']
+export type GradeResponse = components['schemas']['GradeResponse']
 
 /** GET /v1/traces/{id}: everything NeuroRoute did for one answer. */
 export async function fetchTrace(id: string, signal: AbortSignal): Promise<Trace> {
@@ -157,4 +160,33 @@ export async function fetchExamples(signal: AbortSignal): Promise<Example[]> {
     throw new Error(`HTTP ${response.status}`)
   }
   return (await response.json()) as Example[]
+}
+
+/** GET /v1/examples/random: one held-out question, without its gold answer or rubric. */
+export async function fetchRandomQuestion(signal: AbortSignal): Promise<RandomQuestion> {
+  const response = await fetch(`${API_URL}/v1/examples/random`, { signal })
+  const body: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
+  }
+  return body as RandomQuestion
+}
+
+/** POST /v1/examples/{id}/grade: run the selected question through NeuroRoute and grade its trace. */
+export async function gradeQuestion(
+  id: string,
+  preference: Preference,
+  signal: AbortSignal,
+): Promise<GradeResponse> {
+  const response = await fetch(`${API_URL}/v1/examples/${encodeURIComponent(id)}/grade`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ preference } satisfies GradeRequest),
+    signal,
+  })
+  const body: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
+  }
+  return body as GradeResponse
 }

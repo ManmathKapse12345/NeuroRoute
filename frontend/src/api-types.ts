@@ -109,6 +109,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Proof
+         * @description The proof panel (blueprint 18, U3): every wrong test answer and each claim with its test,
+         *     as bench/proof.py wrote them (copied from bench/results/proof.json).
+         */
+        get: operations["proof_v1_proof_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/chat/completions": {
         parameters: {
             query?: never;
@@ -143,6 +164,46 @@ export interface paths {
         get: operations["examples_v1_examples_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/examples/random": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Random Example
+         * @description Choose a held-out test question, never one of the configured Playground examples.
+         */
+        get: operations["random_example_v1_examples_random_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/examples/{item_id}/grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Grade Example
+         * @description Run one eligible question through NeuroRoute and return its rubric verdict and trace id.
+         */
+        post: operations["grade_example_v1_examples__item_id__grade_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -278,6 +339,32 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** GradeRequest */
+        GradeRequest: {
+            /**
+             * Preference
+             * @default balanced
+             * @enum {string}
+             */
+            preference: "cost" | "balanced" | "quality";
+        };
+        /**
+         * GradeResponse
+         * @description A one-question verdict and trace link; never returns the benchmark gold or reason.
+         */
+        GradeResponse: {
+            /** Id */
+            id: string;
+            /** Correct */
+            correct: boolean;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "correct" | "incorrect";
+            /** Trace Id */
+            trace_id: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -410,6 +497,16 @@ export interface components {
             /** Move */
             move?: ("retrieval" | "calculator" | "tier_M" | "effort_high" | "tier_L" | "sample") | null;
         };
+        /**
+         * RandomQuestion
+         * @description The public question selection; it contains no answer or grading rubric.
+         */
+        RandomQuestion: {
+            /** Id */
+            id: string;
+            /** Question */
+            question: string;
+        };
         /** Receipt */
         Receipt: {
             /** Cost Usd */
@@ -487,10 +584,7 @@ export interface components {
             answer: string;
             /** Final */
             final: string | null;
-            /**
-             * Tier
-             * @enum {string}
-             */
+            /** Tier */
             tier: ("S" | "M" | "L") | null;
             /** Escalations */
             escalations: number;
@@ -513,11 +607,17 @@ export interface components {
              * @default false
              */
             sabotaged: boolean;
-            /** Handoff */
+            /**
+             * Handoff
+             * @default false
+             */
             handoff: boolean;
             /** Handoff Reason */
-            handoff_reason: string | null;
-            /** Pii Masked */
+            handoff_reason?: string | null;
+            /**
+             * Pii Masked
+             * @default 0
+             */
             pii_masked: number;
         };
         /** Totals */
@@ -573,11 +673,17 @@ export interface components {
              * @default false
              */
             sabotaged: boolean;
-            /** Handoff */
+            /**
+             * Handoff
+             * @default false
+             */
             handoff: boolean;
             /** Handoff Reason */
-            handoff_reason: string | null;
-            /** Pii Masked */
+            handoff_reason?: string | null;
+            /**
+             * Pii Masked
+             * @default 0
+             */
             pii_masked: number;
             totals: components["schemas"]["Totals"];
             receipt: components["schemas"]["Receipt"] | null;
@@ -760,6 +866,28 @@ export interface operations {
             };
         };
     };
+    proof_v1_proof_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     chat_completions_v1_chat_completions_post: {
         parameters: {
             query?: never;
@@ -809,6 +937,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExampleOut"][];
+                };
+            };
+        };
+    };
+    random_example_v1_examples_random_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RandomQuestion"];
+                };
+            };
+        };
+    };
+    grade_example_v1_examples__item_id__grade_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GradeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GradeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
