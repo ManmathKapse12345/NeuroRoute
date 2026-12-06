@@ -6,9 +6,9 @@ export function PageHeading({ title, subtitle, children }: { title: string; subt
   return (
     <header className="max-w-3xl">
       <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">NeuroRoute</p>
-      <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">{title}</h1>
-      {subtitle && <p className="mt-2 max-w-2xl text-base leading-7 text-slate-300">{subtitle}</p>}
-      {children && <p className="mt-2 max-w-2xl text-base leading-7 text-slate-300">{children}</p>}
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">{title}</h1>
+      {subtitle && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-300">{subtitle}</p>}
+      {children && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-300">{children}</p>}
     </header>
   )
 }

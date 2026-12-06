@@ -47,10 +47,9 @@ export default function ProofPanel() {
   }, [])
 
   return (
-    <section aria-labelledby="proof-heading" className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-      <h2 id="proof-heading" className="text-lg font-semibold">
-        Proof: where it fails, and what each claim rests on
-      </h2>
+    <section aria-labelledby="proof-heading" className="panel p-4 sm:p-5">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Benchmark evidence</p>
+      <h2 id="proof-heading" className="mt-1 text-lg font-semibold">Where answers missed</h2>
       {view.kind === 'loading' && <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Loading…</p>}
       {view.kind === 'error' && (
         <p className="mt-2 text-sm text-rose-600 dark:text-rose-400">Could not load the proof file ({view.reason}).</p>
@@ -102,61 +101,36 @@ export function WrongList({ wrong }: { wrong: Proof['wrong'] }) {
 
 function ProofBody({ proof }: { proof: Proof }) {
   return (
-    <div className="mt-3 flex flex-col gap-6 text-sm">
+    <div className="mt-3 flex flex-col gap-3 text-sm">
       <div>
-        <h3 className="font-semibold">
-          Wrong on {proof.wrong.length} of {proof.questions}{' '}
-          <span className="font-normal text-slate-500 dark:text-slate-400">(balanced, test questions, measured)</span>
-        </h3>
-        <WrongList wrong={proof.wrong} />
+        <p className="text-slate-600 dark:text-slate-300">Wrong on <strong>{proof.wrong.length} of {proof.questions}</strong> balanced test questions <span className="text-xs uppercase text-slate-500">(measured)</span>.</p>
+        <details className="mt-3 rounded-lg border border-slate-200 px-3 dark:border-slate-800">
+          <summary className="cursor-pointer py-3 font-medium">Review the {proof.wrong.length} missed answers</summary>
+          <WrongList wrong={proof.wrong} />
+        </details>
       </div>
-
-      <div>
-        <h3 className="font-semibold">What we claim, and the test behind it</h3>
-        <ul className="mt-2 flex flex-col gap-2">
-          {proof.claims.map((c) => (
-            <li key={c.name} className="flex gap-3">
-              <span
-                className={`h-fit shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[c.status] ?? ''}`}
-              >
-                {c.status}
-              </span>
-              <span>
-                <span className="font-medium">{c.name}:</span> {c.value}{' '}
-                <span className="text-xs text-slate-500 uppercase dark:text-slate-400">({c.label})</span>
-                <br />
-                <span className="text-xs text-slate-500 dark:text-slate-400" title={c.key}>
-                  Test: {c.test}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div>
-        <h3 className="font-semibold">What we don't promise</h3>
-        <ul className="mt-2 list-disc pl-5 text-slate-700 dark:text-slate-300">
-          {NOT_PROMISED.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      </div>
-
-      <footer className="border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-        <p>
-          Labels:{' '}
-          {LEGEND.map(([name, meaning], i) => (
-            <span key={name}>
-              {i > 0 && ' · '}
-              <span className="font-medium">{name}</span>: {meaning}
-            </span>
-          ))}
-        </p>
-        <p className="mt-1">
-          From <code>bench/results/proof.json</code> (bench/proof.py, commit {proof.commit}, added {proof.added}).
-        </p>
-      </footer>
+      <details className="rounded-lg border border-slate-200 px-3 dark:border-slate-800">
+        <summary className="cursor-pointer py-3 font-medium">Claims, safeguards, and limitations</summary>
+        <div className="space-y-5 pb-4">
+          <div>
+            <h3 className="font-semibold">What each claim rests on</h3>
+            <ul className="mt-2 flex flex-col gap-2">
+              {proof.claims.map((c) => <li key={c.name} className="flex gap-3">
+                <span className={`h-fit shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${STATUS_STYLE[c.status] ?? ''}`}>{c.status}</span>
+                <span><span className="font-medium">{c.name}:</span> {c.value} <span className="text-xs uppercase text-slate-500 dark:text-slate-400">({c.label})</span><br /><span className="text-xs text-slate-500 dark:text-slate-400" title={c.key}>Test: {c.test}</span></span>
+              </li>)}
+            </ul>
+          </div>
+          <div>
+            <h3 className="font-semibold">What we don't promise</h3>
+            <ul className="mt-2 list-disc pl-5 text-slate-700 dark:text-slate-300">{NOT_PROMISED.map((line) => <li key={line}>{line}</li>)}</ul>
+          </div>
+          <footer className="border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            <p>Labels: {LEGEND.map(([name, meaning], i) => <span key={name}>{i > 0 && ' · '}<span className="font-medium">{name}</span>: {meaning}</span>)}</p>
+            <p className="mt-1">From <code>bench/results/proof.json</code> (bench/proof.py, commit {proof.commit}, added {proof.added}).</p>
+          </footer>
+        </div>
+      </details>
     </div>
   )
 }
