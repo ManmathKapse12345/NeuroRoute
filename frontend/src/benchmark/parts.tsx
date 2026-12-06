@@ -88,8 +88,8 @@ class ChartBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
 export function ChartCard({ id, title, children, caption }: { id: string; title: ReactNode; children: ReactNode; caption?: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
-      <h2 id={id} className="text-lg font-semibold">
+    <section aria-labelledby={id} className="chart-card rounded-2xl border border-slate-200 p-4 shadow-sm dark:border-slate-800 sm:p-5">
+      <h2 id={id} className="text-lg font-semibold tracking-tight">
         {title}
       </h2>
       {caption && <div className="mt-1 text-sm text-slate-600 dark:text-slate-300">{caption}</div>}

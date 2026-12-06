@@ -135,10 +135,11 @@ export function ReceiptCard({ trace }: { trace: Trace }) {
   if (!receipt) return null
   const saved = receipt.saved_pct
   return (
-    <section aria-labelledby={`receipt-${trace.id}`} className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-      <h3 id={`receipt-${trace.id}`} className="text-sm font-semibold">
-        Receipt
-      </h3>
+    <section aria-labelledby={`receipt-${trace.id}`} className="receipt-card overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/45">
+      <div className="flex items-center justify-between gap-3">
+        <h3 id={`receipt-${trace.id}`} className="text-sm font-semibold tracking-tight">Your receipt</h3>
+        <span className="rounded-full border border-slate-300 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">Per request</span>
+      </div>
       <table className="mt-2 w-full text-sm">
         <thead className="sr-only">
           <tr>
@@ -148,12 +149,12 @@ export function ReceiptCard({ trace }: { trace: Trace }) {
           </tr>
         </thead>
         <tbody className="tabular-nums">
-          <tr>
+          <tr className="border-b border-slate-200/80 dark:border-slate-800/80">
             <th scope="row" className="py-1 pr-3 text-left font-normal text-slate-600 dark:text-slate-300">
               NeuroRoute
             </th>
-            <td className="py-1 pr-3 text-right font-medium">{usd(receipt.cost_usd)}</td>
-            <td className="py-1 text-right font-medium">
+            <td className="py-2 pr-3 text-right text-base font-semibold tracking-tight text-accent">{usd(receipt.cost_usd)}</td>
+            <td className="py-2 text-right font-medium">
               {inr(receipt.inr_per_1k)}
               <span className="text-slate-500 dark:text-slate-400"> per 1,000</span>
             </td>
@@ -165,16 +166,16 @@ export function ReceiptCard({ trace }: { trace: Trace }) {
               </span>
               <span className="block text-xs text-slate-500 dark:text-slate-400">Priya's pipeline today</span>
             </th>
-            <td className="py-1 pr-3 text-right align-top">{usd(receipt.fixed_cost_usd)}</td>
-            <td className="py-1 text-right align-top">
+            <td className="py-2 pr-3 text-right align-top">{usd(receipt.fixed_cost_usd)}</td>
+            <td className="py-2 text-right align-top">
               {inr(receipt.fixed_inr_per_1k)}
               <span className="text-slate-500 dark:text-slate-400"> per 1,000</span>
             </td>
           </tr>
         </tbody>
       </table>
-      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-200 pt-2 text-sm dark:border-slate-800">
-        <span>
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span className="rounded-full border border-emerald-600/25 bg-emerald-50 px-2.5 py-1 dark:bg-emerald-950/50">
           {saved >= 0 ? (
             <>
               Saved <strong className="tabular-nums">{saved.toFixed(0)}%</strong>

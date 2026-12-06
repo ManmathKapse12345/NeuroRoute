@@ -218,23 +218,35 @@ export default function Playground() {
   const traceEnded = clockMs >= traceDuration && traceDuration > 0
 
   return (
-    <div className="min-w-0">
-      <div className="max-w-full mx-auto py-2">
-        {/* Page heading */}
+    <div className="workspace-page min-w-0">
+      <div className="mx-auto max-w-full py-2">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <PageHeading
           title="Try a support question"
           subtitle="Right-sized answers, with a receipt for every run."
         />
+          <span className="mb-1 inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-300 shadow-sm">
+            <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_var(--color-emerald-400)]" aria-hidden="true" />
+            Acme Cloud · support workspace
+          </span>
+        </div>
 
         {/* Keep the customer request and the engineer's trace in two clear work areas. */}
-        <section id="question" aria-label="Question" className="rounded-2xl border border-slate-700 bg-slate-900/70 p-4 sm:p-5">
+        <section id="question" aria-label="Question" className="question-composer rounded-2xl border border-slate-700/80 bg-slate-900/80 p-4 shadow-xl shadow-black/10 sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold tracking-tight text-slate-100">Ask Acme Cloud</p>
+              <p className="mt-0.5 text-xs text-slate-400">Try a support question or choose a sample below.</p>
+            </div>
+            <span className="hidden rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-1 font-mono text-[10px] tracking-wide text-slate-500 sm:inline">OPENAI-COMPATIBLE</span>
+          </div>
           <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
-            <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder="Ask a question about Acme Cloud…" rows={2} disabled={loading} className="min-h-14 flex-1 resize-y rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:border-accent focus:outline-none" aria-label="Your question" />
-            <button type="submit" disabled={!question.trim() || loading} className="btn-primary min-w-40 self-end">{loading ? 'Running…' : '▶ Run question'}</button>
+            <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder="Ask a question about Acme Cloud…" rows={2} disabled={loading} className="min-h-14 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/10 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
+            <button type="submit" disabled={!question.trim() || loading} className="btn-primary min-w-40 self-end rounded-xl px-5 py-3 shadow-lg shadow-cyan-950/25">{loading ? 'Running…' : '▶ Run question'}</button>
           </form>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Answer preference">
-              {(['cost', 'balanced', 'quality'] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={preference === p} onClick={() => setPreference(p)} className={`rounded-full border px-3 py-1.5 text-xs capitalize ${preference === p ? 'border-accent bg-accent/10 text-accent' : 'border-slate-700 text-slate-400'}`}>{p}</button>)}
+              {(['cost', 'balanced', 'quality'] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={preference === p} onClick={() => setPreference(p)} className={`rounded-full border px-3 py-1.5 text-xs capitalize transition ${preference === p ? 'border-accent/70 bg-accent/10 text-accent shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_12%,transparent)]' : 'border-slate-700/80 text-slate-400 hover:border-slate-500 hover:text-slate-200'}`}>{p}</button>)}
               <label className="flex items-center gap-2 rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400"><input type="checkbox" checked={breakIt} onChange={(e) => setBreakIt(e.target.checked)} className="accent-accent" /> Break-it demo</label>
             </div>
             <button type="button" onClick={() => void handleJudgeQuestion()} disabled={loading} className="text-xs text-accent underline underline-offset-4">Try a held-out benchmark question</button>
@@ -244,7 +256,7 @@ export default function Playground() {
         </section>
         {reply && <AnswerReceiptDisplay reply={reply} trace={trace} breakIt={breakIt} judgeResult={judgeResult} />}
 
-        <div className="grid min-w-0 content-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(17rem,0.8fr)]">
+        <div className="grid min-w-0 content-start gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(18rem,0.82fr)]">
           {/* CENTER PANEL: Execution Graph Replay */}
           {(layoutMode === 'desktop' || layoutMode === 'tablet' || layoutMode === 'mobile') && (
             <section className="flex flex-col min-h-0" style={{ minWidth: 0 }}>
@@ -256,7 +268,7 @@ export default function Playground() {
                     ? 'Replay complete. Drag the scrubber or click a step to inspect.'
                     : `Replaying at ${speed}× — ${playing ? 'playing' : 'paused'}`
                   : 'Run a question to see the execution graph'}
-                className="flex-1 flex flex-col min-h-0"
+                className="trace-panel flex-1 flex flex-col min-h-0"
               >
                 <div className="relative h-80 min-h-[20rem] w-full">
                   {hasTrace && trace?.handoff ? (

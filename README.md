@@ -121,7 +121,7 @@ cache.
 | Page | What it shows |
 |---|---|
 | Overview (`/`) | Who it is for, the cost and accuracy comparison from the frozen results, example questions, the limits, and your own recent answers (kept in the browser only) |
-| Playground (`/playground`) | A support chat beside the execution graph, step inspector, confidence badge and receipt. The break-it control is in Configuration; its result appears below the panes. “Try a question we didn't choose” runs one held-out test question and shows the rubric verdict beside its actual trace. |
+| Playground (`/playground`) | A focused support question composer above the answer, execution graph, step inspector, confidence badge and receipt. The dark workspace uses subtle blue highlights to make the active route and per-answer cost easier to scan. The break-it control is in Configuration; its result appears below the panes. “Try a question we didn't choose” runs one held-out test question and shows the rubric verdict beside its actual trace. |
 | Benchmark (`/benchmark`) | The benchmark and the proof panel with every wrong answer |
 | Safety (`/safety`) | How often a second model checks and it steps up, what that fixed and missed, the break-it result, confidence against accuracy, every miss, and the rule-based refusal path |
 | Developers (`/developers`) | Python, JavaScript and curl examples, response headers, limits |
