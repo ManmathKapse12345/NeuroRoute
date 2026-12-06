@@ -59,6 +59,12 @@ datasets and services. This file is updated in the same commit that adds each on
   in the UI, the corrected claims in the proof panel and README, and the badge wording ("accepted",
   "checked by a second model"). It also added the break-it row to `pitch_numbers.md`, copied by
   script from `break_it.json`. No result, prompt or threshold changed.
+- The follow-up frontend audit fixes (6 Dec 2026) were written by Codex from my approved plan:
+  the Overview and Playground now use the API's configured examples, URL and button submissions run
+  the selected question, the receipt uses the `/trace/<id>` route, and the execution graph has a
+  sized container on desktop and mobile. The break-it badge now reflects whether the corrupted answer
+  was returned, and its explanation states the measured 0 of 90 result. No backend behavior,
+  benchmark result, prompt or threshold changed.
 
 ## APIs and models
 

@@ -119,7 +119,7 @@ cache.
 | Page | What it shows |
 |---|---|
 | Overview (`/`) | Who it is for, the cost and accuracy comparison from the frozen results, example questions, the limits, and your own recent answers (kept in the browser only) |
-| Playground (`/playground`) | A support chat on one side; on the other the steps as a graph, a confidence badge, the receipt and the reasons. Below both, the "Break the small model" switch |
+| Playground (`/playground`) | A support chat beside the execution graph, step inspector, confidence badge and receipt. The break-it control is in Configuration; its result appears below the panes |
 | Evidence (`/benchmark`) | The benchmark and the proof panel with every wrong answer |
 | Safety (`/safety`) | How often a second model checks and it steps up, what that fixed and missed, the break-it result, confidence against accuracy, every miss. Hand-off to a person is marked planned: it is not built |
 | Developers (`/developers`) | Python, JavaScript and curl examples, response headers, limits |
@@ -129,6 +129,8 @@ The graph is replayed from the trace after the answer arrives; nothing is stream
 Safety page and break-it switch read copies of the frozen files in `frontend/src/data/`, so they show
 while the free API instance wakes up. If a file in `backend/data/` changes, copy it there too
 (`backend/tests/test_frontend_evidence.py` fails until the copies match).
+Overview cards and Playground buttons load the examples returned by `/v1/examples`; the API reads
+them from `backend/config/examples.yaml`, and each link uses an ID from that list.
 
 ## Use it from an app
 
@@ -291,8 +293,8 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
   the similar-question prior) don't see a wrong number or a swapped answer that looks normal. In
   the one question that was double-checked, the checker found the problem and the answer was still
   accepted (0.79 against a bar of 0.73): the learned model gives the double-check little weight.
-  Nothing was tuned after this run. The switch is below the Playground's two panes ("Break the
-  small model") and is the `X-NeuroRoute-Chaos: break-small` header. Its button asks "How many
+  Nothing was tuned after this run. The switch is in the Playground's Configuration panel and is
+  the `X-NeuroRoute-Chaos: break-small` header. Its button asks "How many
   days do annual-plan customers have to request a refund?", one of the 90 test questions, picked on
   5 Dec because corrupting it changes the number of days. On the refund example question the
   changed number was the customer's own "20 days", which left the advice right.

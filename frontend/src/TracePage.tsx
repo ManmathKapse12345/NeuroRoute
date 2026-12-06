@@ -10,7 +10,11 @@ import { MOVE_WORDS, STATUS_WORDS, buildGraph, modelName, type StepData } from '
 // for any step: its model, tokens, cost, time, what it found, and the confidence signals of its
 // round. Everything shown is in the trace the API saved.
 
-const GraphReplay = lazy(() => import('./GraphReplay.tsx'))
+const GraphReplay = lazy(() =>
+  import('./GraphReplay.tsx').then((mod) => ({
+    default: mod.default,
+  })),
+)
 
 // The confidence model's 14 inputs (backend/app/confidence/signals.py), plain words first. The
 // signal's own name and raw value are in the tooltips.
@@ -170,7 +174,7 @@ function TraceView({ trace }: { trace: Trace }) {
         </p>
         <div className="flex h-[26rem] flex-col">
           <Suspense fallback={<p className="px-4 py-2 text-sm text-slate-500">Loading the graph…</p>}>
-            <GraphReplay key={trace.id} trace={trace} selectedId={selectedId} onSelect={setSelectedId} />
+            <GraphReplay key={trace.id} trace={trace} selectedId={selectedId} onNodeClick={setSelectedId} />
           </Suspense>
         </div>
       </section>

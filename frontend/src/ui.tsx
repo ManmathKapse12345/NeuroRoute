@@ -2,22 +2,24 @@ import { useState, type ReactNode } from 'react'
 
 /** Small shared pieces of the UI: a page heading, a panel and a code block with a copy button. */
 
-export function PageHeading({ title, children }: { title: string; children: ReactNode }) {
+export function PageHeading({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children?: ReactNode }) {
   return (
     <header className="max-w-2xl">
       <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-      <p className="mt-1.5 text-slate-300">{children}</p>
+      {subtitle && <p className="mt-1.5 text-slate-300">{subtitle}</p>}
+      {children && <p className="mt-1.5 text-slate-300">{children}</p>}
     </header>
   )
 }
 
-export function Panel({ id, title, note, children }: { id: string; title: ReactNode; note?: ReactNode; children: ReactNode }) {
+export function Panel({ id, title, note, subtitle, className, children }: { id: string; title: ReactNode; note?: ReactNode; subtitle?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="panel min-w-0 p-4 sm:p-5">
+    <section aria-labelledby={id} className={`panel min-w-0 p-4 sm:p-5 ${className}`}>
       <h2 id={id} className="text-lg font-semibold">
         {title}
       </h2>
       {note && <p className="mt-1 max-w-2xl text-sm text-slate-400">{note}</p>}
+      {subtitle && <p className="mt-1 max-w-2xl text-xs text-slate-400">{subtitle}</p>}
       <div className="mt-3">{children}</div>
     </section>
   )

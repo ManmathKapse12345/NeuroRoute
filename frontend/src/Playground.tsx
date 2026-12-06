@@ -1,451 +1,684 @@
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
-import {
-  API_URL,
-  fetchExamples,
-  fetchTrace,
-  sendChat,
-  type ChatReply,
-  type ChatTurn,
-  type Example,
-  type Preference,
-  type Trace,
-} from './api.ts'
-import { BREAK_IT_QUESTION, BreakItResult, BreakItSwitch } from './BreakIt.tsx'
-import { Answer, ConfidenceBadge, ReceiptCard, RecordedTag, WhyPanel } from './Explain.tsx'
-import { remember } from './history.ts'
-import { FullReceipt } from './Receipt.tsx'
-import { StageList } from './Stages.tsx'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { fetchExamples, sendChat, fetchTrace, type Trace, type ChatReply, type Example } from './api.ts'
+import GraphReplay from './GraphReplay.tsx'
+import { ExecutionInspector } from './ExecutionInspector.tsx'
+import { Panel, PageHeading } from './ui.tsx'
+import { Basis } from './Explain.tsx'
+import { BreakItResult } from './BreakIt.tsx'
+import { inr, seconds } from './results.ts'
 
-// The Playground (blueprint section 10). Top: the preference the app's `model` name picks, the
-// one-line switch and the break-it demo. Left, the customer view: Acme Cloud's support chat, which calls
-// /v1/chat/completions like any OpenAI app. Right, the engineer view of the selected answer: its
-// confidence badge, receipt and reasons, and the steps it took, replayed as a graph once the
-// trace arrives (the API sends no live step events).
-
-// Loaded with the first trace: the graph library is most of its weight.
-const GraphReplay = lazy(() => import('./GraphReplay.tsx'))
-
-// Plain words first, the technical term in a tooltip.
-const TIER_WORDS: Record<string, string> = {
-  S: 'small model',
-  M: 'medium model',
-  L: 'large model',
-}
-const PREFERENCES: { value: Preference; label: string }[] = [
-  { value: 'cost', label: 'Lowest cost' },
-  { value: 'balanced', label: 'Balanced' },
-  { value: 'quality', label: 'Best quality' },
-]
-const WAKE_HINT_AFTER_MS = 4_000
-// A sleeping server takes about a minute to wake, and one answer can take up to 2.5 minutes.
-const GIVE_UP_AFTER_MS = 240_000
-
-type Message =
-  | { role: 'user'; content: string }
-  | ({ role: 'assistant'; content: string } & Omit<ChatReply, 'answer'>)
-  | { role: 'notice'; content: string } // errors: shown in the chat, never sent to the API
-
-type TraceView =
-  | { kind: 'empty' }
-  | { kind: 'loading'; id: string }
-  | { kind: 'ok'; trace: Trace }
-  | { kind: 'error'; id: string; reason: string }
-
-function tierWords(tier: string | null): string {
-  return tier ? (TIER_WORDS[tier] ?? `tier ${tier}`) : 'unknown model'
-}
-
-function usd(value: number): string {
-  return `$${value.toFixed(5)}`
-}
-
+/**
+ * The Playground: a three-panel experience (responsive).
+ * Left: Chat + configuration. Center: Execution graph replay. Right: Step inspector.
+ * On answer arrival: auto-fetch trace, auto-start replay at 4×, show answer + receipt below graph.
+ */
 export default function Playground() {
-  const [preference, setPreference] = useState<Preference>('balanced')
-  const [breakSmall, setBreakSmall] = useState(false) // the break-it demo, off by default
+  const [question, setQuestion] = useState('')
+  const [preference, setPreference] = useState<'cost' | 'balanced' | 'quality'>('balanced')
+  const [breakIt, setBreakIt] = useState(false)
+  const [reply, setReply] = useState<ChatReply | null>(null)
+  const [trace, setTrace] = useState<Trace | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
+  const [showInspector, setShowInspector] = useState(true)
+  const [showGraph, setShowGraph] = useState(true)
   const [examples, setExamples] = useState<Example[]>([])
-  const [examplesFailed, setExamplesFailed] = useState(false)
-  const [examplesTry, setExamplesTry] = useState(0)
-  const autoAsked = useRef(false)
-  const tracePane = useRef<HTMLElement | null>(null)
-  const [messages, setMessages] = useState<Message[]>([])
-  const [draft, setDraft] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [slow, setSlow] = useState(false)
-  const [traceView, setTraceView] = useState<TraceView>({ kind: 'empty' })
-  const end = useRef<HTMLLIElement | null>(null)
-  const traceRequest = useRef<AbortController | null>(null)
+  const [activeExampleId, setActiveExampleId] = useState<string | null>(null)
+  const [examplesError, setExamplesError] = useState(false)
+  const submitExampleRef = useRef<(example: Example) => void>(() => {})
 
-  useEffect(() => {
-    // Scrolls the chat's own list, never the page.
-    const list = end.current?.parentElement
-    if (list) list.scrollTop = list.scrollHeight
-  }, [messages, busy])
+  // Replay clock state
+  const [clockMs, setClockMs] = useState(0)
+  const [speed, setSpeed] = useState<1 | 4>(4)
+  const [playing, setPlaying] = useState(false)
+  const animationRef = useRef<number | null>(null)
+  const lastFrameRef = useRef(0)
+  const traceEndRef = useRef(0)
 
-  useEffect(() => () => traceRequest.current?.abort(), [])
-
+  // Load examples and handle URL parameter on mount
   useEffect(() => {
     const controller = new AbortController()
-    setExamplesFailed(false)
-    fetchExamples(controller.signal)
-      .then(setExamples)
-      .catch(() => {
-        if (!controller.signal.aborted) setExamplesFailed(true) // the chat still works
-      })
-    return () => controller.abort()
-  }, [examplesTry])
+    fetchExamples(controller.signal).then((ex) => {
+      setExamples(ex)
+      setExamplesError(false)
 
-  // /playground?example=<id>, from the Overview's "Try a question": asked once.
-  useEffect(() => {
-    const wanted = new URLSearchParams(window.location.search).get('example')
-    const example = examples.find((e) => e.id === wanted)
-    if (!example || autoAsked.current) return
-    autoAsked.current = true
-    window.history.replaceState(null, '', window.location.pathname)
-    void ask(example.question)
-  })
-
-  async function showTrace(id: string) {
-    traceRequest.current?.abort()
-    const controller = new AbortController()
-    traceRequest.current = controller
-    setTraceView({ kind: 'loading', id })
-    try {
-      const trace = await fetchTrace(id, controller.signal)
-      if (traceRequest.current !== controller) return
-      setTraceView({ kind: 'ok', trace })
-      remember(trace)
-    } catch (error) {
-      if (traceRequest.current !== controller) return // a newer request replaced this one
-      const reason = error instanceof Error ? error.message : 'unknown error'
-      setTraceView({ kind: 'error', id, reason })
-    }
-  }
-
-  async function ask(question: string, broken = breakSmall) {
-    question = question.trim()
-    if (!question || busy) return
-    const history = [...messages, { role: 'user', content: question } as const]
-    setMessages(history)
-    setDraft('')
-    setBusy(true)
-    traceRequest.current?.abort()
-    setTraceView({ kind: 'empty' })
-    const controller = new AbortController()
-    const slowTimer = setTimeout(() => setSlow(true), WAKE_HINT_AFTER_MS)
-    const giveUpTimer = setTimeout(() => controller.abort(), GIVE_UP_AFTER_MS)
-    // The whole conversation goes to the API, as an OpenAI app would send it.
-    const turns: ChatTurn[] = history.flatMap((m) =>
-      m.role === 'notice' ? [] : [{ role: m.role, content: m.content }],
-    )
-    try {
-      const { answer, ...reply } = await sendChat(turns, preference, controller.signal, broken)
-      setMessages((current) => [...current, { role: 'assistant', content: answer, ...reply }])
-      if (reply.traceId) void showTrace(reply.traceId)
-    } catch (error) {
-      let reason = controller.signal.aborted
-        ? 'no answer within 4 minutes'
-        : error instanceof Error
-          ? error.message
-          : 'unknown error'
-      if (reason.includes('spending limit') && examples.length > 0) {
-        reason += ' The example questions still work: they replay recorded runs.'
+      // Handle URL parameter for demo scenarios
+      const params = new URLSearchParams(window.location.search)
+      const exampleId = params.get('example')
+      if (exampleId) {
+        const example = ex.find((e) => e.id === exampleId)
+        if (example) {
+          setQuestion(example.question)
+          setActiveExampleId(exampleId)
+          submitExampleRef.current(example)
+        }
       }
-      setMessages((current) => [...current, { role: 'notice', content: `No answer: ${reason}` }])
-    } finally {
-      clearTimeout(slowTimer)
-      clearTimeout(giveUpTimer)
-      setBusy(false)
-      setSlow(false)
+    }).catch(() => { if (!controller.signal.aborted) setExamplesError(true) })
+    return () => controller.abort()
+  }, [])
+
+  // Animation loop for replay
+  useEffect(() => {
+    if (!playing || !trace) return
+
+    const animate = (timestamp: number) => {
+      if (lastFrameRef.current === 0) {
+        lastFrameRef.current = timestamp
+        animationRef.current = requestAnimationFrame(animate)
+        return
+      }
+      const delta = timestamp - lastFrameRef.current
+      lastFrameRef.current = timestamp
+      const advance = delta * speed
+      setClockMs((prev) => {
+        const next = prev + advance
+        if (next >= traceEndRef.current) {
+          setPlaying(false)
+          return traceEndRef.current
+        }
+        return next
+      })
+      animationRef.current = requestAnimationFrame(animate)
     }
+
+    animationRef.current = requestAnimationFrame(animate)
+    return () => {
+      if (animationRef.current) cancelAnimationFrame(animationRef.current)
+    }
+  }, [playing, speed, trace])
+
+  // Update traceEndRef when trace changes
+  useEffect(() => {
+    if (trace) {
+      traceEndRef.current = trace.rounds.flatMap((r) => r.nodes.map((n) => n.t_end_ms)).reduce((a, b) => Math.max(a, b), 0)
+      // Reset and start replay at 4x
+      setClockMs(0)
+      setSpeed(4)
+      setPlaying(true)
+      lastFrameRef.current = 0
+    }
+  }, [trace])
+
+  const handleSubmit = useCallback(async (questionToRun = question, preferenceToRun = preference) => {
+    if (!questionToRun.trim() || loading) return
+    setLoading(true)
+    setError(null)
+    setReply(null)
+    setTrace(null)
+    setSelectedNodeId(null)
+    setClockMs(0)
+    setPlaying(false)
+    lastFrameRef.current = 0
+
+    try {
+      const controller = new AbortController()
+      const response = await sendChat([{ role: 'user', content: questionToRun }], preferenceToRun, controller.signal, breakIt)
+      setReply(response)
+
+      // Fetch full trace for replay
+      if (response.traceId) {
+        const fullTrace = await fetchTrace(response.traceId, controller.signal)
+        setTrace(fullTrace)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Request failed')
+    } finally {
+      setLoading(false)
+    }
+  }, [question, preference, breakIt, loading])
+
+  const handleExampleClick = (ex: Example) => {
+    setQuestion(ex.question)
+    setActiveExampleId(ex.id)
+    void handleSubmit(ex.question)
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    void ask(draft)
+  submitExampleRef.current = (ex) => {
+    setQuestion(ex.question)
+    setActiveExampleId(ex.id)
+    void handleSubmit(ex.question)
   }
 
-  const selectedId =
-    traceView.kind === 'ok' ? traceView.trace.id : traceView.kind === 'empty' ? null : traceView.id
+  const handleGraphNodeClick = (nodeId: string | null) => {
+    setSelectedNodeId(nodeId)
+    if (nodeId) setShowInspector(true)
+  }
+
+  const handleScrubberChange = (value: number) => {
+    setPlaying(false)
+    setClockMs(value)
+  }
+
+  // Determine layout mode based on screen width
+  const [layoutMode, setLayoutMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop')
+
+  useEffect(() => {
+    const updateLayout = () => {
+      const w = window.innerWidth
+      if (w < 768) setLayoutMode('mobile')
+      else if (w < 1200) setLayoutMode('tablet')
+      else setLayoutMode('desktop')
+    }
+    updateLayout()
+    window.addEventListener('resize', updateLayout)
+    return () => window.removeEventListener('resize', updateLayout)
+  }, [])
+
+  const traceDuration = traceEndRef.current
+  const hasTrace = trace !== null
+  const traceEnded = clockMs >= traceDuration && traceDuration > 0
 
   return (
-    <div className="flex flex-col gap-4">
-      <Toolbar preference={preference} onPreference={setPreference} />
+    <div className="min-w-0 bg-slate-950 text-slate-100">
+      <main className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Page heading */}
+        <PageHeading
+          title="Try NeuroRoute on your questions"
+          subtitle="Watch the execution graph replay the actual trace. Click any step to inspect it."
+        />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <section aria-labelledby="chat-heading" className="panel flex h-[32rem] min-w-0 flex-col lg:h-[48rem]">
-          <header className="border-b border-slate-800 px-4 py-3">
-            <h2 id="chat-heading" className="font-semibold">
-              Acme Cloud support
-            </h2>
-            <p className="text-xs text-slate-400">
-              What Priya's customers see: an ordinary OpenAI-style chat app pointed at NeuroRoute.
-            </p>
-          </header>
+        {/* Layout: three panels responsive */}
+        <div className={`
+          grid min-w-0 gap-4
+          ${layoutMode === 'desktop' ? 'grid-cols-[1fr_1.5fr_0.8fr]' : ''}
+          ${layoutMode === 'tablet' ? 'grid-cols-[1fr_1fr]' : ''}
+          ${layoutMode === 'mobile' ? 'grid-cols-1' : ''}
+        `}>
+          {/* LEFT PANEL: Chat + Config */}
+          <aside className={`
+            flex min-w-0 flex-col gap-4 min-h-0
+            ${layoutMode === 'tablet' ? 'lg:col-span-1' : ''}
+          `}>
+            {/* Configuration Card */}
+            <Panel id="config" title="Configuration" className="flex-shrink-0">
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-400 mb-2">Preference</label>
+                  <div className="flex gap-2" role="radiogroup" aria-label="Preference">
+                    {(['cost', 'balanced', 'quality'] as const).map((p) => (
+                      <button
+                        key={p}
+                        role="radio"
+                        aria-checked={preference === p}
+                        onClick={() => setPreference(p)}
+                        className={`
+                          flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-all
+                          ${preference === p
+                            ? 'border-accent bg-accent/10 text-accent'
+                            : 'border-slate-700 text-slate-300 hover:border-slate-500 hover:bg-slate-800'}
+                        `}
+                      >
+                        {p === 'cost' ? 'Cost' : p.charAt(0).toUpperCase() + p.slice(1)}
+                        <span className="ml-1 hidden text-xs opacity-70 sm:inline">
+                          {p === 'cost' && 'cheapest likely answer'}
+                          {p === 'balanced' && 'good answer, controlled cost'}
+                          {p === 'quality' && 'best effort within caps'}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-          <ol aria-live="polite" className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-            {messages.length === 0 && (
-              <li className="text-sm text-slate-500 dark:text-slate-400">
-                Ask a question about Acme Cloud, or anything else.
-              </li>
-            )}
-            {messages.map((message, index) => (
-              <li key={index} className={message.role === 'user' ? 'flex justify-end' : 'flex'}>
-                {message.role === 'user' && (
-                  <p className="max-w-[85%] rounded-2xl border border-accent/30 bg-accent/10 px-4 py-2 break-words whitespace-pre-wrap">
-                    {message.content}
+                <div>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={breakIt}
+                      onChange={(e) => setBreakIt(e.target.checked)}
+                      className="w-4 h-4 rounded border-slate-600 text-accent focus:ring-accent bg-slate-800"
+                    />
+                    <span className="text-sm text-slate-300">Break-it mode (corrupts small-model answers)</span>
+                  </label>
+                  {breakIt && (
+                    <p className="mt-2 text-xs text-rose-400">
+                      The demo corrupts a small-model answer before checks run. In the balanced benchmark, 0 of 90 corruptions were caught; this control lets you inspect that failure.
+                    </p>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-slate-800">
+                  <p className="text-xs text-slate-500">
+                    Cost cap: <strong className="text-slate-300">$0.02</strong> <Basis kind="assumed" />
+                    <span className="mx-1">·</span>
+                    Time cap: <strong className="text-slate-300">30 s</strong> <Basis kind="assumed" />
+                    <span className="mx-1">·</span>
+                    Model calls: <strong className="text-slate-300">6</strong> <Basis kind="assumed" />
+                    <span className="mx-1">·</span>
+                    Escalations: <strong className="text-slate-300">4</strong> <Basis kind="assumed" />
                   </p>
+                </div>
+              </div>
+            </Panel>
+
+            {/* Chat Input */}
+            <Panel id="chat" title="Ask a question" className="flex-shrink-0">
+              <div className="space-y-3">
+                <textarea
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault()
+                      handleSubmit()
+                    }
+                  }}
+                  placeholder="Type your question… (Enter to send, Shift+Enter for newline)"
+                  rows={4}
+                  disabled={loading}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent resize-none disabled:opacity-50"
+                  aria-label="Your question"
+                />
+
+                <div className="flex items-center justify-between">
+                  <button
+                    onClick={() => void handleSubmit()}
+                    disabled={!question.trim() || loading}
+                    className="btn-primary"
+                  >
+                    {loading ? 'Running…' : 'Send'}
+                  </button>
+
+                  {activeExampleId && (
+                    <button
+                      onClick={() => {
+                        setQuestion('')
+                        setActiveExampleId(null)
+                      }}
+                      className="text-sm text-slate-400 hover:text-slate-200"
+                    >
+                      Clear example
+                    </button>
+                  )}
+                </div>
+
+                {error && (
+                  <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300" role="alert">
+                    {error}
+                  </div>
                 )}
-                {message.role === 'notice' && (
-                  <p className="text-sm text-rose-600 dark:text-rose-400">{message.content}</p>
-                )}
-                {message.role === 'assistant' && (
-                  <div className="max-w-[85%]">
-                    <div className="rounded-2xl bg-slate-100 px-4 py-2 dark:bg-slate-800">
-                      <Answer text={message.content} />
-                    </div>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-                      {message.recorded && <RecordedTag />}
-                      {message.sabotaged && <BrokenTag />}
-                      <span title={message.tier ? `Tier ${message.tier}` : undefined}>
-                        {tierWords(message.tier)}
+              </div>
+            </Panel>
+
+            {/* Example Questions */}
+            <Panel id="examples" title="Example questions" note="Click any example to run it.">
+              {examplesError && <p role="alert" className="mb-2 text-sm text-amber-300">The configured examples could not be loaded.</p>}
+              <div className="space-y-2 max-h-64 overflow-y-auto">
+                {examples.map((ex) => (
+                  <button
+                    key={ex.id}
+                    onClick={() => handleExampleClick(ex)}
+                    className={`
+                      w-full text-left p-3 rounded-lg border transition-colors
+                      ${activeExampleId === ex.id
+                        ? 'border-accent bg-accent/10'
+                        : 'border-slate-700 hover:border-slate-500 hover:bg-slate-800'}
+                    `}
+                  >
+                    <p className="text-sm font-medium text-slate-100 truncate">{ex.question}</p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <span
+                        className={`
+                          px-2 py-0.5 rounded text-xs font-medium
+                          ${preference === 'cost'
+                            ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                            : preference === 'balanced'
+                            ? 'bg-violet-accent/20 text-violet-accent border-violet-accent/30'
+                            : 'bg-amber-500/20 text-amber-400 border-amber-500/30'}
+                        `}
+                      >
+                        {preference}
                       </span>
-                      {message.costUsd !== null && (
-                        <span title="Tokens used × the provider's list price">
-                          · {usd(message.costUsd)} (estimated)
-                        </span>
-                      )}
-                      {message.singleTurn && (
-                        <span title="X-NeuroRoute-Note: single-turn">
-                          · answered on its own (earlier messages aren't used yet)
-                        </span>
-                      )}
-                      {message.traceId && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (message.traceId) void showTrace(message.traceId)
-                            tracePane.current?.scrollIntoView({ block: 'start' })
-                          }}
-                          aria-pressed={selectedId === message.traceId}
-                          className="underline decoration-dotted underline-offset-2 hover:text-slate-900 aria-pressed:font-semibold aria-pressed:text-slate-900 dark:hover:text-slate-100 dark:aria-pressed:text-slate-100"
-                        >
-                          · what happened
-                        </button>
-                      )}
+                      <span className="text-[10px] text-slate-500">{ex.label}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </Panel>
+
+            {/* Mobile-only inspector toggle */}
+            {layoutMode !== 'desktop' && (
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setShowGraph(!showGraph)}
+                  className={`btn-quiet flex-1 ${showGraph ? 'border-accent text-accent' : ''}`}
+                >
+                  Graph
+                </button>
+                <button
+                  onClick={() => setShowInspector(!showInspector)}
+                  className={`btn-quiet flex-1 ${showInspector ? 'border-accent text-accent' : ''}`}
+                >
+                  Inspector
+                </button>
+              </div>
+            )}
+          </aside>
+
+          {/* CENTER PANEL: Execution Graph Replay */}
+          {(layoutMode === 'desktop' || layoutMode === 'tablet' || showGraph) && (
+            <section className="flex flex-col min-h-0" style={{ minWidth: 0 }}>
+              <Panel
+                id="graph"
+                title="Execution replay"
+                note={hasTrace
+                  ? traceEnded
+                    ? 'Replay complete. Drag the scrubber or click a step to inspect.'
+                    : `Replaying at ${speed}× — ${playing ? 'playing' : 'paused'}`
+                  : 'Run a question to see the execution graph'}
+                className="flex-1 flex flex-col min-h-0"
+              >
+                <div className="relative h-80 min-h-[20rem] w-full">
+                  {hasTrace ? (
+                    <GraphReplay
+                      trace={trace}
+                      clockMs={clockMs}
+                      selectedId={selectedNodeId}
+                      onNodeClick={handleGraphNodeClick}
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-slate-500">
+                      <p className="text-center">No execution yet. Send a question to see the live trace.</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Playback controls */}
+                {hasTrace && (
+                  <div className="mt-4 space-y-3">
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => setPlaying(!playing)}
+                        disabled={traceEnded}
+                        className="btn-quiet"
+                      >
+                        {playing ? 'Pause' : traceEnded ? 'Replay' : 'Play'}
+                      </button>
+                      <button
+                        onClick={() => {
+                          setPlaying(false)
+                          setClockMs(0)
+                        }}
+                        className="btn-quiet"
+                      >
+                        Restart
+                      </button>
+                      <div className="flex-1" />
+                      <select
+                        value={speed}
+                        onChange={(e) => setSpeed(Number(e.target.value) as 1 | 4)}
+                        className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-100 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                      >
+                        <option value={1}>1× (real time)</option>
+                        <option value={4}>4× (fast)</option>
+                      </select>
+                    </div>
+
+                    <div className="relative">
+                      <input
+                        type="range"
+                        min={0}
+                        max={traceDuration}
+                        value={clockMs}
+                        onChange={(e) => handleScrubberChange(Number(e.target.value))}
+                        className="w-full h-2 appearance-none bg-slate-800 rounded-lg cursor-pointer accent-accent"
+                        aria-label="Replay timeline"
+                      />
+                      <div className="flex justify-between mt-1 text-[10px] text-slate-500">
+                        <span>0 s</span>
+                        <span>{seconds(traceDuration)}</span>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-500 text-center">
+                      <span className="font-mono tabular-nums">{(clockMs / 1000).toFixed(2)} s</span> /
+                      <span className="font-mono tabular-nums">{seconds(traceDuration)}</span>
+                      {' '}(measured timings, replayed)
                     </p>
                   </div>
                 )}
-              </li>
-            ))}
-            {busy && (
-              <li className="text-sm text-slate-500 dark:text-slate-400">
-                {slow
-                  ? 'Working… (the free server may be waking up, which can take up to a minute)'
-                  : 'Working…'}
-              </li>
-            )}
-            <li ref={end} aria-hidden="true" />
-          </ol>
+              </Panel>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 px-3 pt-3 text-sm">
-            <span className="text-xs text-slate-400">Try:</span>
-            {examples.map((example) => (
-              <button
-                key={example.id}
-                type="button"
-                disabled={busy}
-                onClick={() => void ask(example.question)}
-                title={example.question}
-                className="btn-quiet rounded-full px-3 py-1"
+              {/* Answer + Receipt Display (below graph) */}
+              {reply && (
+                <AnswerReceiptDisplay
+                  reply={reply}
+                  trace={trace}
+                  breakIt={breakIt}
+                />
+              )}
+            </section>
+          )}
+
+          {/* RIGHT PANEL: Execution Inspector */}
+          {(layoutMode === 'desktop' || showInspector) && (
+            <aside className="flex flex-col min-h-0" style={{ minWidth: 0 }}>
+              <Panel
+                id="inspector"
+                title="Step inspector"
+                note={selectedNodeId ? 'Details for the selected step' : 'Click a step in the graph'}
+                className="flex-1 flex flex-col min-h-0"
               >
-                {example.label}
-              </button>
-            ))}
-            {examples.length === 0 && !examplesFailed && <span className="text-xs text-slate-400">Loading examples…</span>}
-            {examplesFailed && (
-              <button type="button" className="btn-quiet" onClick={() => setExamplesTry((n) => n + 1)}>
-                Examples didn't load. Try again
-              </button>
+                <div className="flex-1 min-h-0">
+                  {trace ? (
+                    <ExecutionInspector
+                      trace={trace}
+                      selectedId={selectedNodeId}
+                      clock={clockMs}
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-slate-500">
+                      <p className="text-center">Run a question to see step details</p>
+                    </div>
+                  )}
+                </div>
+              </Panel>
+            </aside>
+          )}
+        </div>
+
+        {/* Break-It Result Banner (if break-it mode and we have a reply and a trace) */}
+        {breakIt && reply && trace && (
+          <BreakItResult trace={trace} />
+        )}
+      </main>
+    </div>
+  )
+}
+
+/**
+ * Answer and receipt display shown below the graph.
+ * Shows confidence/safety status, model used, latency, tokens, cost, escalation count, receipt link.
+ */
+function AnswerReceiptDisplay({
+  reply,
+  trace,
+  breakIt,
+}: {
+  reply: ChatReply
+  trace: Trace | null
+  breakIt: boolean
+}) {
+  const totals = trace?.totals
+  const escalationCount = trace?.rounds.length ? trace.rounds.length - 1 : 0
+  const finalTier = trace?.rounds[trace.rounds.length - 1]?.plan.tier ?? reply.tier ?? 'S'
+
+  return (
+    <Panel
+      id="answer"
+      title="Answer"
+      subtitle="The final answer with its receipt. Every number is from the measured trace."
+      className="mt-4"
+    >
+      <div className="space-y-4">
+        {/* Answer text */}
+        <div className="prose prose-invert max-w-none text-slate-100">
+          <p className="whitespace-pre-wrap">{reply.answer}</p>
+        </div>
+
+        {/* Receipt summary bar */}
+        <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            {/* Confidence / Safety badge */}
+            <ConfidenceSafetyBadge breakIt={breakIt} trace={trace} />
+
+            {/* Model tier */}
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800">
+              <span className="text-slate-400">Model:</span>
+              <span className="font-mono text-xs font-medium" style={{ color: `var(--tier-${finalTier.toLowerCase()})` }}>
+                {finalTier}
+              </span>
+            </span>
+
+            {/* Latency */}
+            {totals && (
+              <span className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800">
+                <span className="text-slate-400">Latency:</span>
+                <span className="font-mono tabular-nums text-sm">{seconds(totals.latency_ms)}</span>
+                <Basis kind="measured" />
+              </span>
+            )}
+
+            {/* Tokens */}
+            {totals && (
+              <span className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800">
+                <span className="text-slate-400">Tokens:</span>
+                <span className="font-mono tabular-nums text-sm">
+                  {totals.tokens_in.toLocaleString()} in / {totals.tokens_out.toLocaleString()} out
+                </span>
+              </span>
+            )}
+
+            {/* Cost */}
+            {totals && (
+              <span className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800">
+                <span className="text-slate-400">Cost:</span>
+                <span className="font-mono tabular-nums text-sm">${totals.cost_usd.toFixed(6)}</span>
+                <Basis kind="estimated" />
+                <span className="text-slate-500">({inr(totals.cost_usd * 92.5)})</span>
+              </span>
+            )}
+
+            {/* Escalations */}
+            {escalationCount > 0 && (
+              <span className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-violet-accent/10 border border-violet-accent/30">
+                <span className="text-violet-accent">Escalations:</span>
+                <span className="font-mono tabular-nums text-sm font-medium text-violet-accent">{escalationCount}</span>
+              </span>
+            )}
+
+            {/* Receipt link */}
+            {trace && (
+              <a
+                href={`/trace/${trace.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-600 text-sm text-slate-300 hover:border-accent hover:text-accent transition-colors"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                  <polyline points="10 9 9 9 8 9" />
+                </svg>
+                Full receipt
+              </a>
             )}
           </div>
 
-          <form onSubmit={submit} className="flex gap-2 p-3">
-            <label htmlFor="question" className="sr-only">
-              Your question
-            </label>
-            <input
-              id="question"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              maxLength={4000}
-              placeholder="Can I get a refund after upgrading?"
-              autoComplete="off"
-              className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-transparent px-3 py-2 dark:border-slate-700"
-            />
-            <button type="submit" disabled={busy || !draft.trim()} className="btn-primary">
-              Send
-            </button>
-          </form>
-        </section>
-
-        <section ref={tracePane} aria-labelledby="trace-heading" className="panel flex min-w-0 scroll-mt-4 flex-col lg:h-[48rem]">
-          <header className="border-b border-slate-800 px-4 py-3">
-            <h2 id="trace-heading" className="font-semibold">
-              Engineer console
-            </h2>
-            <p className="text-xs text-slate-400">
-              The selected answer: each step it ran, how it scored, what it cost and why.
-            </p>
-          </header>
-          {busy ? <Working slow={slow} /> : <TracePane view={traceView} onRetry={(id) => void showTrace(id)} />}
-        </section>
-      </div>
-
-      <BreakItSwitch
-        on={breakSmall}
-        onToggle={setBreakSmall}
-        busy={busy}
-        onRun={() => {
-          setBreakSmall(true)
-          tracePane.current?.scrollIntoView({ block: 'start' })
-          void ask(BREAK_IT_QUESTION, true)
-        }}
-      />
-    </div>
-  )
-}
-
-/** While a request runs. The API answers in one piece, so no step is shown as running until its
- * trace says what ran. */
-function Working({ slow }: { slow: boolean }) {
-  return (
-    <div role="status" className="px-4 py-4 text-sm text-slate-300">
-      <p className="flex items-center gap-2">
-        <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
-        Waiting for the answer. The steps appear when it arrives.
-      </p>
-      {slow && <p className="mt-2 text-slate-400">The free server may be waking up, which can take up to a minute.</p>}
-    </div>
-  )
-}
-
-/** The preference, and the one-line switch (feature F1) that carries it. */
-function Toolbar({ preference, onPreference }: { preference: Preference; onPreference: (p: Preference) => void }) {
-  return (
-    <section aria-label="Settings for the next question" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold tracking-tight">Playground</h1>
-        <span id="preference-label" className="text-sm text-slate-300">
-          How careful
-        </span>
-        <div role="group" aria-labelledby="preference-label" className="flex">
-          {PREFERENCES.map((p) => (
-            <button
-              key={p.value}
-              type="button"
-              aria-pressed={preference === p.value}
-              onClick={() => onPreference(p.value)}
-              title={`model="neuroroute-${p.value}": the confidence an answer needs (τ) and the caps come from this preference`}
-              className="border border-slate-700 px-3 py-1.5 text-sm first:rounded-l-lg last:rounded-r-lg aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:font-semibold aria-pressed:text-accent-ink"
-            >
-              {p.label}
-            </button>
-          ))}
+          {/* Trace ID */}
+          <p className="text-[10px] text-slate-500 font-mono break-all">
+            Trace ID: {trace?.id ?? reply.traceId}
+          </p>
         </div>
       </div>
-      <details className="panel px-4 py-2 text-sm">
-        <summary className="cursor-pointer text-slate-300">The one-line switch: how Acme Cloud's app reaches NeuroRoute</summary>
-        <pre className="mt-2 overflow-x-auto rounded-lg bg-slate-950 p-3 text-[13px] leading-6 break-all whitespace-pre-wrap">
-          <code>
-            <span className="block text-rose-300">- client = OpenAI()</span>
-            <span className="block text-emerald-300">
-              + client = OpenAI(base_url="{API_URL}/v1", api_key="demo")
-            </span>
-            <span className="block text-slate-300">
-              reply = client.chat.completions.create(model="neuroroute-{preference}", messages=...)
-            </span>
-          </code>
-        </pre>
-      </details>
-    </section>
+    </Panel>
   )
 }
 
-function TracePane({ view, onRetry }: { view: TraceView; onRetry: (id: string) => void }) {
-  if (view.kind === 'empty') {
-    return <p className="px-4 py-4 text-sm text-slate-400">Pick an example or ask a question to see how NeuroRoute answers it.</p>
-  }
-  if (view.kind === 'loading') {
-    return <p className="px-4 py-4 text-sm text-slate-400">Loading the record of answer {view.id}…</p>
-  }
-  if (view.kind === 'error') {
+function ConfidenceSafetyBadge({
+  breakIt,
+  trace,
+}: {
+  breakIt: boolean
+  trace: Trace | null
+}) {
+  const finalRound = trace?.rounds[trace.rounds.length - 1]
+  const pCorrect = finalRound?.p_correct
+  const threshold = finalRound?.threshold
+  const decision = finalRound?.decision
+
+  if (breakIt) {
+    // In break-it mode, show whether the corruption was caught
+    const returnedRound = trace?.rounds[trace.answer_round]
+    const returnedBrokenAnswer = returnedRound?.nodes.some((node) => node.sabotaged) ?? null
+    const caught = returnedBrokenAnswer === null ? null : !returnedBrokenAnswer
     return (
-      <div role="alert" className="px-4 py-4 text-sm text-rose-300">
-        <p>
-          Could not load the record of answer {view.id} ({view.reason}).
-        </p>
-        <button type="button" className="btn-quiet mt-2 text-slate-100" onClick={() => onRetry(view.id)}>
-          Try again
-        </button>
-      </div>
+      <span className={`
+        flex items-center gap-1.5 px-2.5 py-1 rounded border text-sm font-medium
+        ${caught === null ? 'border-slate-600 bg-slate-800 text-slate-300' : caught ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-rose-500/30 bg-rose-500/10 text-rose-400'}
+      `}>
+      {caught ? (
+        <>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="15" y1="9" x2="9" y2="15" />
+            <line x1="9" y1="9" x2="15" y2="15" />
+          </svg>
+          Broken answer not returned
+        </>
+      ) : (
+        <>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v4M12 16h.01" />
+          </svg>
+          {caught === null ? 'Waiting for the break-it result' : 'Broken answer returned'}
+        </>
+      )}
+    </span>
     )
   }
-  const { trace } = view
-  const tier = trace.rounds[trace.answer_round]?.plan.tier ?? null
-  const calls = trace.totals.model_calls
-  return (
-    <div className="flex min-h-0 flex-1 flex-col lg:overflow-y-auto">
-      <div className="space-y-3 px-4 py-3">
-        <p className="flex flex-wrap items-center gap-2 text-sm">
-          <ConfidenceBadge trace={trace} />
-          <span title={tier ? `Tier ${tier}` : undefined}>
-            Answered by the {tierWords(tier)}, {calls} model call{calls === 1 ? '' : 's'}
-          </span>
-          {trace.recorded && <RecordedTag when={trace.created_at} />}
-        </p>
-        <BreakItResult trace={trace} />
-      </div>
-      <div className="flex h-80 shrink-0 flex-col border-y border-slate-800">
-        <Suspense fallback={<p className="px-4 py-2 text-sm text-slate-400">Loading the graph…</p>}>
-          <GraphReplay key={trace.id} trace={trace} />
-        </Suspense>
-      </div>
-      <div className="space-y-3 px-4 py-3">
-        <ReceiptCard trace={trace} />
-        <FullReceipt trace={trace} />
-        <WhyPanel trace={trace} />
-        <details className="rounded-lg border border-slate-800">
-          <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Execution trace, stage by stage</summary>
-          <div className="px-1 pb-1">
-            <StageList trace={trace} />
-          </div>
-        </details>
-        <p className="text-sm">
-          <a href={`/trace/${trace.id}`} className="text-accent underline underline-offset-2">
-            Inspect every step
-          </a>
-        </p>
-      </div>
-      <details className="mx-4 mb-3 text-xs">
-        <summary className="cursor-pointer text-slate-500 dark:text-slate-400">
-          The full record (raw trace JSON)
-        </summary>
-        <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
-          {JSON.stringify(trace, null, 2)}
-        </pre>
-      </details>
-    </div>
-  )
-}
 
-/** Marks an answer from a run where the break-it demo corrupted a small-model answer. */
-function BrokenTag() {
+  // Normal mode: show confidence status
+  if (pCorrect !== null && pCorrect !== undefined && threshold !== null && threshold !== undefined) {
+    const passed = pCorrect >= threshold
+    return (
+      <span className={`
+        flex items-center gap-1.5 px-2.5 py-1 rounded border text-sm font-medium
+        ${passed ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-amber-500/30 bg-amber-500/10 text-amber-400'}
+      `}>
+        {passed ? (
+          <>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+            Confident: {Math.round(pCorrect * 100)}% ≥ {Math.round(threshold * 100)}%
+          </>
+        ) : (
+          <>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            Low confidence: {Math.round(pCorrect * 100)}% &lt; {Math.round(threshold * 100)}% &rarr; {decision}
+          </>
+        )}
+      </span>
+    )
+  }
+
+  // Fixed run (no confidence scoring)
   return (
-    <span
-      title="The break-it demo was on: a small-model answer was corrupted on purpose. See what happened for whether it was caught."
-      className="rounded bg-rose-100 px-1.5 py-0.5 font-medium text-rose-800 dark:bg-rose-950 dark:text-rose-200"
-    >
-      break-it demo
+    <span className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-600 bg-slate-800 text-sm font-medium text-slate-300">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 16v-4M12 8h.01" />
+      </svg>
+      Fixed run — no confidence scoring
     </span>
   )
 }

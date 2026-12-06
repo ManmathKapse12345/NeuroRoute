@@ -34,8 +34,6 @@ export type StepData = {
 }
 export type StepNode = Node<StepData, 'step'>
 
-const TIER_WORDS: Record<Tier, string> = { S: 'Small model', M: 'Medium model', L: 'Large model' }
-
 /** What the ladder did between two rounds, in plain words (blueprint 6.11). */
 export const MOVE_WORDS: Record<Move, string> = {
   retrieval: 'search the handbook',
@@ -60,6 +58,8 @@ export const STATUS_WORDS: Record<NodeRecord['status'], string> = {
   timeout: ' (timed out)',
   skipped_budget: ' (skipped)',
 }
+
+export const TIER_WORDS: Record<Tier, string> = { S: 'Small model', M: 'Medium model', L: 'Large model' }
 
 /** "openrouter/openai/gpt-oss-120b" -> "gpt-oss-120b": the name a judge would recognise. */
 export function modelName(model: string | null | undefined): string {

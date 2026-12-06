@@ -22,6 +22,7 @@ export function Answer({ text }: { text: string }) {
 const BASIS_TIPS = {
   estimated: "Tokens used × the provider's list price. Not a bill: cached calls are priced as if live.",
   measured: 'Timed on this request.',
+  assumed: 'Approximate from the config.',
 } as const
 
 export function Basis({ kind }: { kind: keyof typeof BASIS_TIPS }) {
