@@ -8,15 +8,16 @@ import { PageHeading, Panel, Tag } from './ui.tsx'
  * right from wrong, and what isn't built. Every number is from the frozen files (evidence.ts). */
 export default function SafetyPage() {
   return (
-    <>
+    <div className="space-y-5">
       <PageHeading title="Safety and reliability">
-        Where NeuroRoute fails, measured on the same frozen benchmark as its savings.
+        Evidence from tests on correctness, escalation, and the limits of the safety net.
       </PageHeading>
       <Rates />
-      <SafetyNetEvidence />
-      <BreakItTable />
-      <Confidence />
-      <Handoff />
+      <div className="grid gap-4 xl:grid-cols-2">
+        <SafetyNetEvidence />
+        <BreakItTable />
+        <Confidence />
+        <Handoff />
       <Panel
         id="misses"
         title={`Wrong on ${PROOF.wrong.length} of ${PROOF.questions} test questions`}
@@ -24,7 +25,8 @@ export default function SafetyPage() {
       >
         <WrongList wrong={PROOF.wrong} />
       </Panel>
-    </>
+      </div>
+    </div>
   )
 }
 

@@ -16,6 +16,7 @@ import { Panel, PageHeading } from './ui.tsx'
 import { Basis } from './Explain.tsx'
 import { BreakItResult } from './BreakIt.tsx'
 import { inr, seconds } from './results.ts'
+import { remember } from './history.ts'
 
 /**
  * The Playground: a three-panel experience (responsive).
@@ -32,11 +33,8 @@ export default function Playground() {
   const [error, setError] = useState<string | null>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [showInspector, setShowInspector] = useState(true)
-  const [showGraph, setShowGraph] = useState(true)
   const [examples, setExamples] = useState<Example[]>([])
   const [judgeResult, setJudgeResult] = useState<GradeResponse | null>(null)
-  const [activeExampleId, setActiveExampleId] = useState<string | null>(null)
-  const [examplesError, setExamplesError] = useState(false)
   const submitExampleRef = useRef<(example: Example) => void>(() => {})
 
   // Replay clock state
@@ -52,7 +50,6 @@ export default function Playground() {
     const controller = new AbortController()
     fetchExamples(controller.signal).then((ex) => {
       setExamples(ex)
-      setExamplesError(false)
 
       // Handle URL parameter for demo scenarios
       const params = new URLSearchParams(window.location.search)
@@ -61,11 +58,10 @@ export default function Playground() {
         const example = ex.find((e) => e.id === exampleId)
         if (example) {
           setQuestion(example.question)
-          setActiveExampleId(exampleId)
           submitExampleRef.current(example)
         }
       }
-    }).catch(() => { if (!controller.signal.aborted) setExamplesError(true) })
+    }).catch(() => { /* Examples are optional; users can still ask their own question. */ })
     return () => controller.abort()
   }, [])
 
@@ -131,6 +127,7 @@ export default function Playground() {
       // Fetch full trace for replay
       if (response.traceId) {
         const fullTrace = await fetchTrace(response.traceId, controller.signal)
+        remember(fullTrace)
         setTrace(fullTrace)
       }
     } catch (err) {
@@ -151,7 +148,6 @@ export default function Playground() {
     setClockMs(0)
     setPlaying(false)
     setBreakIt(false)
-    setActiveExampleId(null)
     lastFrameRef.current = 0
 
     try {
@@ -160,6 +156,7 @@ export default function Playground() {
       setQuestion(question.question)
       const result = await gradeQuestion(question.id, preference, controller.signal)
       const fullTrace = await fetchTrace(result.trace_id, controller.signal)
+      remember(fullTrace)
       setTrace(fullTrace)
       setJudgeResult(result)
       setReply({
@@ -182,13 +179,11 @@ export default function Playground() {
 
   const handleExampleClick = (ex: Example) => {
     setQuestion(ex.question)
-    setActiveExampleId(ex.id)
     void handleSubmit(ex.question)
   }
 
   submitExampleRef.current = (ex) => {
     setQuestion(ex.question)
-    setActiveExampleId(ex.id)
     void handleSubmit(ex.question)
   }
 
@@ -222,207 +217,35 @@ export default function Playground() {
   const traceEnded = clockMs >= traceDuration && traceDuration > 0
 
   return (
-    <div className="min-w-0 bg-slate-950 text-slate-100">
-      <main className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="min-w-0">
+      <div className="max-w-full mx-auto py-2">
         {/* Page heading */}
         <PageHeading
-          title="Right-sized answers, with a receipt"
-          subtitle="Ask a support question. See the answer, the plan that produced it, and what happened at every step."
+          title="Try a support question"
+          subtitle="Right-sized answers, with a receipt for every run."
         />
 
         {/* Keep the customer request and the engineer's trace in two clear work areas. */}
-        <div className={`
-          grid min-w-0 gap-4
-          ${layoutMode === 'desktop' ? 'grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.7fr)]' : ''}
-          ${layoutMode === 'tablet' ? 'grid-cols-[1fr_1fr]' : ''}
-          ${layoutMode === 'mobile' ? 'grid-cols-1' : ''}
-        `}>
-          {/* LEFT PANEL: Chat + Config */}
-          <aside className={`
-            flex min-w-0 flex-col gap-4 min-h-0
-            ${layoutMode === 'tablet' ? 'lg:col-span-1' : ''}
-          `}>
-            {/* Configuration Card */}
-            <Panel id="config" title="Configuration" className="flex-shrink-0">
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-2">Preference</label>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Preference">
-                    {(['cost', 'balanced', 'quality'] as const).map((p) => (
-                      <button
-                        key={p}
-                        role="radio"
-                        aria-checked={preference === p}
-                        onClick={() => setPreference(p)}
-                        className={`
-                          flex min-w-0 flex-col items-start rounded-lg border px-3 py-2 text-left text-sm font-medium transition-all
-                          ${preference === p
-                            ? 'border-accent bg-accent/10 text-accent'
-                            : 'border-slate-700 text-slate-300 hover:border-slate-500 hover:bg-slate-800'}
-                        `}
-                      >
-                        {p === 'cost' ? 'Cost' : p.charAt(0).toUpperCase() + p.slice(1)}
-                        <span className="mt-1 block min-w-0 whitespace-normal break-words text-left text-xs leading-4 opacity-70">
-                          {p === 'cost' && 'cheapest likely answer'}
-                          {p === 'balanced' && 'good answer, controlled cost'}
-                          {p === 'quality' && 'best effort within caps'}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
+        <section id="question" aria-label="Question" className="rounded-2xl border border-slate-700 bg-slate-900/70 p-4 sm:p-5">
+          <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
+            <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder="Ask a question about Acme Cloud…" rows={2} disabled={loading} className="min-h-14 flex-1 resize-y rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:border-accent focus:outline-none" aria-label="Your question" />
+            <button type="submit" disabled={!question.trim() || loading} className="btn-primary min-w-40 self-end">{loading ? 'Running…' : '▶ Run question'}</button>
+          </form>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Answer preference">
+              {(['cost', 'balanced', 'quality'] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={preference === p} onClick={() => setPreference(p)} className={`rounded-full border px-3 py-1.5 text-xs capitalize ${preference === p ? 'border-accent bg-accent/10 text-accent' : 'border-slate-700 text-slate-400'}`}>{p}</button>)}
+              <label className="flex items-center gap-2 rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400"><input type="checkbox" checked={breakIt} onChange={(e) => setBreakIt(e.target.checked)} className="accent-accent" /> Break-it demo</label>
+            </div>
+            <button type="button" onClick={() => void handleJudgeQuestion()} disabled={loading} className="text-xs text-accent underline underline-offset-4">Try a held-out benchmark question</button>
+          </div>
+          {examples.length > 0 && <div className="mt-3 flex gap-2 overflow-x-auto pb-1">{examples.slice(0, 4).map((ex) => <button key={ex.id} type="button" onClick={() => handleExampleClick(ex)} disabled={loading} className="max-w-[18rem] shrink-0 truncate rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400 hover:border-accent hover:text-accent">{ex.question}</button>)}</div>}
+          {error && <div role="alert" className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</div>}
+        </section>
+        {reply && <AnswerReceiptDisplay reply={reply} trace={trace} breakIt={breakIt} judgeResult={judgeResult} />}
 
-                <div>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={breakIt}
-                      onChange={(e) => setBreakIt(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-600 text-accent focus:ring-accent bg-slate-800"
-                    />
-                    <span className="text-sm text-slate-300">Break-it mode (corrupts small-model answers)</span>
-                  </label>
-                  {breakIt && (
-                    <p className="mt-2 text-xs text-rose-400">
-                      The demo corrupts a small-model answer before checks run. In the balanced benchmark, 0 of 90 corruptions were caught; this control lets you inspect that failure.
-                    </p>
-                  )}
-                </div>
-
-                <div className="pt-2 border-t border-slate-800">
-                  <p className="text-xs text-slate-500">
-                    Cost cap: <strong className="text-slate-300">$0.02</strong> <Basis kind="assumed" />
-                    <span className="mx-1">·</span>
-                    Time cap: <strong className="text-slate-300">30 s</strong> <Basis kind="assumed" />
-                    <span className="mx-1">·</span>
-                    Model calls: <strong className="text-slate-300">6</strong> <Basis kind="assumed" />
-                    <span className="mx-1">·</span>
-                    Escalations: <strong className="text-slate-300">4</strong> <Basis kind="assumed" />
-                  </p>
-                </div>
-              </div>
-            </Panel>
-
-            {/* Chat Input */}
-            <Panel id="chat" title="Ask a question" className="flex-shrink-0">
-              <div className="space-y-3">
-                <textarea
-                  value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault()
-                      handleSubmit()
-                    }
-                  }}
-                  placeholder="Type your question… (Enter to send, Shift+Enter for newline)"
-                  rows={4}
-                  disabled={loading}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent resize-none disabled:opacity-50"
-                  aria-label="Your question"
-                />
-
-                <div className="flex items-center justify-between">
-                  <button
-                    onClick={() => void handleSubmit()}
-                    disabled={!question.trim() || loading}
-                    className="btn-primary"
-                  >
-                    {loading ? 'Running…' : 'Send'}
-                  </button>
-
-                  {activeExampleId && (
-                    <button
-                      onClick={() => {
-                        setQuestion('')
-                        setActiveExampleId(null)
-                      }}
-                      className="text-sm text-slate-400 hover:text-slate-200"
-                    >
-                      Clear example
-                    </button>
-                  )}
-                </div>
-
-                {error && (
-                  <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300" role="alert">
-                    {error}
-                  </div>
-                )}
-              </div>
-            </Panel>
-
-            {/* Example Questions */}
-            <Panel id="examples" title="Example questions" note="Click any example to run it.">
-              {examplesError && <p role="alert" className="mb-2 text-sm text-amber-300">The configured examples could not be loaded.</p>}
-              <div className="mb-3 rounded-lg border border-accent/25 bg-accent/5 p-3">
-                <button
-                  type="button"
-                  onClick={() => void handleJudgeQuestion()}
-                  disabled={loading}
-                  className="w-full rounded-md border border-accent/40 px-3 py-2 text-left text-sm font-medium text-accent hover:bg-accent/10 disabled:cursor-wait disabled:opacity-60"
-                >
-                  {loading ? 'Running the question…' : 'Try a question we didn’t choose'}
-                </button>
-                <p className="mt-1 text-xs text-slate-400">
-                  One held-out test question. NeuroRoute answers it, then the benchmark rubric checks the result.
-                </p>
-              </div>
-              <div className="space-y-2 max-h-64 overflow-y-auto">
-                {examples.map((ex) => (
-                  <button
-                    key={ex.id}
-                    onClick={() => handleExampleClick(ex)}
-                    className={`
-                      w-full text-left p-3 rounded-lg border transition-colors
-                      ${activeExampleId === ex.id
-                        ? 'border-accent bg-accent/10'
-                        : 'border-slate-700 hover:border-slate-500 hover:bg-slate-800'}
-                    `}
-                  >
-                    <p className="text-sm font-medium text-slate-100 truncate">{ex.question}</p>
-                    <div className="mt-1 flex items-center gap-2">
-                      <span
-                        className={`
-                          px-2 py-0.5 rounded text-xs font-medium
-                          ${preference === 'cost'
-                            ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                            : preference === 'balanced'
-                            ? 'bg-violet-accent/20 text-violet-accent border-violet-accent/30'
-                            : 'bg-amber-500/20 text-amber-400 border-amber-500/30'}
-                        `}
-                      >
-                        {preference}
-                      </span>
-                      <span className="text-[10px] text-slate-500">{ex.label}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </Panel>
-
-            {/* Mobile-only inspector toggle */}
-            {layoutMode !== 'desktop' && (
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setShowGraph(!showGraph)}
-                  className={`btn-quiet flex-1 ${showGraph ? 'border-accent text-accent' : ''}`}
-                >
-                  Graph
-                </button>
-                <button
-                  onClick={() => setShowInspector(!showInspector)}
-                  className={`btn-quiet flex-1 ${showInspector ? 'border-accent text-accent' : ''}`}
-                >
-                  Inspector
-                </button>
-              </div>
-            )}
-          </aside>
-
-          <div className="grid min-w-0 content-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(17rem,0.8fr)]">
+        <div className="grid min-w-0 content-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(17rem,0.8fr)]">
           {/* CENTER PANEL: Execution Graph Replay */}
-          {(layoutMode === 'desktop' || layoutMode === 'tablet' || showGraph) && (
+          {(layoutMode === 'desktop' || layoutMode === 'tablet' || layoutMode === 'mobile') && (
             <section className="flex flex-col min-h-0" style={{ minWidth: 0 }}>
               <Panel
                 id="graph"
@@ -510,20 +333,11 @@ export default function Playground() {
                 )}
               </Panel>
 
-              {/* Answer + Receipt Display (below graph) */}
-              {reply && (
-                <AnswerReceiptDisplay
-                  reply={reply}
-                  trace={trace}
-                  breakIt={breakIt}
-                  judgeResult={judgeResult}
-                />
-              )}
             </section>
           )}
 
           {/* The trace inspector belongs with the engineer's execution view. */}
-          {(layoutMode === 'desktop' || showInspector) && (
+          {(layoutMode === 'desktop' || layoutMode === 'tablet' || showInspector) && (
             <aside className="flex flex-col min-h-0" style={{ minWidth: 0 }}>
               <Panel
                 id="inspector"
@@ -547,14 +361,13 @@ export default function Playground() {
               </Panel>
             </aside>
           )}
-          </div>
         </div>
 
         {/* Break-It Result Banner (if break-it mode and we have a reply and a trace) */}
         {breakIt && reply && trace && !reply.handoff && (
           <BreakItResult trace={trace} />
         )}
-      </main>
+      </div>
     </div>
   )
 }

@@ -56,26 +56,33 @@ const HEADERS = [
 
 export default function DevelopersPage() {
   return (
-    <>
+    <div className="space-y-5">
       <PageHeading title="Use it from your app">
-        NeuroRoute speaks the OpenAI chat completions format. Keep your SDK; change the base URL.
+        Switch your endpoint. Keep your OpenAI-compatible client and change the base URL.
       </PageHeading>
+      <div className="grid items-center gap-3 xl:grid-cols-[1fr_auto_1fr]">
+        <CodeBlock label="Before · direct provider" code={`from openai import OpenAI\n\nclient = OpenAI(\n    api_key=API_KEY,\n    base_url="https://api.openai.com/v1",\n)\n\nresponse = client.chat.completions.create(\n    model="gpt-4o",\n    messages=[{"role": "user", "content": "${QUESTION}"}],\n)`} />
+        <span aria-hidden="true" className="px-4 text-center text-2xl text-accent">→</span>
+        <CodeBlock label="After · NeuroRoute" code={`from openai import OpenAI\n\nclient = OpenAI(\n    api_key=API_KEY,\n    base_url="${API_URL}/v1",\n)\n\nresponse = client.chat.completions.create(\n    model="neuroroute-balanced",\n    messages=[{"role": "user", "content": "${QUESTION}"}],\n)`} />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[0.8fr_1.4fr_0.8fr]">
       <Panel id="endpoint" title="Endpoint">
         <CodeBlock label="POST" code={`${API_URL}/v1/chat/completions`} />
       </Panel>
+      <Panel id="receipt-header-summary" title="Receipt headers">
+        <dl className="text-sm">{HEADERS.slice(0, 4).map(([name, meaning]) => <div key={name} className="grid gap-x-3 border-t border-slate-800 py-2 first:border-t-0 sm:grid-cols-[12rem_minmax(0,1fr)]"><dt><code className="break-all text-xs">{name}</code></dt><dd className="text-xs text-slate-400">{meaning}</dd></div>)}</dl>
+      </Panel>
+      <Panel id="keys" title="Provider keys stay on the server">
+        <p className="text-sm text-slate-300">Provider credentials are configured server-side. The example key shown in the client is a placeholder for the demo endpoint.</p>
+      </Panel>
+      </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <CodeBlock label="Python" code={PYTHON} />
         <CodeBlock label="JavaScript" code={JAVASCRIPT} />
         <CodeBlock label="curl" code={CURL} />
         <CodeBlock label="Response shape" code={RESPONSE} />
       </div>
-      <Panel id="auth" title="Authentication">
-        <p className="max-w-2xl text-sm text-slate-300">
-          The public demo has no real authentication: any API key is accepted. It is protected by a limit of
-          10 requests a minute per IP address, 4,000 characters per question and a daily spending cap. Add
-          your own authentication before putting it in front of real users. Provider keys stay on the server.
-        </p>
-      </Panel>
+      <Panel id="auth" title="Demo access and limits"><p className="max-w-2xl text-sm text-slate-300">The demo endpoint accepts a placeholder API key and applies the limits configured by this deployment. Add your own authentication before using it with real users.</p></Panel>
       <Panel id="headers" title="Response headers">
         <dl className="text-sm">
           {HEADERS.map(([name, meaning]) => (
@@ -94,6 +101,6 @@ export default function DevelopersPage() {
           unknown model names return a 400 error in OpenAI's format.
         </p>
       </Panel>
-    </>
+    </div>
   )
 }

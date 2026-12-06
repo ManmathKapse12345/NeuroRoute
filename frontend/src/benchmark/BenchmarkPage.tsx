@@ -85,7 +85,7 @@ export default function BenchmarkPage() {
     <LabelsContext.Provider value={results.labels}>
       <div className="flex flex-col gap-6">
         <PageHeading
-          title="Benchmark evidence"
+          title="Evidence from the benchmark"
           subtitle="A reproducible comparison of answer quality, cost, and reliability on the same held-out questions."
         />
         {results.partial && (
@@ -98,6 +98,7 @@ export default function BenchmarkPage() {
         <MediumComparison />
         <SafetyNetEvidence />
 
+        <div className="grid items-start gap-4 xl:grid-cols-2">
         <ChartCard
           id="scatter-heading"
           title="Cost and accuracy of every setup"
@@ -145,6 +146,7 @@ export default function BenchmarkPage() {
         >
           <ReliabilityChart results={results} />
         </ChartCard>
+        </div>
 
         <ProofPanel />
 
