@@ -88,15 +88,13 @@ export default function BenchmarkPage() {
           title="Evidence from the benchmark"
           subtitle="A reproducible comparison of answer quality, cost, and reliability on the same held-out questions."
         />
+        <p className="-mt-4 text-sm"><a href="#method-heading" className="text-accent underline underline-offset-2">How we tested ↗</a></p>
         {results.partial && (
           <p className="rounded-lg border border-amber-400 px-4 py-2 text-sm">
             Partial results: not every test question has been run yet. These are not the final numbers.
           </p>
         )}
         <BeforeAfter base={base} after={neuroroute} questions={results.questions} />
-
-        <MediumComparison />
-        <SafetyNetEvidence />
 
         <div className="grid items-start gap-4 xl:grid-cols-2">
         <ChartCard
@@ -121,32 +119,23 @@ export default function BenchmarkPage() {
 
         <ChartCard
           id="tau-heading"
-          title="A stricter or looser confidence bar (calibration questions)"
-          caption={
-            <>
-              Not the test questions: this replays NeuroRoute on the separate calibration questions, with every
-              confidence threshold (<Term tip="τ: the confidence an answer needs before NeuroRoute accepts it">τ</Term>)
-              moved up or down by the same amount. A higher bar sends more questions to bigger steps; the ringed
-              points are the thresholds the test runs used.
-            </>
-          }
+          title="Accuracy as the confidence bar changes"
+          caption={<>Replayed on separate calibration questions. The x-axis shows how often the planner steps up to a bigger model; the test results remain unchanged.</>}
         >
           <TauCurveChart results={results} />
         </ChartCard>
+        </div>
 
-        <ChartCard
+        <details className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+          <summary className="cursor-pointer text-sm font-semibold">Additional comparisons and calibration detail</summary>
+          <div className="mt-4 grid items-start gap-4 xl:grid-cols-2"><MediumComparison /><SafetyNetEvidence />
+            <div className="xl:col-span-2"><ChartCard
           id="reliability-heading"
           title="When NeuroRoute gives a high score, is it right?"
-          caption={
-            <>
-              Each answer gets a confidence (<Term tip="p̂: the logistic model's estimate of P(correct)">p̂</Term>)
-              from 14 signals. Points on the diagonal kept their promise; points below it scored too high.
-            </>
-          }
-        >
-          <ReliabilityChart results={results} />
-        </ChartCard>
-        </div>
+          caption={<>Confidence scores are compared with observed correctness on held-out test questions. This reliability diagram is separate from the calibration curve above.</>}
+        ><ReliabilityChart results={results} /></ChartCard></div>
+          </div>
+        </details>
 
         <ProofPanel />
 
@@ -200,11 +189,26 @@ function Small({ children }: { children: ReactNode }) {
 function BeforeAfter({ base, after, questions }: { base: Config; after: Config; questions: number }) {
   const vs = after.vs_baseline
   return (
-    <section aria-labelledby="card-heading" className="rounded-xl border-2 border-slate-900 p-4 dark:border-slate-100">
-      <h2 id="card-heading" className="text-lg font-semibold">
-        Before and after, on the same {questions} test questions
-      </h2>
-      <div className="mt-3 overflow-x-auto">
+    <section aria-labelledby="card-heading" className="panel p-4 sm:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="card-heading" className="text-lg font-semibold">Two approaches, one test set</h2>
+        <p className="text-xs text-slate-500">{questions} questions <LabelTag label="measured" /></p>
+      </div>
+      <div className="mt-4 grid items-stretch gap-3 lg:grid-cols-[1fr_auto_1fr]">
+        {[after, base].map((config, index) => <article key={config.name} className={`rounded-xl border p-4 ${index === 0 ? 'border-accent/60 bg-accent/5' : 'border-violet-accent/40 bg-violet-accent/5'}`}>
+          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{index === 0 ? 'Adaptive routing' : 'Fixed baseline'}</p>
+          <h3 className="mt-1 text-base font-semibold">{index === 0 ? 'NeuroRoute · balanced' : 'Fixed large model + handbook'}</h3>
+          <p className="mt-1 min-h-10 text-xs text-slate-500">{index === 0 ? 'Chooses model size and checks from the request and confidence score.' : 'One large model with the handbook for every question.'}</p>
+          <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-700/50 pt-3">
+            <div><p className="text-xs text-slate-500">Accuracy</p><p className="mt-1 text-xl font-semibold tabular-nums">{pct(config.accuracy.value)} <LabelTag label={config.accuracy.label} /></p></div>
+            <div><p className="text-xs text-slate-500">₹ / 1,000 questions</p><p className="mt-1 text-xl font-semibold tabular-nums">{inr(config.inr_per_1k.value)} <LabelTag label={config.inr_per_1k.label} /></p></div>
+          </div>
+        </article>)}
+        <span aria-hidden="true" className="hidden self-center text-sm font-bold text-slate-500 lg:block">VS</span>
+      </div>
+      <details className="mt-3 rounded-lg border border-slate-200 px-3 dark:border-slate-800">
+      <summary className="cursor-pointer py-2 text-xs font-medium text-slate-500">More metrics: latency, tier mix, and paired result</summary>
+      <div className="overflow-x-auto pb-3">
         <table className="w-full table-fixed text-sm break-words">
           <thead>
             <tr className="text-left align-bottom">
@@ -255,6 +259,7 @@ function BeforeAfter({ base, after, questions }: { base: Config; after: Config; 
           <LabelTag label={vs.cost_ratio.label} />.
         </p>
       )}
+      </details>
     </section>
   )
 }

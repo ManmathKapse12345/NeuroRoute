@@ -18,6 +18,7 @@ export default function SafetyPage() {
         <BreakItTable />
         <Confidence />
         <Handoff />
+        <Privacy />
       <Panel
         id="misses"
         title={`Wrong on ${PROOF.wrong.length} of ${PROOF.questions} test questions`}
@@ -132,10 +133,14 @@ function Confidence() {
 
 function Handoff() {
   return (
-    <Panel id="handoff" title={<>Refusal before a model call <Tag>built</Tag></>}>
-      <p className="max-w-2xl text-sm text-slate-300">
-        A small set of visible rules stops recognized high-risk topics and account-takeover requests before provider use. Email addresses and phone-like values are replaced in the question and operator notes before routing and trace storage. This is a limited regex heuristic; no staffed human-transfer system is connected.
-      </p>
+    <Panel id="handoff" title={<>When a request needs a person <Tag>built</Tag></>} className="border-amber-500/50 bg-amber-500/5">
+      <p className="max-w-2xl text-sm text-slate-300">Recognized high-risk and account-takeover requests are stopped before a provider call. This is a rules-based stop; the demo does not connect to a staffed human-transfer system.</p>
     </Panel>
   )
+}
+
+function Privacy() {
+  return <Panel id="privacy" title={<>Contact details are masked before a model call <Tag>built</Tag></>}>
+    <p className="max-w-2xl text-sm text-slate-300">Email addresses and phone-like values recognized by the current masking rules are replaced before routing and trace storage. This is pattern-based masking, not a guarantee that every kind of personal information is detected.</p>
+  </Panel>
 }

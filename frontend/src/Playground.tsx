@@ -12,16 +12,17 @@ import {
 } from './api.ts'
 import GraphReplay from './GraphReplay.tsx'
 import { ExecutionInspector } from './ExecutionInspector.tsx'
-import { Panel, PageHeading } from './ui.tsx'
-import { Basis } from './Explain.tsx'
+import { Panel, PageHeading, Tag } from './ui.tsx'
+import { Answer, Basis, ReceiptCard, WhyPanel } from './Explain.tsx'
 import { BreakItResult } from './BreakIt.tsx'
 import { inr, seconds } from './results.ts'
 import { remember } from './history.ts'
+import { BASELINE, NEUROROUTE } from './evidence.ts'
 
 /**
  * The Playground: a three-panel experience (responsive).
  * Left: Chat + configuration. Center: Execution graph replay. Right: Step inspector.
- * On answer arrival: auto-fetch trace, auto-start replay at 4×, show answer + receipt below graph.
+ * On answer arrival: auto-fetch the trace and replay the actual execution graph.
  */
 export default function Playground() {
   const [question, setQuestion] = useState('')
@@ -249,7 +250,7 @@ export default function Playground() {
             <section className="flex flex-col min-h-0" style={{ minWidth: 0 }}>
               <Panel
                 id="graph"
-                title="Execution replay"
+                title="How this ran"
                 note={hasTrace
                   ? traceEnded
                     ? 'Replay complete. Drag the scrubber or click a step to inspect.'
@@ -367,6 +368,7 @@ export default function Playground() {
         {breakIt && reply && trace && !reply.handoff && (
           <BreakItResult trace={trace} />
         )}
+        <PlaygroundProof />
       </div>
     </div>
   )
@@ -388,16 +390,9 @@ function AnswerReceiptDisplay({
   judgeResult: GradeResponse | null
 }) {
   const totals = trace?.totals
-  const escalationCount = trace?.rounds.length ? trace.rounds.length - 1 : 0
-  const finalTier = trace?.rounds[trace.rounds.length - 1]?.plan.tier ?? reply.tier ?? 'S'
-
   return (
-    <Panel
-      id="answer"
-      title="Answer"
-      subtitle={reply.handoff ? 'A refusal trace: no model call or provider cost.' : 'The final answer with its receipt. Every number is from the measured trace.'}
-      className="mt-4"
-    >
+    <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(18rem,0.85fr)]">
+      <Panel id="answer" title="Answer" subtitle={reply.handoff ? 'Stopped before a provider call.' : 'The final answer from this request.'}>
       <div className="space-y-4">
         {judgeResult && (
           <div
@@ -420,23 +415,13 @@ function AnswerReceiptDisplay({
           </div>
         )}
         {/* Answer text */}
-        <div className="prose prose-invert max-w-none text-slate-100">
-          <p className="whitespace-pre-wrap">{reply.answer}</p>
-        </div>
+        <div className="max-w-none text-slate-100"><Answer text={reply.answer} /></div>
 
         {/* Receipt summary bar */}
         <div className="rounded-lg border border-slate-800 bg-slate-900/50 p-4 space-y-3">
           <div className="flex flex-wrap items-center gap-3 text-sm">
             {/* Confidence / Safety badge */}
             {!reply.handoff && <ConfidenceSafetyBadge breakIt={breakIt} trace={trace} />}
-
-            {/* Model tier */}
-            {!reply.handoff && <span className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800">
-              <span className="text-slate-400">Model:</span>
-              <span className="font-mono text-xs font-medium" style={{ color: `var(--tier-${finalTier.toLowerCase()})` }}>
-                {finalTier}
-              </span>
-            </span>}
 
             {/* Latency */}
             {totals && (
@@ -454,6 +439,7 @@ function AnswerReceiptDisplay({
                 <span className="font-mono tabular-nums text-sm">
                   {totals.tokens_in.toLocaleString()} in / {totals.tokens_out.toLocaleString()} out
                 </span>
+                <Basis kind="measured" />
               </span>
             )}
 
@@ -463,15 +449,7 @@ function AnswerReceiptDisplay({
                 <span className="text-slate-400">Cost:</span>
                 <span className="font-mono tabular-nums text-sm">${totals.cost_usd.toFixed(6)}</span>
                 <Basis kind="estimated" />
-                <span className="text-slate-500">({inr(totals.cost_usd * 92.5)})</span>
-              </span>
-            )}
-
-            {/* Escalations */}
-            {escalationCount > 0 && (
-              <span className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-violet-accent/10 border border-violet-accent/30">
-                <span className="text-violet-accent">Escalations:</span>
-                <span className="font-mono tabular-nums text-sm font-medium text-violet-accent">{escalationCount}</span>
+                <span className="text-slate-500">({inr(totals.cost_usd * 92.5)} <Basis kind="assumed" />)</span>
               </span>
             )}
 
@@ -479,8 +457,6 @@ function AnswerReceiptDisplay({
             {trace && (
               <a
                 href={`/trace/${trace.id}`}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-600 text-sm text-slate-300 hover:border-accent hover:text-accent transition-colors"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0">
@@ -501,8 +477,37 @@ function AnswerReceiptDisplay({
           </p>
         </div>
       </div>
-    </Panel>
+      </Panel>
+      <Panel id="answer-receipt" title="Receipt" subtitle="The plan and its cost, taken from the saved trace.">
+        {trace?.receipt ? <div className="space-y-3"><ReceiptCard trace={trace} /><WhyPanel trace={trace} /></div> : trace?.handoff ? <p className="text-sm text-slate-300">No provider was called, so this request has no model cost.</p> : trace ? <p className="text-sm text-slate-300">This fixed run has no adaptive routing receipt.</p> : <p className="text-sm text-slate-400">Loading the request receipt…</p>}
+        {trace && <p className="mt-3 break-all font-mono text-[10px] text-slate-500">Trace ID: {trace.id}</p>}
+      </Panel>
+    </div>
   )
+}
+
+function PlaygroundProof() {
+  const rows = [
+    { name: 'NeuroRoute · balanced', config: NEUROROUTE, color: 'var(--color-accent)' },
+    { name: 'Fixed large model + handbook', config: BASELINE, color: 'var(--color-violet-accent)' },
+  ] as const
+  const maxCost = Math.max(...rows.map(({ config }) => config.inr_per_1k.value ?? 0))
+  return <Panel id="playground-proof" title="Proof from the benchmark" note="The same frozen test questions · see the full results on Benchmark.">
+    <div className="space-y-4">{rows.map(({ name, config, color }) => {
+      const accuracy = config.accuracy.value
+      const cost = config.inr_per_1k.value
+      return <div key={name} className="grid gap-2 sm:grid-cols-[13rem_minmax(0,1fr)_12rem] sm:items-center">
+        <span className="text-sm font-medium">{name}</span>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2 text-xs"><span className="w-16 text-slate-400">Accuracy</span><span className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-800"><span className="block h-full rounded-full" style={{ width: `${(accuracy ?? 0) * 100}%`, backgroundColor: color }} /></span><strong className="w-14 text-right tabular-nums">{accuracy === null ? 'n/a' : `${(accuracy * 100).toFixed(1)}%`}</strong><Tag>{config.accuracy.label}</Tag></div>
+          <div className="flex items-center gap-2 text-xs"><span className="w-16 text-slate-400">₹ / 1,000</span><span className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-800"><span className="block h-full rounded-full" style={{ width: `${cost === null || maxCost === 0 ? 0 : Math.min(cost / maxCost * 100, 100)}%`, backgroundColor: color }} /></span><strong className="w-14 text-right tabular-nums">{cost === null ? 'n/a' : inr(cost)}</strong><Tag>{config.inr_per_1k.label}</Tag></div>
+        </div>
+        <span className="text-xs text-slate-500">{config.n} questions <Basis kind="measured" /></span>
+      </div>
+    })}
+      <div className="flex justify-end border-t border-slate-800 pt-3"><a href="/benchmark" className="btn-quiet text-accent">Explore benchmark <span aria-hidden="true">→</span></a></div>
+    </div>
+  </Panel>
 }
 
 function ConfidenceSafetyBadge({

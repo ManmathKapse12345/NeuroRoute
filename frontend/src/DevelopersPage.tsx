@@ -1,5 +1,5 @@
 import { API_URL } from './api.ts'
-import { CodeBlock, PageHeading, Panel } from './ui.tsx'
+import { CodeBlock, PageHeading, Panel, Tag } from './ui.tsx'
 
 /** How to call NeuroRoute from an app (feature F1). The behaviour described is the API's own:
  * backend/app/api/openai_compat.py and guards.py. */
@@ -57,8 +57,8 @@ const HEADERS = [
 export default function DevelopersPage() {
   return (
     <div className="space-y-5">
-      <PageHeading title="Use it from your app">
-        Switch your endpoint. Keep your OpenAI-compatible client and change the base URL.
+      <PageHeading title="Switch your endpoint">
+        Keep your OpenAI-compatible client. Point it at NeuroRoute and choose the matching NeuroRoute model alias for your routing preference.
       </PageHeading>
       <div className="grid items-center gap-3 xl:grid-cols-[1fr_auto_1fr]">
         <CodeBlock label="Before · direct provider" code={`from openai import OpenAI\n\nclient = OpenAI(\n    api_key=API_KEY,\n    base_url="https://api.openai.com/v1",\n)\n\nresponse = client.chat.completions.create(\n    model="gpt-4o",\n    messages=[{"role": "user", "content": "${QUESTION}"}],\n)`} />
@@ -69,11 +69,14 @@ export default function DevelopersPage() {
       <Panel id="endpoint" title="Endpoint">
         <CodeBlock label="POST" code={`${API_URL}/v1/chat/completions`} />
       </Panel>
-      <Panel id="receipt-header-summary" title="Receipt headers">
-        <dl className="text-sm">{HEADERS.slice(0, 4).map(([name, meaning]) => <div key={name} className="grid gap-x-3 border-t border-slate-800 py-2 first:border-t-0 sm:grid-cols-[12rem_minmax(0,1fr)]"><dt><code className="break-all text-xs">{name}</code></dt><dd className="text-xs text-slate-400">{meaning}</dd></div>)}</dl>
+      <Panel id="openai-compatible" title="OpenAI-compatible client">
+        <p className="text-sm text-slate-300">Keep the SDK and request shape you already use. Change the base URL and select a NeuroRoute model alias to set the routing preference.</p>
       </Panel>
       <Panel id="keys" title="Provider keys stay on the server">
         <p className="text-sm text-slate-300">Provider credentials are configured server-side. The example key shown in the client is a placeholder for the demo endpoint.</p>
+      </Panel>
+      <Panel id="limits" title="Rate limit and request size">
+        <p className="text-sm text-slate-300"><strong>10 requests per minute per IP</strong> and a maximum question length of <strong>4,000 characters</strong> <Tag tip="Source: backend/config/policy.yaml and backend/app/schemas.py">CITED</Tag>. A daily spending cap is also applied from the server environment.</p>
       </Panel>
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
@@ -82,7 +85,7 @@ export default function DevelopersPage() {
         <CodeBlock label="curl" code={CURL} />
         <CodeBlock label="Response shape" code={RESPONSE} />
       </div>
-      <Panel id="auth" title="Demo access and limits"><p className="max-w-2xl text-sm text-slate-300">The demo endpoint accepts a placeholder API key and applies the limits configured by this deployment. Add your own authentication before using it with real users.</p></Panel>
+      <Panel id="auth" title="Demo access"><p className="max-w-2xl text-sm text-slate-300">The demo accepts a placeholder API key; it does not provide user authentication. Add your own authentication before using it with real users.</p></Panel>
       <Panel id="headers" title="Response headers">
         <dl className="text-sm">
           {HEADERS.map(([name, meaning]) => (
@@ -95,7 +98,7 @@ export default function DevelopersPage() {
           ))}
         </dl>
       </Panel>
-      <Panel id="limits" title="Not supported yet">
+      <Panel id="unsupported" title="Not supported yet">
         <p className="max-w-2xl text-sm text-slate-300">
           Streaming, images, client-supplied tools and multi-turn conversations. Streaming, tools, images and
           unknown model names return a 400 error in OpenAI's format.

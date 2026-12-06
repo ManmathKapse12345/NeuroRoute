@@ -5,6 +5,8 @@ import { BreakItResult } from './BreakIt.tsx'
 import { FullReceipt } from './Receipt.tsx'
 import { StageList } from './Stages.tsx'
 import { MOVE_WORDS, STATUS_WORDS, buildGraph, modelName, type StepData } from './traceGraph.ts'
+import { PageHeading, Panel } from './ui.tsx'
+import { seconds } from './results.ts'
 
 // The Trace page, /trace/<id> (blueprint section 10): one answer's whole graph, and an inspector
 // for any step: its model, tokens, cost, time, what it found, and the confidence signals of its
@@ -137,87 +139,68 @@ function TraceView({ trace }: { trace: Trace }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <section aria-labelledby="trace-title" className="space-y-3">
-        <p className="text-sm">
-          <a href="/playground" className="underline underline-offset-2">
-            Back to the Playground
-          </a>
-        </p>
-        <h2 id="trace-title" className="text-xl font-semibold">
-          One answer, step by step
-        </h2>
-        <p className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-          <ConfidenceBadge trace={trace} />
-          <span title={`preference: ${trace.preference}`}>{PREFERENCE_WORDS[trace.preference]}</span>
-          <span>· {new Date(trace.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>
-          <code className="text-xs text-slate-500 dark:text-slate-400">trace {trace.id}</code>
-          {trace.recorded && <RecordedTag />}
-        </p>
-      </section>
+    <div className="space-y-5">
+      <PageHeading title="Answer receipt" subtitle="A full trace for one request, with the final answer, replay, and confidence signals." />
+      <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500"><a href="/traces" className="text-accent underline underline-offset-2">All local receipts</a><span>·</span><span title={`preference: ${trace.preference}`}>{PREFERENCE_WORDS[trace.preference]}</span><span>·</span><code>{trace.id}</code>{trace.recorded && <RecordedTag />}</p>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="space-y-3">
-          <p className="flex justify-end">
-            <span className="max-w-[85%] rounded-2xl border border-accent/30 bg-accent/10 px-4 py-2 break-words whitespace-pre-wrap">
-              {trace.query}
-            </span>
-          </p>
-          <div className="max-w-[85%] rounded-2xl bg-slate-100 px-4 py-2 dark:bg-slate-800">
-            <Answer text={trace.answer} />
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <Panel id="request-summary" title="Request summary">
+          <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-[8rem_minmax(0,1fr)]">
+            <dt className="text-slate-500">Request ID</dt><dd className="break-all font-mono text-xs">{trace.id}</dd>
+            <dt className="text-slate-500">User question</dt><dd className="whitespace-pre-wrap">{trace.query}</dd>
+            <dt className="text-slate-500">Intent</dt><dd className="capitalize">{trace.analysis.intent.replaceAll('_', ' ')} · {trace.analysis.risk} risk</dd>
+            <dt className="text-slate-500">Context</dt><dd>{[...new Set(trace.rounds.flatMap((r) => r.nodes.flatMap((n) => (n.chunks ?? []).map((c) => c.heading))))].join(', ') || 'No handbook passages retrieved'}</dd>
+            <dt className="text-slate-500">Time</dt><dd>{new Date(trace.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</dd>
+            <dt className="text-slate-500">Model path</dt><dd className="font-mono">{trace.rounds.map((r) => r.plan.tier).join(' → ') || 'No model call'}</dd>
+          </dl>
+        </Panel>
+
+        <Panel id="final-answer" title="Final answer" note={<ConfidenceBadge trace={trace} />}>
+          <Answer text={trace.answer} />
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-800 pt-3 text-xs text-slate-500">
+            <span>Model: {trace.rounds[trace.answer_round]?.plan.tier ?? 'none'}</span>
+            <span>Tokens: {(trace.totals.tokens_in + trace.totals.tokens_out).toLocaleString()} <Basis kind="measured" /></span>
+            <span>Cost: ${trace.totals.cost_usd.toFixed(6)} <Basis kind="estimated" /></span>
+            <span>Latency: {seconds(trace.totals.latency_ms)} <Basis kind="measured" /></span>
           </div>
-          <BreakItResult trace={trace} />
-          <FullReceipt trace={trace} open />
-        </div>
-        <div className="space-y-3">
-          <ReceiptCard trace={trace} />
+        </Panel>
+      </div>
+
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(20rem,0.85fr)]">
+        <Panel id="trace-replay" title="Trace replay" note="Click a node to inspect its recorded inputs, outputs, and timings.">
+          <div className="h-[28rem] min-w-0">
+            <Suspense fallback={<p className="px-4 py-2 text-sm text-slate-500">Loading the graph…</p>}><GraphReplay key={trace.id} trace={trace} selectedId={selectedId} onNodeClick={setSelectedId} /></Suspense>
+          </div>
+          <nav aria-label="Execution steps" className="mt-3 flex gap-2 overflow-x-auto border-t border-slate-800 pt-3">{steps.map((step) => <button key={step.id} type="button" aria-current={step.id === selectedId ? 'true' : undefined} onClick={() => setSelectedId(step.id)} className="min-w-32 rounded-lg border border-slate-700 px-3 py-2 text-left text-xs aria-[current=true]:border-accent aria-[current=true]:bg-accent/10"><span className="block font-medium">{step.data.title}</span><span className="mt-1 block text-slate-500">{STATUS_WORDS[step.data.record.status]} · {seconds(step.data.record.t_end_ms - step.data.record.t_start_ms)}</span></button>)}</nav>
+        </Panel>
+        <div className="space-y-4">
+          {selected && <Inspector step={selected} round={trace.rounds[selected.record.round]} />}
+          <ConfidenceSignals trace={trace} />
+          {trace.receipt && <ReceiptCard trace={trace} />}
           <WhyPanel trace={trace} />
+          <BreakItResult trace={trace} />
+          <FullReceipt trace={trace} />
           <StageList trace={trace} />
         </div>
       </div>
-
-      <section aria-labelledby="graph-title" className="rounded-xl border border-slate-200 dark:border-slate-800">
-        <h3 id="graph-title" className="px-4 pt-3 font-semibold">
-          The steps it ran
-        </h3>
-        <p className="px-4 text-xs text-slate-500 dark:text-slate-400">
-          One column per round, run in order (execution). Each round ends in its confidence check; a
-          dashed arrow is a step up the ladder (escalation). Click a step to inspect it.
-        </p>
-        <div className="flex h-[26rem] flex-col">
-          <Suspense fallback={<p className="px-4 py-2 text-sm text-slate-500">Loading the graph…</p>}>
-            <GraphReplay key={trace.id} trace={trace} selectedId={selectedId} onNodeClick={setSelectedId} />
-          </Suspense>
-        </div>
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <nav aria-label="Steps, in the order they started" className="rounded-xl border border-slate-200 p-2 dark:border-slate-800">
-          <ol className="space-y-0.5 text-sm">
-            {steps.map((step) => (
-              <li key={step.id}>
-                <button
-                  type="button"
-                  aria-current={step.id === selectedId ? 'true' : undefined}
-                  onClick={() => setSelectedId(step.id)}
-                  className="w-full rounded-md px-2 py-1 text-left hover:bg-slate-100 aria-[current=true]:bg-slate-900 aria-[current=true]:text-white dark:hover:bg-slate-800 dark:aria-[current=true]:bg-white dark:aria-[current=true]:text-slate-900"
-                >
-                  <span className="block truncate">
-                    {step.data.title}
-                    {STATUS_WORDS[step.data.record.status]}
-                  </span>
-                  <span className="block text-xs opacity-70">
-                    round {step.data.record.round + 1} · {(step.data.record.t_start_ms / 1000).toFixed(2)} s
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        </nav>
-        {selected && <Inspector step={selected} round={trace.rounds[selected.record.round]} />}
-      </div>
     </div>
   )
+}
+
+function ConfidenceSignals({ trace }: { trace: Trace }) {
+  const round = trace.rounds[trace.answer_round]
+  if (!round) return null
+  const signals = round.signals
+  const rows: [string, string, boolean | null][] = [
+    ['Question intent', trace.analysis.intent.replaceAll('_', ' '), true],
+    ['Source support', signals.support_ran ? `${Math.round((signals.support ?? 0) * 100)}% of answer terms found in retrieved passages` : 'Not checked', signals.support_ran ? (signals.support ?? 0) >= 0.5 : null],
+    ['Answer agreement', signals.agree_ran ? (signals.agree ? 'Answers agreed' : 'Answers differed') : 'Not checked', signals.agree_ran ? Boolean(signals.agree) : null],
+    ['Second-model check', signals.verify_ran ? (signals.verify === 1 ? 'Marked correct' : signals.verify === 0 ? 'Marked incorrect' : 'Unsure') : 'Not run', signals.verify_ran ? signals.verify === 1 : null],
+    ['Confidence bar', round.p_correct == null ? 'Not scored' : `${Math.round(round.p_correct * 100)}% score · ${round.threshold == null ? 'no bar' : `${Math.round(round.threshold * 100)}% needed`}`, round.p_correct == null ? null : round.p_correct >= (round.threshold ?? 1)],
+  ]
+  return <Panel id="confidence-signals" title="Confidence signals" note="Plain language from the selected answer round.">
+    <ul className="space-y-2">{rows.map(([label, text, passed]) => <li key={label} className="flex items-start gap-2 rounded-lg border border-slate-800 px-3 py-2 text-sm"><span aria-hidden="true" className={`mt-0.5 ${passed === null ? 'text-slate-500' : passed ? 'text-emerald-500' : 'text-amber-500'}`}>{passed === null ? '•' : passed ? '✓' : '?'}</span><span><strong className="font-medium">{label}</strong><span className="block text-xs text-slate-500">{text}</span></span></li>)}</ul>
+  </Panel>
 }
 
 const PREFERENCE_WORDS: Record<Trace['preference'], string> = {

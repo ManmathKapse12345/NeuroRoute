@@ -31,6 +31,7 @@ function currentRoute(): { path: Path } | { path: 'trace'; id: string } {
 export default function App() {
   const route = currentRoute()
   const name = PAGES.find((p) => p.path === route.path)?.name ?? 'Receipt'
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       return localStorage.getItem('neuroroute-theme') === 'light' ? 'light' : 'dark'
@@ -72,10 +73,10 @@ export default function App() {
               <a
                 key={page.path}
                 href={page.path}
-                aria-current={page.path === route.path ? 'page' : undefined}
+                aria-current={(route.path === 'trace' ? page.path === '/traces' : page.path === route.path) ? 'page' : undefined}
                 className="flex items-center gap-3 rounded-lg px-3 py-3 text-slate-400 transition-colors hover:bg-slate-800/70 hover:text-slate-100 aria-[current=page]:bg-accent/10 aria-[current=page]:font-semibold aria-[current=page]:text-accent"
               >
-                <span aria-hidden="true" className="w-5 text-center">{{Playground: '▷', Benchmark: '▥', Traces: '⌁', Safety: '⬡', Developers: '</>'}[page.name]}</span>
+                <NavIcon name={page.name} />
                 {page.name}
               </a>
             ))}
@@ -84,12 +85,13 @@ export default function App() {
       <div className="min-w-0 flex-1">
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
-          <nav aria-label="Pages" className="flex w-full gap-1 overflow-x-auto text-[13px] md:hidden">
-            {PAGES.map((page) => <a key={page.path} href={page.path} aria-current={page.path === route.path ? 'page' : undefined} className="whitespace-nowrap rounded-lg px-3 py-2 text-slate-400 aria-[current=page]:bg-accent/10 aria-[current=page]:font-medium aria-[current=page]:text-accent">{page.name}</a>)}
-          </nav>
+          <button type="button" className="btn-quiet gap-2 md:hidden" aria-expanded={mobileNavOpen} aria-controls="mobile-pages" onClick={() => setMobileNavOpen((open) => !open)}>
+            <span aria-hidden="true">☰</span> Menu
+          </button>
+          <a className="flex items-center gap-2 font-semibold md:hidden" href="/"><img src="/favicon.svg" alt="" width="20" height="20" />NeuroRoute</a>
           <div className="ml-auto flex items-center gap-2">
             <ApiStatus />
-            <span className="hidden border-l border-slate-700 pl-3 text-xs text-slate-400 sm:inline">Acme Cloud · MOCK</span>
+            <span className="hidden rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 sm:inline">Acme Cloud <span className="ml-1 text-slate-500">workspace · mock</span></span>
             <button
               type="button"
               onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
@@ -103,6 +105,9 @@ export default function App() {
           </div>
         </div>
       </header>
+      {mobileNavOpen && <nav id="mobile-pages" aria-label="Pages" className="grid grid-cols-2 gap-2 border-b border-slate-800 bg-slate-900 p-3 md:hidden">
+        {PAGES.map((page) => <a key={page.path} href={page.path} aria-current={(route.path === 'trace' ? page.path === '/traces' : page.path === route.path) ? 'page' : undefined} className="flex items-center gap-2 rounded-lg px-3 py-3 text-sm text-slate-300 hover:bg-slate-800 aria-[current=page]:bg-accent/10 aria-[current=page]:text-accent"><NavIcon name={page.name} />{page.name}</a>)}
+      </nav>}
 
       <main id="main" className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
         <Suspense fallback={<p className="text-sm text-slate-400">Loading…</p>}>
@@ -124,4 +129,15 @@ export default function App() {
       </div></div>
     </div>
   )
+}
+
+function NavIcon({ name }: { name: string }) {
+  const paths: Record<string, string> = {
+    Playground: 'M7 4v16l13-8-13-8Z',
+    Benchmark: 'M4 19V5m0 14h17M8 16v-4m5 4V8m5 8V5',
+    Traces: 'M4 6h7l3 6h6M4 18h7l3-6',
+    Safety: 'M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3Z M9 12l2 2 4-4',
+    Developers: 'm8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14',
+  }
+  return <svg aria-hidden="true" className="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>
 }

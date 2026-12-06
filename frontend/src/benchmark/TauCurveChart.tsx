@@ -3,8 +3,8 @@ import { inr, pct, type BenchmarkResults, type Preference, type TauPoint } from 
 import { AXIS_TICK, HALO, Key, LabelTag, Marker, TipBox } from './parts.tsx'
 
 /**
- * The τ curve (approved 4 Dec, M4): what a stricter or looser confidence bar would have cost and
- * scored, replayed over the calibration walks with every threshold moved by the same amount. It is
+ * The τ curve (approved 4 Dec, M4): how escalation rate and accuracy change when the confidence
+ * bar moves, replayed over calibration walks with every threshold shifted by the same amount. It is
  * calibration data, never mixed with the test points: the test split shows only the three
  * preferences as they ran (in the scatter above).
  */
@@ -21,10 +21,10 @@ function shiftText(shift: number): string {
 
 function curve(results: BenchmarkResults, preference: Preference): Point[] {
   const entries = results.tau_curve
-    .filter((e) => e.preference === preference && e.accuracy.value !== null && e.inr_per_1k.value !== null)
+    .filter((e) => e.preference === preference && e.accuracy.value !== null && e.escalation.value !== null)
     .sort((a, b) => a.shift - b.shift)
   return entries.map((entry, i) => ({
-    x: entry.inr_per_1k.value as number,
+    x: (entry.escalation.value as number) * 100,
     y: (entry.accuracy.value as number) * 100,
     entry,
     last: i === entries.length - 1,
@@ -58,10 +58,10 @@ export default function TauCurveChart({ results }: { results: BenchmarkResults }
   const lines = PREFERENCES.map((p) => ({ preference: p, points: curve(results, p) }))
   const all = lines.flatMap((l) => l.points)
   if (all.length === 0) return <p className="text-sm text-slate-500">No calibration walks were analysed.</p>
-  const maxX = Math.ceil(Math.max(...all.map((p) => p.x)) / 25) * 25 + 25 // room for the end labels
+  const maxX = Math.max(5, Math.ceil(Math.max(...all.map((p) => p.x)) / 5) * 5)
   const minY = Math.floor(Math.min(...all.map((p) => p.y)) / 5) * 5
   const questions = all[0].entry.questions
-  const xTicks = Array.from({ length: maxX / 25 + 1 }, (_, i) => i * 25)
+  const xTicks = Array.from({ length: maxX / 5 + 1 }, (_, i) => i * 5)
   const yTicks = Array.from({ length: (100 - minY) / 5 + 1 }, (_, i) => minY + i * 5)
 
   return (
@@ -79,7 +79,7 @@ export default function TauCurveChart({ results }: { results: BenchmarkResults }
           the thresholds the test runs used
         </span>
       </div>
-      <div className="mt-2 h-[320px]" role="img" aria-label={`Line chart: accuracy against cost on the ${questions} calibration questions as every confidence threshold moves.`}>
+      <div className="mt-2 h-[320px]" role="img" aria-label={`Line chart: accuracy against escalation rate on the ${questions} calibration questions as every confidence threshold moves.`}>
         <ResponsiveContainer width="100%" height="100%">
           <ScatterChart margin={{ top: 16, right: 24, bottom: 28, left: 8 }}>
             <CartesianGrid stroke="var(--grid)" />
@@ -90,8 +90,8 @@ export default function TauCurveChart({ results }: { results: BenchmarkResults }
               ticks={xTicks}
               tick={AXIS_TICK}
               stroke="var(--axis)"
-              tickFormatter={(v: number) => `₹${v}`}
-              label={{ value: 'Cost per 1,000 questions (estimated)', position: 'bottom', offset: 8, fill: 'var(--ink-2)', fontSize: 12 }}
+              tickFormatter={(v: number) => `${v}%`}
+              label={{ value: 'Escalation rate on calibration questions (measured)', position: 'bottom', offset: 8, fill: 'var(--ink-2)', fontSize: 12 }}
             />
             <YAxis
               type="number"

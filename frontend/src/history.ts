@@ -15,6 +15,7 @@ export type Entry = {
   latencyMs: number
   tier: string
   unsure: boolean
+  doubleChecked: boolean
   recorded: boolean
   sabotaged: boolean
 }
@@ -41,6 +42,7 @@ export function remember(trace: Trace): Entry[] {
     latencyMs: trace.totals.latency_ms,
     tier: trace.rounds[trace.answer_round]?.plan.tier ?? '',
     unsure: trace.low_confidence,
+    doubleChecked: trace.rounds[trace.answer_round]?.nodes.some((node) => node.type === 'verify' && node.status === 'ok' && node.verdict?.verdict === 'correct') ?? false,
     recorded: trace.recorded ?? false,
     sabotaged: trace.sabotaged ?? false,
   }
