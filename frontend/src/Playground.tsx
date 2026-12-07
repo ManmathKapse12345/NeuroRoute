@@ -572,6 +572,11 @@ function AnswerReceiptDisplay({
                 Image question: confidence not tuned for pictures
               </span>
             )}
+            {trace?.rounds.some((round) => round.nodes.some((node) => node.type === 'web_search' && node.status === 'ok')) && (
+              <span title="The confidence model learned from handbook and general questions, never from answers written from web results, so this score is less reliable here; the web results are listed in the graph's web step." className="rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-700 dark:text-amber-300">
+                Searched the web: confidence not tuned for web answers
+              </span>
+            )}
 
             {/* Latency */}
             {totals && (

@@ -18,6 +18,7 @@ from app.providers.client import ProviderClient
 from app.rag.retriever import Retriever
 from app.settings import Settings
 from app.store import TraceStore
+from app.tools.web_search import WebSearch
 
 
 @dataclass(frozen=True)
@@ -29,3 +30,6 @@ class Services:
     store: TraceStore | None = None  # None: traces aren't saved (the benchmark keeps its own)
     knn: KnnIndex | None = None  # labelled calibration questions for the start-tier estimate
     confidence: ConfidenceModel | None = None  # the frozen model that judges each answer
+    # Tavily (added 8 Dec); None without TAVILY_API_KEY, and always None in the benchmark, whose
+    # 4 and 5 Dec runs had no web search.
+    web: WebSearch | None = None

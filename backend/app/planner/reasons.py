@@ -66,6 +66,16 @@ def build_reasons(trace: Trace, weak_support: float, start_bar: float) -> list[s
         elif trace.handbook_match is not None:
             match = f"match {trace.handbook_match:.2f}"
             lines.append(f"The handbook looked relevant ({match}), so it was searched.")
+    searches = [n for r in rounds for n in r.nodes if n.type == "web_search"]
+    if searches:  # added 8 Dec
+        search = searches[0]
+        if search.status == "ok" and search.sources:
+            lines.append(
+                "It is about something that changes over time and isn't in the handbook, so the "
+                f"web was searched ({len(search.sources)} results)."
+            )
+        else:
+            lines.append("The web search didn't return results, so it answered without them.")
     calculations = sum(n.type == "tool_call" for r in rounds for n in r.nodes)
     if calculations:
         lines.append(f"The calculator was used {_times(calculations)}.")

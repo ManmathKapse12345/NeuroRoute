@@ -75,6 +75,11 @@ datasets and services. This file is updated in the same commit that adds each on
   model listings that day. The demo invoice is made up and drawn with Pillow (a dev-only
   dependency, already installed with the backend). Testing it locally spent about $0.02.
 
+- Web search (8 Dec 2026: `app/tools/web_search.py`, the web_search node, the planner rule, the
+  WEB RESULTS message, demo check W and the inspector's web results) was written by Claude Code
+  from the plan I approved on 8 Dec 2026. Tavily's API, credits and limits were checked in its docs
+  that day. I created the Tavily key and put it in `backend/.env` and on Render myself.
+
 - A judge-style review of the project (5 Dec 2026) was run by Claude Code at my request. The two
   fixes I approved from it were written by Claude Code: the added comparisons in `results.json`
   (`bench/analyze.py --add-checks`, no new model calls), the medium-model and second-model sections
@@ -136,6 +141,7 @@ datasets and services. This file is updated in the same commit that adds each on
 | OpenAI GPT-6.2 Sol, via OpenRouter | Tier L: the frontier model in the fixed baseline | https://openrouter.ai/openai/gpt-6.2-sol |
 | Google Gemini API: Gemini 3.8 Flash | Double-checks answers (the verifier); the same model is also reached through OpenRouter when Google's API is overloaded or rate-limited, in the live app and, since 3 Dec (approved by me), in benchmark runs. Each trace records which route answered | https://ai.google.dev/gemini-api/docs |
 | BAAI bge-small-en-v1.5 (MIT), as Qdrant's quantized ONNX export, run locally | Embeds questions and handbook chunks for handbook search and for the similar-question estimate of the starting model size (M3); no API calls | https://huggingface.co/BAAI/bge-small-en-v1.5 |
+| Tavily Search API (free Researcher plan, added 8 Dec) | Web search for a question that needs fresh information and isn't about Acme Cloud; the masked question is sent, three results come back | https://docs.tavily.com |
 | European Central Bank euro reference rates | USD to INR rate for "₹ per 1,000 questions" | https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml |
 
 ## Datasets and content

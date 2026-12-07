@@ -653,6 +653,8 @@ export interface components {
             summary: string;
             /** Chunks */
             chunks?: components["schemas"]["ChunkRef"][];
+            /** Sources */
+            sources?: components["schemas"]["WebSource"][];
             /** Final */
             final?: string | null;
             /** Output */
@@ -975,6 +977,18 @@ export interface components {
              * @default
              */
             issue: string;
+        };
+        /**
+         * WebSource
+         * @description One web result an answer may cite (added 2026-12-08): its id, title and link.
+         */
+        WebSource: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
         };
     };
     responses: never;

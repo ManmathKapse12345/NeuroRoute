@@ -10,6 +10,15 @@ usd_inr:
   source: https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml
   checked: 2026-12-02
 
+# Tools billed per request, not per token (added 2026-12-08). Receipts use the pay-as-you-go price
+# even on the free plan (1,000 searches a month, no card), so they show what a paid account pays.
+tools:
+  tavily/search-basic:
+    usd_per_request: 0.008
+    source: https://docs.tavily.com/documentation/api-credits
+    checked: 2026-12-08
+    note: A basic search costs 1 credit; pay-as-you-go is $0.008 per credit.
+
 models:
   groq/openai/gpt-oss-20b:
     input: 0.17

@@ -29,6 +29,7 @@ from app.executor.graph import Context, NodeResult
 from app.providers.client import ProviderClient
 from app.rag.retriever import format_context
 from app.schemas import Verdict
+from app.tools.web_search import format_web
 
 VERIFY_SYSTEM = (
     "Check the PROPOSED ANSWER to the QUESTION, using CONTEXT and TOOL RESULTS when present. "
@@ -63,6 +64,7 @@ def build_verify_messages(
     tool_results: list[str],
     answer: str,
     image: str | None = None,
+    web: str | None = None,
 ) -> list[dict[str, Any]]:
     """The check's request: the blueprint's instruction, then the labelled blocks. An image
     question's picture goes with them, so the check sees what the answer was written from."""
@@ -71,6 +73,8 @@ def build_verify_messages(
         blocks.append(f"OPERATOR NOTES:\n{operator_notes.strip()}")
     if context:
         blocks.append(f"CONTEXT:\n{context}")
+    if web:
+        blocks.append(web)
     if tool_results:
         blocks.append("TOOL RESULTS:\n" + "\n".join(tool_results))
     blocks.append(f"PROPOSED ANSWER:\n{answer}")
@@ -86,7 +90,13 @@ def verify_messages(ctx: Context) -> list[dict[str, Any]] | None:
         return None
     context = format_context(ctx.found) if ctx.found else None
     return build_verify_messages(
-        ctx.query, ctx.operator_notes, context, ctx.tool_results, ctx.answer, ctx.image
+        ctx.query,
+        ctx.operator_notes,
+        context,
+        ctx.tool_results,
+        ctx.answer,
+        ctx.image,
+        format_web(ctx.web, ctx.searched_on) if ctx.web else None,
     )
 
 

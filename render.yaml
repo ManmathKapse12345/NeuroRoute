@@ -25,6 +25,8 @@ services:
         sync: false
       - key: OPENROUTER_API_KEY
         sync: false
+      - key: TAVILY_API_KEY
+        sync: false # web search (added 8 Dec); without it, web search stays off
       - key: ALLOWED_ORIGINS
         sync: false # the Vercel URL of the UI, e.g. https://neuroroute.vercel.app
       - key: DAILY_SPEND_CAP_USD

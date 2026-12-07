@@ -43,6 +43,7 @@ from app.recorded import Recordings
 from app.services import Services
 from app.settings import Settings, get_settings
 from app.store import TraceStore
+from app.tools.web_search import WebSearch
 
 log = logging.getLogger(__name__)
 
@@ -103,6 +104,18 @@ def _load_retriever(settings: Settings) -> Retriever:
     return Retriever(chunks, vectors, policy.retrieval, chars_per_token)
 
 
+def _web_search(settings: Settings, http_client: httpx.AsyncClient | None) -> WebSearch | None:
+    """Tavily, when the key is set and policy.yaml turns it on (added 8 Dec)."""
+    key = settings.env.tavily_api_key
+    policy = settings.policy.web_search
+    if key is None or not policy.enabled:
+        log.info("web search: off (no TAVILY_API_KEY or turned off in policy.yaml)")
+        return None
+    price = settings.prices.tools[f"tavily/search-{policy.search_depth}"].usd_per_request
+    log.info("web search: on (Tavily, %s, %d results)", policy.search_depth, policy.max_results)
+    return WebSearch(key.get_secret_value(), policy, price, http_client=http_client)
+
+
 def create_app(
     settings: Settings | None = None,
     http_client: httpx.AsyncClient | None = None,
@@ -137,6 +150,7 @@ def create_app(
             example_questions={example.question for example in app.state.recordings.examples},
         )
         app.state.client = client
+        web = _web_search(settings, http_client)
         app.state.services = Services(
             settings=settings,
             client=client,
@@ -145,10 +159,13 @@ def create_app(
             store=store,
             knn=knn_index,
             confidence=model,
+            web=web,
         )
         try:
             yield
         finally:
+            if web is not None:
+                await web.aclose()
             await client.aclose()
             cache.close()
             store.close()

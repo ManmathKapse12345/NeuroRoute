@@ -17,12 +17,14 @@ done. They are kept so the UI can draw the edges, and the runner skips them when
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
 
 import numpy as np
 
 from app.providers.client import LLMResult
 from app.rag.retriever import ScoredChunk
-from app.schemas import ChunkRef, NodeRecord, NodeStatus, NodeType, Tier, Verdict
+from app.schemas import ChunkRef, NodeRecord, NodeStatus, NodeType, Tier, Verdict, WebSource
+from app.tools.web_search import WebResult
 
 
 class Clock:
@@ -53,6 +55,9 @@ class Context:
     sample_final: str | None = None
     chaos: bool = False  # the break-it switch: corrupt tier-S answers (app/chaos.py)
     image: str | None = None  # the question's picture as a data URL (app/images.py), never stored
+    web: list[WebResult] = field(default_factory=list)  # set by web_search (added 8 Dec)
+    searched: bool = False  # the web search has run; its results serve every later round
+    searched_on: date = field(default_factory=lambda: datetime.now(UTC).date())
 
     def new_answer(self) -> None:
         """Forget the previous round's answer, before a round that writes its own."""
@@ -80,6 +85,8 @@ class NodeResult:
     summary: str = ""
     calls: list[LLMResult] = field(default_factory=list)  # every model call, in order
     chunks: list[ChunkRef] = field(default_factory=list)
+    sources: list[WebSource] = field(default_factory=list)  # web_search
+    tool_cost_usd: float = 0.0  # web_search: a paid request that is not a model call
     children: list[NodeRecord] = field(default_factory=list)  # tool_call nodes
     error: str | None = None
     final: str | None = None  # generate and sample: the answer's FINAL line
@@ -148,7 +155,7 @@ def make_record(
         tokens_in=sum(call.tokens_in for call in calls),
         tokens_out=sum(call.tokens_out for call in calls),
         reasoning_tokens=sum(call.reasoning_tokens for call in calls),
-        cost_usd=round(sum(call.cost_usd for call in calls), 8),
+        cost_usd=round(sum(call.cost_usd for call in calls) + result.tool_cost_usd, 8),
         model_calls=len(calls),
         cached=bool(calls) and all(call.cached for call in calls),
         usage_estimated=any(call.usage_estimated for call in calls),
@@ -156,6 +163,7 @@ def make_record(
         error=result.error,
         summary=result.summary,
         chunks=result.chunks,
+        sources=result.sources,
         final=result.final,
         verdict=result.verdict,
         sabotaged=result.sabotaged,

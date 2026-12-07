@@ -27,6 +27,7 @@ from scripts.demo_check import (
     check_recorded,
     check_savings,
     check_three_graphs,
+    check_web_search,
     cited_ids,
     graph,
 )
@@ -418,3 +419,24 @@ def test_image_check_wants_a_double_checked_large_model_answer_without_the_pictu
     assert not check_image(ImageApi(image_trace(tier="S")))[0]
     assert not check_image(ImageApi(image_trace(verify=False)))[0]
     assert not check_image(ImageApi(image_trace(query="data:image/png;base64,AAAA")))[0]
+
+
+def test_web_check_wants_links_for_the_fresh_question_and_none_for_acme():
+    from scripts.demo_check import HANDBOOK_QUESTION, WEB_QUESTION
+
+    def searched(status: str = "ok", urls: tuple[str, ...] = ("https://example.org/a",)):
+        run = trace()
+        sources = [{"id": f"w{n}", "url": u} for n, u in enumerate(urls, 1)]
+        step = {"type": "web_search", "status": status, "sources": sources}
+        run["rounds"][0]["nodes"].insert(0, step)
+        return run
+
+    assert check_web_search(CannedApi({WEB_QUESTION: searched(), HANDBOOK_QUESTION: trace()}))[0]
+    ok, detail = check_web_search(CannedApi({WEB_QUESTION: trace(), HANDBOOK_QUESTION: trace()}))
+    assert not ok and "TAVILY_API_KEY" in detail
+    assert not check_web_search(
+        CannedApi({WEB_QUESTION: searched(status="error", urls=()), HANDBOOK_QUESTION: trace()})
+    )[0]
+    assert not check_web_search(
+        CannedApi({WEB_QUESTION: searched(), HANDBOOK_QUESTION: searched()})
+    )[0]

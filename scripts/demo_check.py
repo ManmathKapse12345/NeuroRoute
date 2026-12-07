@@ -502,6 +502,33 @@ def check_image(api: Api) -> tuple[bool, str]:
     return ok, detail
 
 
+# The web moment (added 8 Dec), picked from behaviour: "latest" marks it as fresh, and it is not
+# about Acme Cloud. The answer's wording is not checked, because the web changes.
+WEB_QUESTION = "What is the latest stable version of Python?"
+
+
+def check_web_search(api: Api) -> tuple[bool, str]:
+    """Web search (blueprint 6.7, a Should): a fresh general question searches the web and keeps
+    the links; the handbook question asked above does not search."""
+    trace = api.trace(WEB_QUESTION)
+    searches = nodes(trace, "web_search")
+    links = [s["url"] for n in searches for s in n.get("sources", [])]
+    acme = nodes(api.trace(HANDBOOK_QUESTION), "web_search")
+    ok = (
+        bool(searches)
+        and searches[0]["status"] == "ok"
+        and bool(links)
+        and all(u.startswith("https://") for u in links)
+        and not acme
+    )
+    if not searches:
+        detail = "no web search ran (is TAVILY_API_KEY set on this server?)"
+    else:
+        detail = f"web step {searches[0]['status']}, {len(links)} link(s)"
+    detail += f"; handbook question searched the web: {'yes' if acme else 'no'}"
+    return ok, detail
+
+
 def check_savings(api: Api) -> tuple[bool, str]:
     """Your savings (added 7 Dec): /v1/estimate sorts the example questions and prices a month,
     labelled projected, beside the committed sorting check (measured)."""
@@ -551,6 +578,7 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("S", "Savings estimate from pasted questions, projected, beside its check", check_savings),
     ("C", "Side by side: the fixed run is large-model only and kept out of totals", check_compare),
     ("I", "Image question: large model answers, double-checked, picture not saved", check_image),
+    ("W", "Web search for a fresh general question, never for Acme Cloud's", check_web_search),
 ]
 
 

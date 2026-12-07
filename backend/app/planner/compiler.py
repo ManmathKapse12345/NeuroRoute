@@ -30,6 +30,7 @@ from app.executor.nodes.finalize import finalize_node
 from app.executor.nodes.generate import generate_node, request_messages
 from app.executor.nodes.retrieve import retrieve_node
 from app.executor.nodes.verify import verify_messages, verify_node
+from app.executor.nodes.web_search import web_search_node
 from app.planner.budget import BudgetGuard, Projector, projection_key
 from app.schemas import Analysis, Effort, Estimate, Mode, Move, Plan, Preference, RouteRequest, Tier
 from app.services import Services
@@ -66,6 +67,7 @@ def initial_plan(
     estimate: Estimate | None = None,
     *,
     verify_all: bool = False,
+    web_available: bool = False,
 ) -> Plan:
     """The round-0 plan. `probe` is the handbook's top-1 similarity to the question.
 
@@ -128,6 +130,11 @@ def initial_plan(
         reasons.append("About Acme Cloud's own plans or policies, so the handbook is searched.")
     elif retrieve:
         reasons.append(f"The handbook looks relevant (similarity {probe:.2f}), so it is searched.")
+    # Web search (added 8 Dec): fresh information that the handbook can't hold. Acme Cloud's own
+    # prices count as "fresh" to the analyzer, but the web knows nothing about a made-up company.
+    web_search = web_available and analysis.needs_fresh_info and not analysis.needs_retrieval
+    if web_search:
+        reasons.append("About something that changes over time, so the web is searched.")
     if analysis.needs_calculation:
         reasons.append("Needs arithmetic, so the calculator is available.")
     verify = verify_all or verifies(analysis.risk, tier, request.preference, None)
@@ -139,7 +146,7 @@ def initial_plan(
         tier=tier,
         effort=effort,
         retrieve=retrieve,
-        web_search=False,
+        web_search=web_search,
         calculator=analysis.needs_calculation,
         verify=verify,
         sample=False,
@@ -222,6 +229,18 @@ def build_graph(
                 )
             )
             deps = [retrieve_id]
+        if plan.web_search and not ctx.searched and services.web is not None:
+            web_id = f"{prefix}.web_search"
+            nodes.append(
+                Node(
+                    id=web_id,
+                    type="web_search",
+                    deps=list(after),  # beside the handbook search, not after it
+                    run=web_search_node(ctx, services.web),
+                    timeout_s=policy.node_timeout_s.web_search,
+                )
+            )
+            deps = [*(d for d in deps if d not in after), web_id]  # the handbook, if searched
         last = f"{prefix}.generate"
         nodes.append(answer_node(last, deps, sample=0))
         if plan.verify:

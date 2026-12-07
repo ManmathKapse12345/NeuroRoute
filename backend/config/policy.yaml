@@ -49,6 +49,13 @@ api: {rate_limit: "10/minute"}
 # budget guard; real calls are priced from the provider's usage figures.
 images: {max_bytes: 2000000, tokens_estimate: 1500}
 
+# Web search (blueprint 6.7, a Should; added 2026-12-08, app/tools/web_search.py). Tavily, only for
+# a question that needs fresh information and is not about Acme Cloud (planner/compiler.py), and
+# only when TAVILY_API_KEY is set. max_results 3 is the blueprint's figure; each result's text is
+# cut to max_chars_per_result so three results can't crowd the prompt. timeout_s is the HTTP call's
+# own limit, inside node_timeout_s.web_search.
+web_search: {enabled: true, search_depth: basic, max_results: 3, max_chars_per_result: 600, timeout_s: 8}
+
 # Activity page and savings estimate (added 2026-12-07; no model calls). Activity totals cover the
 # newest `window` saved traces; the feed lists `feed` of them. The estimate accepts at most
 # `max_questions` past questions per request.
@@ -68,7 +75,7 @@ number_check: {enabled: false}
 # Executor (blueprint 6.5): a node that runs longer than this is stopped and marked "timeout".
 # Each model call also has its own timeout in tiers.yaml; these are backstops for a whole node,
 # which can make several calls (the calculator loop, or a verifier retry and its fallback).
-node_timeout_s: {retrieve: 10, generate: 150, analyze: 20, finalize: 5, verify: 40, sample: 150}
+node_timeout_s: {retrieve: 10, generate: 150, analyze: 20, finalize: 5, verify: 40, sample: 150, web_search: 10}
 
 # Benchmark runner (bench/run.py, blueprint 9). A run never lets total paid spend pass spend_cap_usd
 # (CLAUDE.md rule 6): it reads OpenRouter's usage figure for our key every usage_refresh_items items.

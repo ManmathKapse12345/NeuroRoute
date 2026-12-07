@@ -167,7 +167,15 @@ async def _adaptive(
     for record in records:
         guard.charge(record)  # the analyzer's call counts against the caps too
     verify_all = walk is not None
-    plan = compiler.initial_plan(analysis, probe, request, policy, estimate, verify_all=verify_all)
+    plan = compiler.initial_plan(
+        analysis,
+        probe,
+        request,
+        policy,
+        estimate,
+        verify_all=verify_all,
+        web_available=services.web is not None and walk is None,
+    )
 
     rounds: list[RoundRecord] = []
     after = [r.id for r in records]

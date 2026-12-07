@@ -33,6 +33,10 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   (up to 2 MB) goes with a question; only the large model reads pictures, so it answers, and the
 >   second-model check sees the picture too. The benchmark has no image questions, and the
 >   confidence model was fitted on text only, so image answers are labelled as such.
+>   Added 8 Dec, **built, not yet measured:** web search. A question that needs fresh information
+>   and is not about Acme Cloud (for example "What is the latest stable version of Python?") is
+>   searched on Tavily beside the handbook search; the answer sees three results and can cite them
+>   as [w1]-[w3], with the links in the graph's web step. No benchmark question searches.
 > - **Next:** a check that catches wrong numbers without stopping right answers (the break-it
 >   test caught 0 of 90 corrupted answers; the number check caught 45 but cost more on real
 >   questions), and measuring the endpoint and the UI on real traffic.
@@ -310,7 +314,13 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
 
 - **One question at a time.** The chat endpoint answers the last user message; earlier turns are
   not used yet, and the reply says so (`X-NeuroRoute-Note: single-turn`). In English, without
-  streaming or web search.
+  streaming.
+- **Web search is narrow and unmeasured.** It runs only for fresh information that isn't about Acme
+  Cloud, so none of the 150 benchmark questions searches and its answers are not measured. The
+  question goes to Tavily after email addresses and phone numbers are masked; results are not
+  cached. Receipts price a search at Tavily's pay-as-you-go $0.008 (estimated) although the free
+  plan bills nothing, and the confidence model never saw answers written from web results, so
+  those answers are labelled. It needs `TAVILY_API_KEY`; without it the feature is off.
 - **Pictures are sent as they are.** Masking reads text only, so an email address or phone number
   inside an attached image reaches the large model and the second-model check unmasked. Image calls
   are never cached and the picture is not saved in the trace. Image questions are not in the

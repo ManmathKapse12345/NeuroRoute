@@ -231,6 +231,25 @@ export function ExecutionInspector({
           </InspectorSection>
         )}
 
+        {/* Web results for web_search steps (added 8 Dec): the links the answer may cite as [w1]. */}
+        {node.sources && node.sources.length > 0 && (
+          <InspectorSection title="Web results">
+            <ul className="space-y-2">
+              {node.sources.map((source) => (
+                <li key={source.id} className="rounded-lg border border-slate-800 bg-slate-900/50 p-3">
+                  <div className="flex items-start gap-2">
+                    <code className="text-xs text-slate-500 shrink-0">[{source.id}]</code>
+                    <a href={source.url} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 break-words font-medium text-slate-200 hover:text-accent">
+                      {source.title}
+                      <span className="mt-0.5 block truncate text-xs font-normal text-slate-500">{source.url}</span>
+                    </a>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </InspectorSection>
+        )}
+
         {/* Chunks / citations for retrieve steps */}
         {node.chunks && node.chunks.length > 0 && (
           <InspectorSection title="Handbook passages">

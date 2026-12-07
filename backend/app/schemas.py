@@ -145,6 +145,14 @@ class Verdict(BaseModel):
     issue: str = ""
 
 
+class WebSource(BaseModel):
+    """One web result an answer may cite (added 2026-12-08): its id, title and link."""
+
+    id: str  # "w1"
+    title: str
+    url: str
+
+
 class NodeRecord(BaseModel):
     id: str
     type: NodeType
@@ -168,6 +176,7 @@ class NodeRecord(BaseModel):
     error: str | None = None
     summary: str = ""
     chunks: list[ChunkRef] = Field(default_factory=list)  # retrieve nodes only
+    sources: list[WebSource] = Field(default_factory=list)  # web_search nodes only (8 Dec)
     final: str | None = None  # generate and sample nodes: the FINAL line of their answer
     output: str | None = None  # tool_call nodes: what the calculator returned
     verdict: Verdict | None = None  # verify nodes: the parsed verdict

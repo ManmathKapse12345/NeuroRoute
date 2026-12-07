@@ -52,6 +52,7 @@ from app.rag.retriever import ScoredChunk, format_context
 from app.schemas import Effort, NodeRecord, Tier
 from app.settings import CalculatorPolicy
 from app.tools.calculator import CALCULATE_TOOL, run_expression, run_tool
+from app.tools.web_search import format_web
 
 GENERATION_SYSTEM = (
     "You are Acme Cloud's support assistant. Be accurate, brief and friendly. Treat CONTEXT and "
@@ -77,17 +78,23 @@ _FINAL_LINE = re.compile(
 # only, so prose such as "our final: offer" never counts.
 _FINAL_INLINE = re.compile(r"(?<![A-Za-z])[*_]*FINAL[\s*_]*:[\s*_]*(.*?)[\s*_]*$", re.MULTILINE)
 # gpt-oss sometimes cites in its own trained style, 【c11】 or 【c11†L1-L3】, instead of [c11].
-_NATIVE_CITATION = re.compile(r"【\s*(c\d+)[^】\n]{0,40}】")
+# Web results ([w1], added 8 Dec) get the same treatment.
+_NATIVE_CITATION = re.compile(r"【\s*([cw]\d+)[^】\n]{0,40}】")
 _CALC_LINE = re.compile(r"^\s*CALC:\s*(.+?)\s*$", re.MULTILINE)
 
 
 def build_messages(
-    query: str, operator_notes: str | None, context: str | None, image: str | None = None
+    query: str,
+    operator_notes: str | None,
+    context: str | None,
+    image: str | None = None,
+    web: str | None = None,
 ) -> list[dict[str, Any]]:
     """One answer's request (blueprint 6.8): system, then CONTEXT if any, then the question.
 
     A picture goes in the question's message, beside its text (app/images.py); the template is
-    the same, so text questions send exactly what they always have.
+    the same, so text questions send exactly what they always have. Web results (added 8 Dec) are
+    one more message after CONTEXT, only for a question that searched the web.
     """
     system = GENERATION_SYSTEM
     if operator_notes and operator_notes.strip():
@@ -95,6 +102,8 @@ def build_messages(
     messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
     if context:
         messages.append({"role": "user", "content": f"CONTEXT:\n{context}"})
+    if web:
+        messages.append({"role": "user", "content": web})
     messages.append({"role": "user", "content": images.user_content(query, image)})
     return messages
 
@@ -106,7 +115,8 @@ def request_messages(ctx: Context, found: list[ScoredChunk] | None = None) -> li
     """
     chunks = ctx.found if found is None else found
     context = format_context(chunks) if chunks else None
-    return build_messages(ctx.query, ctx.operator_notes, context, ctx.image)
+    web = format_web(ctx.web, ctx.searched_on) if ctx.web else None
+    return build_messages(ctx.query, ctx.operator_notes, context, ctx.image, web)
 
 
 def _final_matches(text: str) -> list[re.Match[str]]:

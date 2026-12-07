@@ -113,6 +113,13 @@ class ModelPrice(_Config):
     note: str = ""
 
 
+class ToolPrice(_Config):
+    usd_per_request: float = Field(ge=0)
+    source: str
+    checked: date
+    note: str = ""
+
+
 class UsdInr(_Config):
     rate: float = Field(gt=0)
     method: str
@@ -122,6 +129,7 @@ class UsdInr(_Config):
 
 class PricesConfig(_Config):
     usd_inr: UsdInr
+    tools: dict[str, ToolPrice] = Field(default_factory=dict)  # added 2026-12-08: web search
     models: dict[str, ModelPrice]
 
 
@@ -190,6 +198,17 @@ class NodeTimeouts(_Config):
     finalize: float = Field(gt=0)
     verify: float = Field(gt=0)
     sample: float = Field(gt=0)
+    web_search: float = Field(gt=0)
+
+
+class WebSearchPolicy(_Config):
+    """Web search (added 2026-12-08, app/tools/web_search.py)."""
+
+    enabled: bool
+    search_depth: Literal["basic", "advanced"]
+    max_results: int = Field(ge=1, le=20)
+    max_chars_per_result: int = Field(ge=50)
+    timeout_s: float = Field(gt=0)
 
 
 class NumberCheckPolicy(_Config):
@@ -271,6 +290,7 @@ class PolicyConfig(_Config):
     chunking: ChunkingPolicy
     api: ApiPolicy
     images: ImagesPolicy
+    web_search: WebSearchPolicy
     activity: ActivityPolicy
     savings: SavingsPolicy
     node_timeout_s: NodeTimeouts
