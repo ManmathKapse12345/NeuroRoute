@@ -53,6 +53,11 @@ datasets and services. This file is updated in the same commit that adds each on
   longer name a second first model, and the button asks a refund question where the corruption
   changes the answer. The corruption rule and the measured result are unchanged.
 
+- The Activity page and the savings estimate (7 Dec 2026: `app/metrics.py`, `app/savings.py`,
+  `app/api/activity.py`, `app/api/estimate.py`, `bench/estimate_check.py` and the two pages) were
+  written by Claude Code from the plan I approved on 7 Dec 2026. They add no dependency and call
+  no model; the sorting check was run once and reported as it came out, with nothing tuned.
+
 - A judge-style review of the project (5 Dec 2026) was run by Claude Code at my request. The two
   fixes I approved from it were written by Claude Code: the added comparisons in `results.json`
   (`bench/analyze.py --add-checks`, no new model calls), the medium-model and second-model sections

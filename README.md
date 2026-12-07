@@ -17,7 +17,12 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   [The UI](#the-ui)), plus recorded runs of the example questions that replay when the live
 >   service can't answer. The Playground also offers one question from the held-out test split;
 >   it runs through the live API and returns a single rubric verdict linked to its trace. This is
->   an individual check, not an aggregate accuracy estimate.
+>   an individual check, not an aggregate accuracy estimate. Added 7 Dec: an Activity page
+  (`GET /v1/metrics`, `GET /v1/traces`) with totals over the server's own live answers, and a
+  savings estimate (`POST /v1/estimate`) that sorts pasted questions by their most similar
+  benchmark questions and prices a month both ways from the frozen costs, labelled projected.
+  The sorting itself is measured: it put 76 of 90 test questions in their real category
+  (`bench/results/estimate_check.json`).
 > - **Next:** a second-model check that catches wrong numbers (the break-it test caught 0 of 90
 >   corrupted answers), and measuring the endpoint and the UI on real traffic.
 
@@ -123,6 +128,8 @@ cache.
 |---|---|
 | Playground (`/`) | Opens with the headline from the frozen results (accuracy and ₹ per 1,000 questions against the large model + handbook, and the medium-model comparison where routing doesn't pay) and, until you ask something, the billing example's recorded run, marked "Recorded run" (no model call). Ask support questions and inspect the answer, execution graph, step inspector, confidence badge and receipt. The break-it control is in Configuration; its result appears below the panes. “Try a question we didn't choose” runs one held-out test question and shows the rubric verdict beside its actual trace. |
 | Benchmark (`/benchmark`) | The benchmark and the proof panel with every wrong answer |
+| Activity (`/activity`) | Totals over this server's live answers (questions, cost against the fixed pipeline, how often it stepped up, response time) and its newest runs. Recorded replays and break-it runs are left out of the totals. The run list has no question text; the page shows it only for runs made in this browser. The server's storage is cleared on each deploy. |
+| Your savings (`/savings`) | Paste past questions and a daily volume; see a month with NeuroRoute (balanced) against the large model + handbook, labelled projected, beside how often the sorting is right (measured). No model is called and nothing is stored. Questions unlike anything tested are counted and left out. |
 | Traces (`/traces`) | Recent answer receipts saved in this browser, with links to each full trace |
 | Safety (`/safety`) | How often a second model checks and it steps up, what that fixed and missed, the break-it result, confidence against accuracy, every miss, and the rule-based refusal path |
 | Developers (`/developers`) | Python, JavaScript and curl examples, response headers, limits |
@@ -252,6 +259,7 @@ python bench/analyze.py --add-checks                       # 5 Dec: the same rec
 python bench/break_it.py estimate                          # break-it run: cache misses (no calls)
 python bench/break_it.py run                               # live, spends credit: break-it over the 90 test questions
 python bench/proof.py                                      # the proof panel's data (no model calls)
+python bench/estimate_check.py                             # 7 Dec: how well the savings estimate sorts the 90 test questions (no model calls)
 ```
 
 `bench/analyze.py` writes [`bench/results/results.json`](bench/results/results.json), its

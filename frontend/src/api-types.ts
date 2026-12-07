@@ -210,10 +210,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Metrics
+         * @description Totals over the newest saved runs: questions, cost against the fixed pipeline, tier mix.
+         */
+        get: operations["metrics_v1_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/traces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recent Traces
+         * @description The newest runs, newest first, without question text (at most policy.yaml activity.feed).
+         */
+        get: operations["recent_traces_v1_traces_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estimate
+         * @description Sort past questions into easy, moderate and complex and project a month's cost both ways.
+         */
+        post: operations["estimate_v1_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ActivityMetrics
+         * @description Totals over the live answers in the window (see the module docstring).
+         */
+        ActivityMetrics: {
+            /** First At */
+            first_at: string | null;
+            /** Questions */
+            questions: number;
+            /** Answered */
+            answered: number;
+            /** Handoffs */
+            handoffs: number;
+            /** Recorded Replays */
+            recorded_replays: number;
+            /** Break It Runs */
+            break_it_runs: number;
+            /** Stepped Up */
+            stepped_up: number;
+            /** Unsure */
+            unsure: number;
+            /** Pii Masked */
+            pii_masked: number;
+            /** Tier Mix */
+            tier_mix: {
+                [key: string]: number;
+            };
+            /** Cost Usd */
+            cost_usd: number;
+            /** Fixed Cost Usd */
+            fixed_cost_usd: number;
+            /** Saved Pct */
+            saved_pct: number | null;
+            /** Inr Per 1K */
+            inr_per_1k: number | null;
+            /** Fixed Inr Per 1K */
+            fixed_inr_per_1k: number | null;
+            /** Latency P50 Ms */
+            latency_p50_ms: number | null;
+            /** Latency P95 Ms */
+            latency_p95_ms: number | null;
+            /** Usd Inr */
+            usd_inr: number;
+            /** Labels */
+            labels: {
+                [key: string]: string;
+            };
+        };
+        /**
+         * ActivityRow
+         * @description One run in the Activity feed. No question text: the feed is public, so the page shows the
+         *     text only for runs this browser made (it keeps their ids).
+         */
+        ActivityRow: {
+            /** Id */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "answer" | "handoff" | "recorded" | "break_it";
+            /** Preference */
+            preference: string;
+            /** Tier */
+            tier: ("S" | "M" | "L") | null;
+            /** Escalations */
+            escalations: number;
+            /** Confidence */
+            confidence: number | null;
+            /** Low Confidence */
+            low_confidence: boolean;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Fixed Cost Usd */
+            fixed_cost_usd: number | null;
+            /** Latency Ms */
+            latency_ms: number;
+        };
         /** Analysis */
         Analysis: {
             /**
@@ -320,6 +463,31 @@ export interface components {
             knn_used: boolean;
             /** Neighbours */
             neighbours: components["schemas"]["Neighbour"][];
+        };
+        /** EstimateRequest */
+        EstimateRequest: {
+            /** Questions */
+            questions: string[];
+            /** Per Day */
+            per_day: number;
+        };
+        /** EstimateResponse */
+        EstimateResponse: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Unlike */
+            unlike: number;
+            /** Questions */
+            questions: components["schemas"]["Sorted"][];
+            projection: components["schemas"]["Projection"] | null;
+            /** Check */
+            check: {
+                [key: string]: unknown;
+            } | null;
+            /** Assumptions */
+            assumptions: string[];
         };
         /**
          * ExampleOut
@@ -497,6 +665,27 @@ export interface components {
             /** Move */
             move?: ("retrieval" | "calculator" | "tier_M" | "effort_high" | "tier_L" | "sample") | null;
         };
+        /** Projection */
+        Projection: {
+            /** Per Day */
+            per_day: number;
+            /** Days */
+            days: number;
+            /** Mix */
+            mix: {
+                [key: string]: number;
+            };
+            neuroroute: components["schemas"]["Side"];
+            baseline: components["schemas"]["Side"];
+            /** Saved Pct */
+            saved_pct: number | null;
+            /**
+             * Label
+             * @default projected
+             * @constant
+             */
+            label: "projected";
+        };
         /**
          * RandomQuestion
          * @description The public question selection; it contains no answer or grading rubric.
@@ -619,6 +808,22 @@ export interface components {
              * @default 0
              */
             pii_masked: number;
+        };
+        /** Side */
+        Side: {
+            /** Name */
+            name: string;
+            /** Usd Per Month */
+            usd_per_month: number;
+            /** Inr Per Month */
+            inr_per_month: number;
+        };
+        /** Sorted */
+        Sorted: {
+            /** Category */
+            category: ("easy" | "moderate" | "complex") | null;
+            /** Similarity */
+            similarity: number;
         };
         /** Totals */
         Totals: {
@@ -983,6 +1188,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GradeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    metrics_v1_metrics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityMetrics"];
+                };
+            };
+        };
+    };
+    recent_traces_v1_traces_get: {
+        parameters: {
+            query?: {
+                limit?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimate_v1_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstimateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateResponse"];
                 };
             };
             /** @description Validation Error */

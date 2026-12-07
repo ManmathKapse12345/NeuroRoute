@@ -6,11 +6,13 @@ from app.settings import BACKEND_DIR
 from scripts.demo_check import (
     BILLING_QUESTION,
     BREAK_IT_QUESTION,
+    ESTIMATE_CHECK_FILE,
     EXAMPLES,
     GENERAL_QUESTION,
     HANDBOOK_QUESTION,
     PREFERENCES,
     Api,
+    check_activity,
     check_billing,
     check_break_it,
     check_general,
@@ -19,6 +21,7 @@ from scripts.demo_check import (
     check_heldout_judge,
     check_receipts,
     check_recorded,
+    check_savings,
     check_three_graphs,
     cited_ids,
     graph,
@@ -304,3 +307,43 @@ def test_the_break_it_moment_passes_on_a_miss_but_needs_the_corruption():
 def test_the_break_it_button_asks_the_question_the_demo_check_asks():
     ui = (BACKEND_DIR.parent / "frontend" / "src" / "BreakIt.tsx").read_text("utf-8")
     assert f"BREAK_IT_QUESTION = '{BREAK_IT_QUESTION}'" in ui
+
+
+def test_activity_check_wants_labels_and_no_question_text():
+    class ActivityApi(Api):
+        def __init__(self, row: dict[str, Any]) -> None:
+            super().__init__("http://test")
+            self.row = row
+
+        def request(self, path, body=None, extra=None):
+            if path == "/v1/metrics":
+                return {"questions": 3, "saved_pct": 0.4, "labels": {"cost": "estimated"}}
+            return [self.row]
+
+    assert check_activity(ActivityApi({"id": "t1"}))[0]
+    assert not check_activity(ActivityApi({"id": "t1", "query": "my question"}))[0]
+
+
+def test_savings_check_wants_a_projection_and_the_committed_check():
+    import json
+
+    committed = json.loads(ESTIMATE_CHECK_FILE.read_text("utf-8"))
+
+    class SavingsApi(Api):
+        def __init__(self, check: dict[str, Any], label: str = "projected") -> None:
+            super().__init__("http://test")
+            self.check, self.label = check, label
+
+        def request(self, path, body=None, extra=None):
+            assert path == "/v1/estimate" and body is not None
+            n = len(body["questions"])
+            return {
+                "counts": {"easy": n - 1, "moderate": 0, "complex": 0},
+                "unlike": 1,
+                "projection": {"label": self.label, "saved_pct": 0.5},
+                "check": self.check,
+            }
+
+    assert check_savings(SavingsApi(committed))[0]
+    assert not check_savings(SavingsApi(committed, label="measured"))[0]
+    assert not check_savings(SavingsApi({**committed, "agreed": 90}))[0]

@@ -58,6 +58,11 @@ class TraceStore:
         )
         return float(row[0]) if row else 0.0
 
+    async def recent(self, limit: int) -> list[Trace]:
+        """The newest `limit` saved traces, newest first (the Activity page, added 2026-12-07)."""
+        rows = await asyncio.to_thread(self._read_all, limit)
+        return [Trace.model_validate_json(row[0]) for row in rows]
+
     def close(self) -> None:
         with self._lock:
             if self._db is not None:
@@ -76,3 +81,10 @@ class TraceStore:
             if self._db is None:
                 return None
             return self._db.execute(sql, (value,)).fetchone()
+
+    def _read_all(self, limit: int) -> list[tuple[object, ...]]:
+        with self._lock:
+            if self._db is None:
+                return []
+            sql = "SELECT json FROM traces ORDER BY created_at DESC LIMIT ?"
+            return self._db.execute(sql, (limit,)).fetchall()

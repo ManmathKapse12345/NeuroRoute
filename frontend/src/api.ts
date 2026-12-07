@@ -190,3 +190,36 @@ export async function gradeQuestion(
   }
   return body as GradeResponse
 }
+
+export type ActivityMetrics = components['schemas']['ActivityMetrics']
+export type ActivityRow = components['schemas']['ActivityRow']
+export type EstimateResponse = components['schemas']['EstimateResponse']
+
+async function getJson<T>(path: string, signal: AbortSignal): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, { signal })
+  const body: unknown = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
+  return body as T
+}
+
+/** GET /v1/metrics: totals over recent live answers (the Activity page; added 7 Dec). */
+export function fetchMetrics(signal: AbortSignal): Promise<ActivityMetrics> {
+  return getJson('/v1/metrics', signal)
+}
+
+/** GET /v1/traces: the newest runs, without question text. */
+export function fetchRecentRuns(signal: AbortSignal): Promise<ActivityRow[]> {
+  return getJson('/v1/traces', signal)
+}
+
+/** POST /v1/estimate: sort past questions and project a month's cost both ways. No model call. */
+export async function estimateSavings(questions: string[], perDay: number): Promise<EstimateResponse> {
+  const response = await fetch(`${API_URL}/v1/estimate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ questions, per_day: perDay }),
+  })
+  const body: unknown = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
+  return body as EstimateResponse
+}

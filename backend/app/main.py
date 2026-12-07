@@ -24,7 +24,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 
 from app import __version__
+from app.api import activity as activity_api
 from app.api import benchmark as benchmark_api
+from app.api import estimate as estimate_api
 from app.api import examples as examples_api
 from app.api import openai_compat
 from app.api import route as route_api
@@ -183,6 +185,8 @@ def create_app(
     app.include_router(benchmark_api.router)
     app.include_router(openai_compat.router)
     app.include_router(examples_api.router)
+    app.include_router(activity_api.router)
+    app.include_router(estimate_api.router)
     return app
 
 

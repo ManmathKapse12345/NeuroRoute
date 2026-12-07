@@ -34,6 +34,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+# The longest question the API accepts (blueprint 7), shared by /v1/route and /v1/estimate.
+MAX_QUERY_CHARS = 4000
+
 Tier = Literal["S", "M", "L"]
 Role = Literal["analyzer", "S", "M", "L", "verifier"]
 Preference = Literal["cost", "balanced", "quality"]
@@ -63,7 +66,7 @@ class Budget(BaseModel):
 
 
 class RouteRequest(BaseModel):
-    query: str = Field(min_length=1, max_length=4000)
+    query: str = Field(min_length=1, max_length=MAX_QUERY_CHARS)
     system: str | None = None  # operator note from the client (F1, blueprint 6.8)
     image_b64: str | None = None  # vision path (a Should)
     preference: Preference = "balanced"

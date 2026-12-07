@@ -1,0 +1,30 @@
+{
+ "added": "2026-12-07",
+ "label": "measured",
+ "split": "test",
+ "questions": 90,
+ "agreed": 76,
+ "unlike": 0,
+ "sorted": 90,
+ "confusion": {
+  "easy": {
+   "easy": 24,
+   "moderate": 4,
+   "complex": 2,
+   "unlike": 0
+  },
+  "moderate": {
+   "easy": 0,
+   "moderate": 24,
+   "complex": 6,
+   "unlike": 0
+  },
+  "complex": {
+   "easy": 1,
+   "moderate": 1,
+   "complex": 28,
+   "unlike": 0
+  }
+ },
+ "method": "Each test question's 7 most similar calibration questions vote for their own category, weighted as the complexity estimate weights them; below the similarity floor it is counted as unlike anything tested."
+}

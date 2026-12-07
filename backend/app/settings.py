@@ -168,6 +168,16 @@ class ApiPolicy(_Config):
     rate_limit: str  # slowapi syntax, e.g. "10/minute"
 
 
+class ActivityPolicy(_Config):
+    window: int = Field(ge=1)  # traces the Activity totals cover, newest first
+    feed: int = Field(ge=1)  # rows in the Activity feed
+
+
+class SavingsPolicy(_Config):
+    max_questions: int = Field(ge=1)  # past questions per savings estimate
+    max_per_day: int = Field(ge=1)  # the largest "questions a day" the form accepts
+
+
 class NodeTimeouts(_Config):
     retrieve: float = Field(gt=0)
     generate: float = Field(gt=0)
@@ -249,6 +259,8 @@ class PolicyConfig(_Config):
     calculator: CalculatorPolicy
     chunking: ChunkingPolicy
     api: ApiPolicy
+    activity: ActivityPolicy
+    savings: SavingsPolicy
     node_timeout_s: NodeTimeouts
     rules: RulesPolicy
     benchmark: BenchmarkPolicy

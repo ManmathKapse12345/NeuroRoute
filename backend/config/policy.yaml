@@ -43,6 +43,12 @@ chunking: {window_tokens: 400, overlap_tokens: 60}
 # 4,000-character input cap is part of the request schema (RouteRequest in schemas.py).
 api: {rate_limit: "10/minute"}
 
+# Activity page and savings estimate (added 2026-12-07; no model calls). Activity totals cover the
+# newest `window` saved traces; the feed lists `feed` of them. The estimate accepts at most
+# `max_questions` past questions per request.
+activity: {window: 1000, feed: 50}
+savings: {max_questions: 100, max_per_day: 10000000}
+
 # Executor (blueprint 6.5): a node that runs longer than this is stopped and marked "timeout".
 # Each model call also has its own timeout in tiers.yaml; these are backstops for a whole node,
 # which can make several calls (the calculator loop, or a verifier retry and its fallback).

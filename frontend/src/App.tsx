@@ -9,13 +9,17 @@ const SafetyPage = lazy(() => import('./SafetyPage.tsx'))
 const DevelopersPage = lazy(() => import('./DevelopersPage.tsx'))
 const TracePage = lazy(() => import('./TracePage.tsx'))
 const TracesPage = lazy(() => import('./TracesPage.tsx'))
+const ActivityPage = lazy(() => import('./ActivityPage.tsx'))
+const SavingsPage = lazy(() => import('./SavingsPage.tsx'))
 
 // Pages, chosen by the path (vercel.json sends every path to index.html). Plain links, no router:
 // a page change is a page load, which is all these pages need. /trace/<id> opens from an answer.
 const PAGES = [
   { path: '/', name: 'Playground', group: 'Try it' },
   { path: '/traces', name: 'Traces', group: 'Try it' },
+  { path: '/activity', name: 'Activity', group: 'Try it' },
   { path: '/benchmark', name: 'Benchmark', group: 'Evidence' },
+  { path: '/savings', name: 'Your savings', group: 'Evidence' },
   { path: '/safety', name: 'Safety', group: 'Trust' },
   { path: '/developers', name: 'Developers', group: 'Trust' },
 ] as const
@@ -105,6 +109,8 @@ export default function App() {
             <Suspense fallback={route.path === '/' ? <LoadingPage /> : <p className="text-sm text-slate-400">Loading…</p>}>
               {route.path === '/' && <Playground />}
               {route.path === '/traces' && <TracesPage />}
+              {route.path === '/activity' && <ActivityPage />}
+              {route.path === '/savings' && <SavingsPage />}
               {route.path === '/benchmark' && <BenchmarkPage />}
               {route.path === '/safety' && <SafetyPage />}
               {route.path === '/developers' && <DevelopersPage />}
@@ -152,6 +158,8 @@ function NavIcon({ name }: { name: string }) {
     Playground: 'M7 4v16l13-8-13-8Z',
     Benchmark: 'M4 19V5m0 14h17M8 16v-4m5 4V8m5 8V5',
     Traces: 'M4 6h7l3 6h6M4 18h7l3-6',
+    Activity: 'M3 12h4l3-8 4 16 3-8h4',
+    'Your savings': 'M12 3v18M17 7.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 2.8 5 3.5 5 1.6 5 3.5-2.2 3-5 3-5-1.1-5-3',
     Safety: 'M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6l8-3Z M9 12l2 2 4-4',
     Developers: 'm8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14',
   }

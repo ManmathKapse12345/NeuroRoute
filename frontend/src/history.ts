@@ -1,8 +1,8 @@
 import type { Trace } from './api.ts'
 
 /**
- * This browser's recent receipts. Kept in localStorage on purpose: the API has no list of traces,
- * and a public list would show other visitors' questions (nothing masks them). The numbers are
+ * This browser's recent receipts. Kept in localStorage on purpose: the API's list of runs (GET /v1/traces)
+ * has no question text, so other visitors' questions stay private (nothing else masks them). The numbers are
  * copied from each trace as the API returned it.
  */
 

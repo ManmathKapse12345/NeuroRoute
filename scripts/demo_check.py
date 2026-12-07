@@ -279,6 +279,8 @@ def check_heldout_judge(api: Api) -> tuple[bool, str]:
         f"{selected.get('id')}: {grade.get('verdict')}; trace {grade.get('trace_id')}; "
         "answer came from the held-out question and the verdict contains no gold data"
     )
+
+
 PROOF_FILE = REPO / "bench" / "results" / "proof.json"
 
 
@@ -394,6 +396,54 @@ def check_three_graphs(api: Api) -> tuple[bool, str]:
     return len(set(drawn)) == 3, " | ".join(drawn)
 
 
+ESTIMATE_CHECK_FILE = REPO / "bench" / "results" / "estimate_check.json"
+
+
+def check_activity(api: Api) -> tuple[bool, str]:
+    """Activity page (added 7 Dec): /v1/metrics labels its numbers and counts the questions asked
+    above; the public run list /v1/traces carries no question text."""
+    metrics = api.request("/v1/metrics")
+    runs = api.request("/v1/traces")
+    rows = runs if isinstance(runs, list) else []
+    labelled = set(metrics.get("labels", {}).values()) <= LABELS and bool(metrics.get("labels"))
+    leaked = [r.get("id") for r in rows if "query" in r]
+    ok = labelled and bool(rows) and not leaked
+    saved = metrics.get("saved_pct")
+    detail = (
+        f"{metrics.get('questions')} questions counted, {metrics.get('recorded_replays')} "
+        f"recorded and {metrics.get('break_it_runs')} break-it runs left out; "
+        f"saving vs fixed: {'n/a' if saved is None else f'{saved:.0%}'} (estimated); "
+        f"{len(rows)} runs in the feed, {'none' if not leaked else len(leaked)} with question text"
+    )
+    return ok, detail
+
+
+def check_savings(api: Api) -> tuple[bool, str]:
+    """Your savings (added 7 Dec): /v1/estimate sorts the example questions and prices a month,
+    labelled projected, beside the committed sorting check (measured)."""
+    questions = [e["question"] for e in EXAMPLES]
+    body = api.request("/v1/estimate", {"questions": questions, "per_day": 1000})
+    projection = body.get("projection") or {}
+    check = body.get("check") or {}
+    committed = (
+        json.loads(ESTIMATE_CHECK_FILE.read_text("utf-8")) if ESTIMATE_CHECK_FILE.exists() else {}
+    )
+    sorted_n = sum(body.get("counts", {}).values())
+    ok = (
+        projection.get("label") == "projected"
+        and check == committed
+        and sorted_n + body.get("unlike", 0) == len(questions)
+    )
+    saved = projection.get("saved_pct")
+    detail = (
+        f"{sorted_n} of {len(questions)} example questions sorted {body.get('counts')}; "
+        f"saving {'n/a' if saved is None else f'{saved:.0%}'} (projected); sorting check "
+        f"{check.get('agreed')} of {check.get('questions')} (measured), "
+        f"{'matches' if check == committed else 'DIFFERS from'} bench/results/estimate_check.json"
+    )
+    return ok, detail
+
+
 CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("0", "The API is up (GET /health)", check_health),
     ("1", "The two-line switch (OpenAI SDK gets an answer and a trace header)", check_switch),
@@ -412,6 +462,8 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("6", "The before/after card's numbers come from results.json, labelled", check_benchmark),
     ("7", "Recorded fallback runs for every example, labelled recorded", check_recorded),
     ("U3", "Proof panel: wrong answers and each claim with its test", check_proof),
+    ("A", "Activity totals labelled; the public run list has no question text", check_activity),
+    ("S", "Savings estimate from pasted questions, projected, beside its check", check_savings),
 ]
 
 

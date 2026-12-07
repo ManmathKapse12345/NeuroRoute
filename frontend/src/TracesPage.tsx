@@ -4,7 +4,7 @@ import { PageHeading, Panel } from './ui.tsx'
 import { seconds } from './results.ts'
 import { Basis } from './Explain.tsx'
 
-/** Recent receipts saved in this browser; the API intentionally has no public trace listing. */
+/** Recent receipts saved in this browser; the API's public run list (Activity) carries no question text. */
 export default function TracesPage() {
   const [entries, setEntries] = useState<Entry[]>([])
   useEffect(() => setEntries(readHistory()), [])
