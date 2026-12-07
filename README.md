@@ -5,7 +5,7 @@ For each question it picks the cheapest plan likely to get it right: which model
 search the company handbook, whether to use a calculator, and whether to double-check the answer.
 It escalates when its confidence score is below a bar, and shows a receipt for every answer.
 
-> **Status, 6 Dec 2026 (milestone 5 of 6): the demo UI and one-question judge check are built.**
+> **Status, 7 Dec 2026 (milestone 6 of 6, submission): NeuroRoute for SNH'26, problem statement SNH-AI-02.**
 > - **Built and measured:** right-sized answers with a safety net. NeuroRoute starts each question
 >   at the model size that worked for the most similar calibration questions, scores its confidence
 >   in every answer, and escalates (handbook, calculator, bigger model, more reasoning, the large
@@ -18,7 +18,8 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   service can't answer. The Playground also offers one question from the held-out test split;
 >   it runs through the live API and returns a single rubric verdict linked to its trace. This is
 >   an individual check, not an aggregate accuracy estimate.
-> - **Next:** the submission (M6).
+> - **Next:** a second-model check that catches wrong numbers (the break-it test caught 0 of 90
+>   corrupted answers), and measuring the endpoint and the UI on real traffic.
 
 ## Live
 
