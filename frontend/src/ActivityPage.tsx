@@ -64,7 +64,7 @@ function Body({ metrics: m, runs }: { metrics: ActivityMetrics; runs: ActivityRo
     <>
       <p className="text-sm text-slate-400">
         {since ? <>Since {since}. </> : <>No live answers yet. </>}
-        The server's storage is cleared on every deploy, so these totals start again then. Recorded replays ({m.recorded_replays}) and break-it runs ({m.break_it_runs}) are left out of them.
+        The server's storage is cleared on every deploy, so these totals start again then. Recorded replays ({m.recorded_replays}), break-it runs ({m.break_it_runs}) and the large-model runs of side-by-side compares ({m.fixed_runs}) are left out of them.
       </p>
 
       <section aria-label="Totals" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
@@ -116,6 +116,7 @@ const KIND_WORDS: Record<ActivityRow['kind'], string> = {
   handoff: 'Sent to a person',
   recorded: 'Recorded replay',
   break_it: 'Break-it run',
+  fixed: "Compare: today's pipeline",
 }
 
 function Feed({ runs }: { runs: ActivityRow[] }) {

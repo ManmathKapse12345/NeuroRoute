@@ -445,6 +445,31 @@ def check_activity(api: Api) -> tuple[bool, str]:
     return ok, detail
 
 
+def check_compare(api: Api) -> tuple[bool, str]:
+    """Side by side (added 7 Dec): the Playground also asks the large model + handbook with mode
+    fixed_L_rag. That run must be what it says (one large-model answer, no receipt, its mode saved)
+    and must sit apart in Activity, so a compare doesn't count one question twice."""
+    reply = api.request("/v1/route", {"query": HANDBOOK_QUESTION, "mode": "fixed_L_rag"})
+    trace = api.request(f"/v1/traces/{reply['trace_id']}")
+    rows = api.request("/v1/traces")
+    feed = rows if isinstance(rows, list) else []
+    row = next((r for r in feed if r.get("id") == reply["trace_id"]), {})
+    tiers = {r["plan"]["tier"] for r in trace.get("rounds", [])}
+    ok = (
+        trace.get("mode") == "fixed_L_rag"
+        and tiers == {"L"}
+        and trace.get("receipt") is None
+        and row.get("kind") == "fixed"
+    )
+    cost = trace.get("totals", {}).get("cost_usd")
+    detail = (
+        f"mode {trace.get('mode')}, tiers {sorted(tiers)}, receipt "
+        f"{'none' if trace.get('receipt') is None else 'present'}, cost ${cost} (estimated); "
+        f"Activity kind: {row.get('kind', 'not in the feed')}"
+    )
+    return ok, detail
+
+
 def check_savings(api: Api) -> tuple[bool, str]:
     """Your savings (added 7 Dec): /v1/estimate sorts the example questions and prices a month,
     labelled projected, beside the committed sorting check (measured)."""
@@ -492,6 +517,7 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("N", "Number check: measured, and off in the live service", check_number_check),
     ("A", "Activity totals labelled; the public run list has no question text", check_activity),
     ("S", "Savings estimate from pasted questions, projected, beside its check", check_savings),
+    ("C", "Side by side: the fixed run is large-model only and kept out of totals", check_compare),
 ]
 
 

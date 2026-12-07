@@ -64,6 +64,11 @@ datasets and services. This file is updated in the same commit that adds each on
   threshold and nothing was tuned after the results; I chose to ship it switched off because it
   raised cost and lowered accuracy on the real test questions.
 
+- The side-by-side compare (7 Dec 2026: `frontend/src/Compare.tsx`, `Trace.mode`, the Activity
+  split and demo check C) was written by Claude Code from the plan I approved on 7 Dec 2026. It
+  adds no dependency; it reuses the benchmark's fixed_L_rag pipeline through the existing
+  `/v1/route` endpoint. Testing it locally spent about $0.01.
+
 - A judge-style review of the project (5 Dec 2026) was run by Claude Code at my request. The two
   fixes I approved from it were written by Claude Code: the added comparisons in `results.json`
   (`bench/analyze.py --add-checks`, no new model calls), the medium-model and second-model sections

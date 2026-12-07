@@ -142,6 +142,7 @@ def _handoff_trace(request: RouteRequest, reason: str, pii_masked: int, latency_
         created_at=datetime.now(UTC),
         query=request.query,
         preference=request.preference,
+        mode=request.mode,
         analysis=Analysis(
             intent="other",
             domain="out_of_scope",

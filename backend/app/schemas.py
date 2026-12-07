@@ -222,6 +222,9 @@ class Trace(BaseModel):
     created_at: datetime
     query: str
     preference: Preference
+    # Added 2026-12-07 for the side-by-side compare: which pipeline ran. Older traces have no
+    # field and were all adaptive except the benchmark's fixed runs, which the API never served.
+    mode: Mode = "adaptive"
     analysis: Analysis
     estimate: Estimate | None  # None in fixed runs, which never estimate
     rounds: list[RoundRecord]

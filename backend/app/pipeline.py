@@ -113,6 +113,7 @@ async def route(
         created_at=datetime.now(UTC),
         query=request.query,
         preference=request.preference,
+        mode=request.mode,
         analysis=analysis,
         estimate=done.estimate,
         rounds=rounds,

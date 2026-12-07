@@ -53,3 +53,11 @@ async def test_safe_route_sends_only_masked_question_to_provider(services, fake)
     assert "9876543210" not in encoded
     assert "a@example.org" not in encoded
     assert "9876543211" not in encoded
+
+
+async def test_compare_handoff_keeps_its_mode(services, fake):
+    """A risky question asked twice by the compare is one hand-off in Activity, not two."""
+    request = RouteRequest(query="I need legal advice about my contract", mode="fixed_L_rag")
+    trace = await answer(request, services, Recordings([], {}))
+    assert trace is not None and trace.handoff and trace.mode == "fixed_L_rag"
+    assert fake.requests == []

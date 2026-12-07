@@ -16,6 +16,7 @@ from scripts.demo_check import (
     check_activity,
     check_billing,
     check_break_it,
+    check_compare,
     check_general,
     check_handbook,
     check_handoff,
@@ -371,3 +372,24 @@ def test_number_check_wants_the_committed_file_and_reports_the_break_it_rounds()
     ok, detail = check_number_check(NumberApi(committed))
     assert ok and "checked in 1 of 2 round(s), fired in 1" in detail
     assert not check_number_check(NumberApi({**committed, "label": "estimated"}))[0]
+
+
+def test_compare_check_wants_a_large_model_run_kept_apart():
+    class CompareApi(Api):
+        def __init__(self, mode: str, kind: str, tier: str = "L") -> None:
+            super().__init__("http://test")
+            self.mode, self.kind, self.tier = mode, kind, tier
+
+        def request(self, path, body=None, extra=None):
+            if path == "/v1/route":
+                assert body is not None and body["mode"] == "fixed_L_rag"
+                return {"trace_id": "f1"}
+            if path == "/v1/traces":
+                return [{"id": "f1", "kind": self.kind}]
+            run = trace(tier=self.tier, retrieve=True)
+            return {**run, "mode": self.mode, "receipt": None, "totals": {"cost_usd": 0.002}}
+
+    assert check_compare(CompareApi("fixed_L_rag", "fixed"))[0]
+    assert not check_compare(CompareApi("fixed_L_rag", "answer"))[0]  # counted as a question
+    assert not check_compare(CompareApi("adaptive", "fixed"))[0]
+    assert not check_compare(CompareApi("fixed_L_rag", "fixed", tier="S"))[0]

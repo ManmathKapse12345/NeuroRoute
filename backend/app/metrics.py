@@ -7,7 +7,10 @@ Why some runs are left out of the totals:
 - Recorded replays are earlier runs shown again, so counting them would count one answer twice.
 - Break-it runs have a deliberately corrupted small model, so their cost and route are not what a
   real customer would get.
-Both are still counted on their own line and appear in the feed, marked as what they are.
+- Fixed runs (added 2026-12-07) are the Playground's side-by-side compare asking the large model +
+  handbook too. Counting them would count one question twice, and they are Priya's pipeline today,
+  not NeuroRoute.
+All three are still counted on their own line and appear in the feed, marked as what they are.
 
 Labels follow the repo rule: counts and times are measured from these runs; costs are estimated
 (tokens x list price), and "what the fixed pipeline would have cost" comes from each receipt's
@@ -23,7 +26,7 @@ from pydantic import BaseModel
 from app.providers.pricing import inr_per_1k
 from app.schemas import Tier, Trace
 
-RunKind = Literal["answer", "handoff", "recorded", "break_it"]
+RunKind = Literal["answer", "handoff", "recorded", "break_it", "fixed"]
 
 
 class ActivityRow(BaseModel):
@@ -52,6 +55,7 @@ class ActivityMetrics(BaseModel):
     handoffs: int
     recorded_replays: int
     break_it_runs: int
+    fixed_runs: int = 0  # added 2026-12-07: the compare's large model + handbook runs
     stepped_up: int  # answers that escalated at least once
     unsure: int  # answers returned below the confidence bar
     pii_masked: int  # email addresses and phone-like values masked across the counted runs
@@ -77,9 +81,11 @@ LABELS = {
 
 
 def kind_of(trace: Trace) -> RunKind:
-    """What kind of run a trace is. Recorded and break-it come first: they are left out."""
+    """What kind of run a trace is. Recorded, fixed and break-it come first: they are left out."""
     if trace.recorded:
         return "recorded"
+    if trace.mode != "adaptive":
+        return "fixed"
     if trace.sabotaged:
         return "break_it"
     if trace.handoff:
@@ -126,6 +132,7 @@ def summarise(traces: list[Trace], usd_inr: float) -> ActivityMetrics:
         handoffs=len(counted) - len(answers),
         recorded_replays=kinds.count("recorded"),
         break_it_runs=kinds.count("break_it"),
+        fixed_runs=kinds.count("fixed"),
         stepped_up=sum(1 for t in answers if t.escalations > 0),
         unsure=sum(1 for t in answers if t.low_confidence),
         pii_masked=sum(t.pii_masked for t in counted),

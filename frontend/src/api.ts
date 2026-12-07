@@ -223,3 +223,22 @@ export async function estimateSavings(questions: string[], perDay: number): Prom
   if (!response.ok) throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
   return body as EstimateResponse
 }
+
+export type RouteResponse = components['schemas']['RouteResponse']
+
+/**
+ * POST /v1/route with mode "fixed_L_rag": the same question on the large model + handbook, every
+ * time, which is Priya's pipeline today. The Playground's side-by-side compare (added 7 Dec) sends
+ * it next to the normal request; the API keeps these runs out of the Activity totals.
+ */
+export async function askFixedPipeline(question: string, signal: AbortSignal): Promise<RouteResponse> {
+  const response = await fetch(`${API_URL}/v1/route`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: question, mode: 'fixed_L_rag' }),
+    signal,
+  })
+  const body: unknown = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
+  return body as RouteResponse
+}

@@ -136,3 +136,22 @@ def test_metrics_and_feed_endpoints(make_api, settings):
     assert [r["id"] for r in feed.json()] == ["t2", "t1"]
     assert "query" not in feed.json()[0]
     assert len(capped.json()) <= settings.policy.activity.feed
+
+
+def test_compare_fixed_runs_are_counted_apart():
+    """The Playground's side-by-side compare also asks the large model + handbook; that run is
+    Priya's pipeline today, so it must not count as a second question (added 2026-12-07)."""
+    traces = [run(1, cost=0.001, fixed=0.004), run(2, tier="L", cost=0.5, mode="fixed_L_rag")]
+    traces[1].receipt = None  # fixed runs carry no receipt
+    m = summarise(traces, USD_INR)
+    assert m.questions == 1 and m.fixed_runs == 1
+    assert m.tier_mix == {"S": 1, "M": 0, "L": 0}
+    assert m.cost_usd == pytest.approx(0.001)
+    assert [kind_of(t) for t in traces] == ["answer", "fixed"]
+    assert row(traces[1]).kind == "fixed"
+
+
+def test_trace_saved_before_mode_existed_loads_as_adaptive():
+    data = run(1).model_dump(mode="json")
+    del data["mode"]
+    assert Trace.model_validate(data).mode == "adaptive"

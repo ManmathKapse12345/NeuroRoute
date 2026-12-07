@@ -25,6 +25,10 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
   (`bench/results/estimate_check.json`).
 >   Also added 7 Dec, **built and measured, then switched off:** a number check that steps up
 >   when an answer's figure appears in no source (see [Limitations](#limitations)).
+>   Also added 7 Dec, **built, not yet measured:** a side-by-side compare in the Playground that
+>   asks the same question of the large model + handbook too (`POST /v1/route` with
+>   `mode: "fixed_L_rag"`) and shows both answers, costs (estimated) and times (measured). It is
+>   one question at a time, ungraded; the 90-question comparison stays the benchmark's.
 > - **Next:** a check that catches wrong numbers without stopping right answers (the break-it
 >   test caught 0 of 90 corrupted answers; the number check caught 45 but cost more on real
 >   questions), and measuring the endpoint and the UI on real traffic.
@@ -129,9 +133,9 @@ cache.
 
 | Page | What it shows |
 |---|---|
-| Playground (`/`) | Opens with the headline from the frozen results (accuracy and ₹ per 1,000 questions against the large model + handbook, and the medium-model comparison where routing doesn't pay) and, until you ask something, the billing example's recorded run, marked "Recorded run" (no model call). Ask support questions and inspect the answer, execution graph, step inspector, confidence badge and receipt. The break-it control is in Configuration; its result appears below the panes. “Try a question we didn't choose” runs one held-out test question and shows the rubric verdict beside its actual trace. |
+| Playground (`/`) | Opens with the headline from the frozen results (accuracy and ₹ per 1,000 questions against the large model + handbook, and the medium-model comparison where routing doesn't pay) and, until you ask something, the billing example's recorded run, marked "Recorded run" (no model call). Ask support questions and inspect the answer, execution graph, step inspector, confidence badge and receipt. The break-it control is in Configuration; its result appears below the panes. “Try a question we didn't choose” runs one held-out test question and shows the rubric verdict beside its actual trace. “Compare with today's pipeline” also asks the large model + handbook and shows both answers side by side, with each one's cost (estimated), time (measured) and model calls; live answers aren't graded, so you judge which is right. It costs one more large-model call and is off during break-it. |
 | Benchmark (`/benchmark`) | The benchmark and the proof panel with every wrong answer |
-| Activity (`/activity`) | Totals over this server's live answers (questions, cost against the fixed pipeline, how often it stepped up, response time) and its newest runs. Recorded replays and break-it runs are left out of the totals. The run list has no question text; the page shows it only for runs made in this browser. The server's storage is cleared on each deploy. |
+| Activity (`/activity`) | Totals over this server's live answers (questions, cost against the fixed pipeline, how often it stepped up, response time) and its newest runs. Recorded replays, break-it runs and the large-model half of side-by-side compares are left out of the totals. The run list has no question text; the page shows it only for runs made in this browser. The server's storage is cleared on each deploy. |
 | Your savings (`/savings`) | Paste past questions and a daily volume; see a month with NeuroRoute (balanced) against the large model + handbook, labelled projected, beside how often the sorting is right (measured). No model is called and nothing is stored. Questions unlike anything tested are counted and left out. |
 | Traces (`/traces`) | Recent answer receipts saved in this browser, with links to each full trace |
 | Safety (`/safety`) | How often a second model checks and it steps up, what that fixed and missed, the break-it result, confidence against accuracy, every miss, and the rule-based refusal path |

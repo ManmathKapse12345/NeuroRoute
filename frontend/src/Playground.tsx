@@ -5,6 +5,7 @@ import {
   gradeQuestion,
   sendChat,
   fetchTrace,
+  askFixedPipeline,
   type Trace,
   type ChatReply,
   type Example,
@@ -16,6 +17,7 @@ import { Panel, PageHeading, Tag } from './ui.tsx'
 import { CostSplit } from './Receipt.tsx'
 import { Answer, Basis, ReceiptCard, WhyPanel } from './Explain.tsx'
 import { BreakItResult } from './BreakIt.tsx'
+import { CompareCard, type FixedView } from './Compare.tsx'
 import { inr, pct, seconds } from './results.ts'
 import { remember } from './history.ts'
 import { BASELINE, MEDIUM, NEUROROUTE } from './evidence.ts'
@@ -60,6 +62,10 @@ export default function Playground() {
   const [question, setQuestion] = useState('')
   const [preference, setPreference] = useState<'cost' | 'balanced' | 'quality'>('balanced')
   const [breakIt, setBreakIt] = useState(false)
+  // Side by side (added 7 Dec): also ask the large model + handbook. Off by default, because it
+  // spends a second, larger model call; it is off during break-it, which corrupts only NeuroRoute.
+  const [compare, setCompare] = useState(false)
+  const [fixedView, setFixedView] = useState<FixedView>({ kind: 'off' })
   const [reply, setReply] = useState<ChatReply | null>(null)
   const [trace, setTrace] = useState<Trace | null>(null)
   const [loading, setLoading] = useState(false)
@@ -169,6 +175,17 @@ export default function Playground() {
     setPlaying(false)
     lastFrameRef.current = 0
 
+    const comparing = compare && !breakIt
+    setFixedView(comparing ? { kind: 'loading' } : { kind: 'off' })
+    if (comparing) {
+      // Sent next to the normal request, not after it, so neither waits for the other.
+      const fixedController = new AbortController()
+      askFixedPipeline(questionToRun, fixedController.signal)
+        .then((fixedReply) => fetchTrace(fixedReply.trace_id, fixedController.signal))
+        .then((fixedTrace) => setFixedView({ kind: 'ok', trace: fixedTrace }))
+        .catch((err: unknown) => setFixedView({ kind: 'error', reason: err instanceof Error ? err.message : 'request failed' }))
+    }
+
     try {
       const controller = new AbortController()
       const response = await sendChat([{ role: 'user', content: questionToRun }], preferenceToRun, controller.signal, breakIt)
@@ -185,7 +202,7 @@ export default function Playground() {
     } finally {
       setLoading(false)
     }
-  }, [question, preference, breakIt, loading])
+  }, [question, preference, breakIt, compare, loading])
 
   const handleJudgeQuestion = useCallback(async () => {
     if (loading) return
@@ -196,6 +213,7 @@ export default function Playground() {
     setReply(null)
     setTrace(null)
     setJudgeResult(null)
+    setFixedView({ kind: 'off' })
     setSelectedNodeId(null)
     setClockMs(0)
     setPlaying(false)
@@ -377,6 +395,7 @@ export default function Playground() {
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Answer preference">
               {(['cost', 'balanced', 'quality'] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={preference === p} onClick={() => setPreference(p)} className={`rounded-full border px-3 py-1.5 text-xs capitalize transition ${preference === p ? 'border-accent/70 bg-accent/10 text-accent shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_12%,transparent)]' : 'border-slate-700/80 text-slate-400 hover:border-slate-500 hover:text-slate-200'}`}>{p}</button>)}
               <label className="flex items-center gap-2 rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400"><input type="checkbox" checked={breakIt} onChange={(e) => setBreakIt(e.target.checked)} className="accent-accent" /> Break-it demo</label>
+              <label title="Also asks the large model + handbook, Priya's pipeline today, and shows both answers side by side. Costs one more large-model call." className={`flex items-center gap-2 rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400 ${breakIt ? 'opacity-50' : ''}`}><input type="checkbox" checked={compare && !breakIt} disabled={breakIt} onChange={(e) => setCompare(e.target.checked)} className="accent-accent" /> Compare with today's pipeline</label>
             </div>
             <button type="button" onClick={() => void handleJudgeQuestion()} disabled={loading} className="text-xs text-accent underline underline-offset-4">Try a held-out benchmark question</button>
           </div>
@@ -385,6 +404,7 @@ export default function Playground() {
         </section>
         {reply && preview && <PreviewBanner />}
         {reply && <AnswerReceiptDisplay reply={reply} trace={trace} breakIt={breakIt} judgeResult={judgeResult} />}
+        {!preview && <CompareCard mine={trace} fixed={fixedView} />}
 
         <div className="grid min-w-0 gap-5">
           {/* CENTER PANEL: Execution Graph Replay */}

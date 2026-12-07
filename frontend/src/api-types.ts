@@ -109,6 +109,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/number_check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Number Check
+         * @description The number check's measurements (added 7 Dec): false alarms on the calibration split, and,
+         *     once run, break-it and the balanced test run with the check on, as bench/number_check.py
+         *     measured them (copied from bench/results/number_check.json).
+         */
+        get: operations["number_check_v1_number_check_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/proof": {
         parameters: {
             query?: never;
@@ -291,6 +313,11 @@ export interface components {
             recorded_replays: number;
             /** Break It Runs */
             break_it_runs: number;
+            /**
+             * Fixed Runs
+             * @default 0
+             */
+            fixed_runs: number;
             /** Stepped Up */
             stepped_up: number;
             /** Unsure */
@@ -339,7 +366,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "answer" | "handoff" | "recorded" | "break_it";
+            kind: "answer" | "handoff" | "recorded" | "break_it" | "fixed";
             /** Preference */
             preference: string;
             /** Tier */
@@ -869,6 +896,12 @@ export interface components {
              * @enum {string}
              */
             preference: "cost" | "balanced" | "quality";
+            /**
+             * Mode
+             * @default adaptive
+             * @enum {string}
+             */
+            mode: "adaptive" | "fixed_S_rag" | "fixed_M_rag" | "fixed_L_rag" | "fixed_L_plain";
             analysis: components["schemas"]["Analysis"];
             estimate: components["schemas"]["Estimate"] | null;
             /** Rounds */
@@ -1061,6 +1094,28 @@ export interface operations {
         };
     };
     break_it_v1_break_it_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    number_check_v1_number_check_get: {
         parameters: {
             query?: never;
             header?: never;
