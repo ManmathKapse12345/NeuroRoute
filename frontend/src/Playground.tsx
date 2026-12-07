@@ -453,25 +453,29 @@ export default function Playground() {
       </div>
 
       {/* Full-screen graph: the same replay, larger, with the step inspector sliding in on the right
-          once a step is clicked. Esc or the Close button returns to the page. */}
+          once a step is clicked (below the graph on a phone, where side by side leaves neither
+          readable). Esc or the Close button returns to the page. */}
       {graphFullscreen && trace && (
-        <div role="dialog" aria-modal="true" aria-labelledby="graph-fullscreen-title" className="fixed inset-0 z-50 flex flex-col gap-4 bg-[var(--surface)] p-5">
+        <div role="dialog" aria-modal="true" aria-labelledby="graph-fullscreen-title" className="fixed inset-0 z-50 flex flex-col gap-4 overflow-y-auto bg-[var(--surface)] p-3 sm:p-5 md:overflow-hidden">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 id="graph-fullscreen-title" className="card-title">How this ran</h2>
-              <p className="card-note">{selectedNodeId ? 'Click another step, or close the details on the right.' : 'Click a step to see its details.'}</p>
+              <p className="card-note">
+                {selectedNodeId ? 'Click another step, or close its details.' : 'Click a step to see its details.'}
+                <span className="md:hidden"> Pinch to zoom the graph.</span>
+              </p>
             </div>
             <button type="button" onClick={() => setGraphFullscreen(false)} className="btn-quiet" autoFocus>
               Close <span className="ml-1.5 text-xs text-slate-500">Esc</span>
             </button>
           </div>
-          <div className="flex min-h-0 flex-1 gap-5">
-            <div className="panel flex min-w-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 md:flex-row md:gap-5">
+            <div className="panel flex min-h-[65vh] min-w-0 flex-1 flex-col md:min-h-0">
               <div className="relative min-h-0 flex-1">{graphCanvas}</div>
               {playback}
             </div>
             {selectedNodeId && (
-              <aside aria-label="Step inspector" className="panel inspector-slide w-[26rem] max-w-[45vw] shrink-0 overflow-y-auto">
+              <aside aria-label="Step inspector" className="panel inspector-slide max-h-[60vh] w-full shrink-0 overflow-y-auto md:max-h-none md:w-[26rem] md:max-w-[45vw]">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="card-title">Step inspector</h2>

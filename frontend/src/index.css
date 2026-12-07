@@ -10,8 +10,8 @@
   --color-slate-100: #1e293b;
   --color-slate-200: #334155;
   --color-slate-300: #475569;
-  --color-slate-400: #64748b;
-  --color-slate-500: #64748b;
+  --color-slate-400: #556377; /* 4.7:1 or better on every light surface (was #64748b, 3.7-4.4) */
+  --color-slate-500: #556377;
   --color-slate-600: #475569;
   --color-slate-700: #cbd5e1;
   --color-slate-800: #dce3ee;

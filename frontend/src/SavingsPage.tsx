@@ -135,8 +135,8 @@ function Result({ result, sent }: { result: EstimateResponse; sent: string[] }) 
           <details className="mt-4 text-sm">
             <summary className="cursor-pointer text-slate-400">Each question</summary>
             <ul className="mt-2 divide-y divide-slate-800">
-              {result.questions.map((q, n) => <li key={n} className="flex gap-3 py-1.5">
-                <span className="min-w-0 flex-1 truncate">{sent[n]}</span>
+              {result.questions.map((q, n) => <li key={n} className="flex flex-col gap-0.5 py-1.5 sm:flex-row sm:gap-3">
+                <span className="min-w-0 flex-1 sm:truncate">{sent[n]}</span>
                 <span className="shrink-0 text-slate-400">{q.category ? CATEGORY_WORDS[q.category] : 'Unlike anything tested'} · closeness {q.similarity.toFixed(2)}</span>
               </li>)}
             </ul>
