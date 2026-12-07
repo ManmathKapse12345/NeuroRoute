@@ -44,6 +44,7 @@ import re
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from app import images
 from app.chaos import sabotage
 from app.executor.graph import Clock, Context, NodeResult
 from app.providers.client import LLMResult, ProviderClient, ProviderError, ToolCall
@@ -81,16 +82,20 @@ _CALC_LINE = re.compile(r"^\s*CALC:\s*(.+?)\s*$", re.MULTILINE)
 
 
 def build_messages(
-    query: str, operator_notes: str | None, context: str | None
+    query: str, operator_notes: str | None, context: str | None, image: str | None = None
 ) -> list[dict[str, Any]]:
-    """One answer's request (blueprint 6.8): system, then CONTEXT if any, then the question."""
+    """One answer's request (blueprint 6.8): system, then CONTEXT if any, then the question.
+
+    A picture goes in the question's message, beside its text (app/images.py); the template is
+    the same, so text questions send exactly what they always have.
+    """
     system = GENERATION_SYSTEM
     if operator_notes and operator_notes.strip():
         system += f"\n\nOPERATOR NOTES:\n{operator_notes.strip()}"
     messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
     if context:
         messages.append({"role": "user", "content": f"CONTEXT:\n{context}"})
-    messages.append({"role": "user", "content": query})
+    messages.append({"role": "user", "content": images.user_content(query, image)})
     return messages
 
 
@@ -101,7 +106,7 @@ def request_messages(ctx: Context, found: list[ScoredChunk] | None = None) -> li
     """
     chunks = ctx.found if found is None else found
     context = format_context(chunks) if chunks else None
-    return build_messages(ctx.query, ctx.operator_notes, context)
+    return build_messages(ctx.query, ctx.operator_notes, context, ctx.image)
 
 
 def _final_matches(text: str) -> list[re.Match[str]]:

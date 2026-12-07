@@ -18,6 +18,7 @@ import { CostSplit } from './Receipt.tsx'
 import { Answer, Basis, ReceiptCard, WhyPanel } from './Explain.tsx'
 import { BreakItResult } from './BreakIt.tsx'
 import { CompareCard, type FixedView } from './Compare.tsx'
+import { ImageAttach, MAX_IMAGE_BYTES, SAMPLE_INVOICE_QUESTION } from './ImageAttach.tsx'
 import { inr, pct, seconds } from './results.ts'
 import { remember } from './history.ts'
 import { BASELINE, MEDIUM, NEUROROUTE } from './evidence.ts'
@@ -66,6 +67,8 @@ export default function Playground() {
   // spends a second, larger model call; it is off during break-it, which corrupts only NeuroRoute.
   const [compare, setCompare] = useState(false)
   const [fixedView, setFixedView] = useState<FixedView>({ kind: 'off' })
+  // An image question (added 7 Dec): the picture as a data URL, sent with the next question.
+  const [image, setImage] = useState<string | null>(null)
   const [reply, setReply] = useState<ChatReply | null>(null)
   const [trace, setTrace] = useState<Trace | null>(null)
   const [loading, setLoading] = useState(false)
@@ -180,7 +183,7 @@ export default function Playground() {
     if (comparing) {
       // Sent next to the normal request, not after it, so neither waits for the other.
       const fixedController = new AbortController()
-      askFixedPipeline(questionToRun, fixedController.signal)
+      askFixedPipeline(questionToRun, fixedController.signal, image)
         .then((fixedReply) => fetchTrace(fixedReply.trace_id, fixedController.signal))
         .then((fixedTrace) => setFixedView({ kind: 'ok', trace: fixedTrace }))
         .catch((err: unknown) => setFixedView({ kind: 'error', reason: err instanceof Error ? err.message : 'request failed' }))
@@ -188,7 +191,7 @@ export default function Playground() {
 
     try {
       const controller = new AbortController()
-      const response = await sendChat([{ role: 'user', content: questionToRun }], preferenceToRun, controller.signal, breakIt)
+      const response = await sendChat([{ role: 'user', content: questionToRun }], preferenceToRun, controller.signal, breakIt, image)
       setReply(response)
 
       // Fetch full trace for replay
@@ -202,7 +205,7 @@ export default function Playground() {
     } finally {
       setLoading(false)
     }
-  }, [question, preference, breakIt, compare, loading])
+  }, [question, preference, breakIt, compare, image, loading])
 
   const handleJudgeQuestion = useCallback(async () => {
     if (loading) return
@@ -399,6 +402,7 @@ export default function Playground() {
             </div>
             <button type="button" onClick={() => void handleJudgeQuestion()} disabled={loading} className="text-xs text-accent underline underline-offset-4">Try a held-out benchmark question</button>
           </div>
+          <ImageAttach image={image} onChange={setImage} disabled={loading} maxBytes={MAX_IMAGE_BYTES} onSample={() => setQuestion(SAMPLE_INVOICE_QUESTION)} />
           {examples.length > 0 && <div className="mt-3 flex gap-2 overflow-x-auto pb-1">{examples.slice(0, 4).map((ex) => <button key={ex.id} type="button" onClick={() => handleExampleClick(ex)} disabled={loading} className="max-w-[18rem] shrink-0 truncate rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400 hover:border-accent hover:text-accent">{ex.question}</button>)}</div>}
           {error && <div role="alert" className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</div>}
         </section>
@@ -563,6 +567,11 @@ function AnswerReceiptDisplay({
           <div className="flex flex-wrap items-center gap-3 text-sm">
             {/* Confidence / Safety badge */}
             {!reply.handoff && <ConfidenceSafetyBadge breakIt={breakIt} trace={trace} />}
+            {trace?.analysis.modality === 'image' && (
+              <span title="The confidence model learned from text questions only, so this score is less reliable for a picture; the second model's check looked at the picture too." className="rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-700 dark:text-amber-300">
+                Image question: confidence not tuned for pictures
+              </span>
+            )}
 
             {/* Latency */}
             {totals && (

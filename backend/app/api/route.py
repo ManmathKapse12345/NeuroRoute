@@ -8,6 +8,7 @@ Playground's engineer pane does. For an example question the answer may be its r
 
 from fastapi import APIRouter, HTTPException, Request
 
+from app import images
 from app.api.guards import SPEND_CAP_MESSAGE, limiter, rate_limit
 from app.chaos import CHAOS_HEADER, chaos_from_header
 from app.recorded import Recordings, answer
@@ -23,7 +24,7 @@ async def route_question(request: Request, body: RouteRequest) -> RouteResponse:
     """Answer one question. The trace is at GET /v1/traces/{trace_id}."""
     services: Services = request.app.state.services
     if body.image_b64 is not None:
-        raise HTTPException(status_code=400, detail="Images aren't supported yet.")
+        body.image_b64 = checked_image(body, services)
     body.chaos = body.chaos or chaos_from_header(request.headers.get(CHAOS_HEADER))
     trace = await answer(body, services, request.app.state.recordings)
     if trace is None:
@@ -45,6 +46,17 @@ async def route_question(request: Request, body: RouteRequest) -> RouteResponse:
         handoff_reason=trace.handoff_reason,
         pii_masked=trace.pii_masked,
     )
+
+
+def checked_image(body: RouteRequest, services: Services) -> str:
+    """The request's picture as a checked data URL, or a 400 (app/images.py)."""
+    if body.mode in ("fixed_S_rag", "fixed_M_rag"):
+        raise HTTPException(400, "Only the large model reads images: use a fixed_L mode.")
+    try:
+        assert body.image_b64 is not None
+        return images.to_data_url(body.image_b64, services.settings.policy.images.max_bytes)
+    except images.ImageError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
 
 @router.get("/v1/traces/{trace_id}")

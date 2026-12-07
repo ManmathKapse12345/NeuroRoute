@@ -24,6 +24,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from app import images
 from app.executor.graph import Context, NodeResult
 from app.providers.client import ProviderClient
 from app.rag.retriever import format_context
@@ -61,8 +62,10 @@ def build_verify_messages(
     context: str | None,
     tool_results: list[str],
     answer: str,
+    image: str | None = None,
 ) -> list[dict[str, Any]]:
-    """The check's request: the blueprint's instruction, then the labelled blocks."""
+    """The check's request: the blueprint's instruction, then the labelled blocks. An image
+    question's picture goes with them, so the check sees what the answer was written from."""
     blocks = [f"QUESTION:\n{query}"]
     if operator_notes and operator_notes.strip():
         blocks.append(f"OPERATOR NOTES:\n{operator_notes.strip()}")
@@ -73,7 +76,7 @@ def build_verify_messages(
     blocks.append(f"PROPOSED ANSWER:\n{answer}")
     return [
         {"role": "system", "content": VERIFY_SYSTEM},
-        {"role": "user", "content": "\n\n".join(blocks)},
+        {"role": "user", "content": images.user_content("\n\n".join(blocks), image)},
     ]
 
 
@@ -83,7 +86,7 @@ def verify_messages(ctx: Context) -> list[dict[str, Any]] | None:
         return None
     context = format_context(ctx.found) if ctx.found else None
     return build_verify_messages(
-        ctx.query, ctx.operator_notes, context, ctx.tool_results, ctx.answer
+        ctx.query, ctx.operator_notes, context, ctx.tool_results, ctx.answer, ctx.image
     )
 
 

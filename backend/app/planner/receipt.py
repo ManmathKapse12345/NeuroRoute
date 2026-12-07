@@ -27,11 +27,13 @@ def fixed_pipeline_cost(
     query_vector: np.ndarray,
     services: Services,
     projector: Projector,
+    image: str | None = None,
 ) -> float:
-    """Estimated USD for this question on Fixed-L+RAG: one L call with context and the tool."""
+    """Estimated USD for this question on Fixed-L+RAG: one L call with context and the tool
+    (and the picture, for an image question)."""
     found = services.retriever.search(query_vector)
     context = format_context(found) if found else None
-    messages = build_messages(query, operator_notes, context)
+    messages = build_messages(query, operator_notes, context, image)
     return projector.call("L", "L", messages, [CALCULATE_TOOL]).cost_usd
 
 

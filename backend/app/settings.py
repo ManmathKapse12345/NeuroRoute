@@ -168,6 +168,11 @@ class ApiPolicy(_Config):
     rate_limit: str  # slowapi syntax, e.g. "10/minute"
 
 
+class ImagesPolicy(_Config):
+    max_bytes: int = Field(ge=1)  # the largest picture accepted (blueprint 13: 2 MB)
+    tokens_estimate: int = Field(ge=0)  # assumed prompt tokens per picture, for budgets only
+
+
 class ActivityPolicy(_Config):
     window: int = Field(ge=1)  # traces the Activity totals cover, newest first
     feed: int = Field(ge=1)  # rows in the Activity feed
@@ -265,6 +270,7 @@ class PolicyConfig(_Config):
     calculator: CalculatorPolicy
     chunking: ChunkingPolicy
     api: ApiPolicy
+    images: ImagesPolicy
     activity: ActivityPolicy
     savings: SavingsPolicy
     node_timeout_s: NodeTimeouts

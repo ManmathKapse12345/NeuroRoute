@@ -29,6 +29,10 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   asks the same question of the large model + handbook too (`POST /v1/route` with
 >   `mode: "fixed_L_rag"`) and shows both answers, costs (estimated) and times (measured). It is
 >   one question at a time, ungraded; the 90-question comparison stays the benchmark's.
+>   Also added 7 Dec, **built, not yet measured:** image questions. One PNG, JPEG or WebP picture
+>   (up to 2 MB) goes with a question; only the large model reads pictures, so it answers, and the
+>   second-model check sees the picture too. The benchmark has no image questions, and the
+>   confidence model was fitted on text only, so image answers are labelled as such.
 > - **Next:** a check that catches wrong numbers without stopping right answers (the break-it
 >   test caught 0 of 90 corrupted answers; the number check caught 45 but cost more on real
 >   questions), and measuring the endpoint and the UI on real traffic.
@@ -186,7 +190,9 @@ not used (`X-NeuroRoute-Note: single-turn`). Email addresses and phone-like valu
 question and system notes before routing and trace storage. This is a limited regex heuristic, not a
 complete privacy filter. High-risk topics and recognized account-takeover requests get a fixed
 refusal asking the customer to contact a qualified person; the demo does not connect to a staffed
-human-transfer system. Streaming, images and client-supplied tools get a 400 in OpenAI's error
+human-transfer system. One picture may go in the last user message as an `image_url` part with a
+`data:` URL (PNG, JPEG or WebP, up to 2 MB); a web link is refused, so the server never fetches an
+address someone else chose. Streaming and client-supplied tools get a 400 in OpenAI's error
 format. The public demo takes any API key and is protected by a limit of 10 requests a minute per
 IP, 4,000 characters per question and a daily spending cap.
 
@@ -270,6 +276,7 @@ python bench/number_check.py trial                         # 7 Dec: number check
 python bench/number_check.py estimate                      # its two runs: cache misses and projected spend (no calls)
 python bench/number_check.py run break_it                  # live, spends credit: break-it with the check on (also: run balanced)
 python bench/estimate_check.py                             # 7 Dec: how well the savings estimate sorts the 90 test questions (no model calls)
+python scripts/make_demo_invoice.py                        # 7 Dec: redraws the made-up demo invoice (Pillow, dev only)
 ```
 
 `bench/analyze.py` writes [`bench/results/results.json`](bench/results/results.json), its
@@ -302,8 +309,14 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
 ## Limitations
 
 - **One question at a time.** The chat endpoint answers the last user message; earlier turns are
-  not used yet, and the reply says so (`X-NeuroRoute-Note: single-turn`). Text only, in English,
-  without streaming or web search.
+  not used yet, and the reply says so (`X-NeuroRoute-Note: single-turn`). In English, without
+  streaming or web search.
+- **Pictures are sent as they are.** Masking reads text only, so an email address or phone number
+  inside an attached image reaches the large model and the second-model check unmasked. Image calls
+  are never cached and the picture is not saved in the trace. Image questions are not in the
+  benchmark, the confidence model was fitted on text questions, and each picture's size in tokens is
+  assumed (1,500, `policy.yaml` images.tokens_estimate) when a budget is projected; the real call is
+  priced from the provider's usage figures.
 - **A small benchmark.** 150 questions about one made-up company's handbook, so the intervals are
   wide (for example −4.4 to +4.4 points for the headline accuracy difference). The start estimate
   and the confidence model learn from the 60 calibration questions only.

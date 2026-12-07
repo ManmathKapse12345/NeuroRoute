@@ -18,7 +18,6 @@ The SDK's own retries are switched off, so the rule above is the only retry logi
 """
 
 import asyncio
-import json
 import logging
 import random
 import time
@@ -34,6 +33,7 @@ from openai import AsyncOpenAI
 from openai.types.chat import ChatCompletion
 from pydantic import BaseModel
 
+from app import images
 from app.providers.cache import ResponseCache, cache_key
 from app.providers.pricing import cost_usd, estimate_tokens, price_for
 from app.schemas import Effort, Role
@@ -196,7 +196,10 @@ class ProviderClient:
         messages, tools = request.messages, request.tools
         params = self._request_params(spec, request.effort, request.response_format)
         key = cache_key(spec.provider, spec.model, messages, params, tools, sample=request.sample)
-        hit = await self._cache.get(key)
+        # A call with a picture is never cached: the picture would be written to disk, and it may
+        # hold personal details the text masking can't see (app/images.py).
+        cacheable = images.count(messages) == 0
+        hit = await self._cache.get(key) if cacheable else None
         if hit is not None:
             # Rebuilt the way the SDK builds live responses: without strict validation, so a
             # provider-specific value (Groq via OpenRouter sends service_tier "on_demand") that the
@@ -237,6 +240,8 @@ class ProviderClient:
             break
 
         result = self._result(role, spec, key, messages, completion, latency_ms, False, attempts)
+        if not cacheable:
+            return result
         await self._cache.put(
             key,
             provider=spec.provider,
@@ -326,7 +331,12 @@ class ProviderClient:
         usage = completion.usage
         if usage is None:
             per_token = self._settings.policy.usage_estimate.chars_per_token
-            tokens_in = estimate_tokens(json.dumps(messages, ensure_ascii=False), per_token)
+            tokens_in = images.prompt_tokens(
+                messages,
+                None,
+                chars_per_token=per_token,
+                image_tokens=self._settings.policy.images.tokens_estimate,
+            )
             tokens_out = estimate_tokens(text + "".join(t.arguments for t in tool_calls), per_token)
             reasoning_tokens = 0
         else:

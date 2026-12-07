@@ -105,7 +105,7 @@ function placesWords(sources: (keyof typeof PLACE_WORDS)[]): string {
   return names.length <= 1 ? (names[0] ?? 'any source') : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`
 }
 
-function describe(record: NodeRecord, round: RoundRecord): Omit<StepData, 'record' | 'tip' | 'phase'> {
+function describe(record: NodeRecord, round: RoundRecord, image = false): Omit<StepData, 'record' | 'tip' | 'phase'> {
   const model = modelName(record.model) + (record.fallback_from ? ' (fallback)' : '')
   switch (record.type) {
     case 'analyze':
@@ -117,7 +117,8 @@ function describe(record: NodeRecord, round: RoundRecord): Omit<StepData, 'recor
     case 'generate': {
       const tier = record.tier ?? round.plan.tier
       const effort = round.plan.effort === 'high' ? ' · thinking harder' : ''
-      return { title: `${TIER_WORDS[tier]} answered`, detail: model + effort, tier }
+      // An image question (added 7 Dec): the picture went to this model with the text.
+      return { title: `${TIER_WORDS[tier]} answered${image ? ' · with image' : ''}`, detail: model + effort, tier }
     }
     case 'sample':
       return { title: 'Asked again', detail: model, tier: record.tier ?? round.plan.tier }
@@ -125,7 +126,7 @@ function describe(record: NodeRecord, round: RoundRecord): Omit<StepData, 'recor
       return { title: 'Calculator', detail: record.summary, tier: null }
     case 'verify':
       return record.status === 'ok'
-        ? { title: `Second model said: ${record.summary}`, detail: model, tier: null }
+        ? { title: `Second model said: ${record.summary}`, detail: model + (image ? ' · saw the image' : ''), tier: null }
         : { title: 'Second-model check', detail: record.summary, tier: null }
     case 'finalize': {
       const untraced = untracedWords(round)
@@ -192,7 +193,7 @@ export function buildGraph(trace: Trace): { nodes: StepNode[]; edges: BuiltInEdg
         position: { x: at, y: y - STEP_HEIGHT / 2 },
         width: STEP_WIDTH,
         height: STEP_HEIGHT,
-        data: { record, ...describe(record, round), tip: tooltip(record), phase: 'done' },
+        data: { record, ...describe(record, round, trace.analysis.modality === 'image'), tip: tooltip(record), phase: 'done' },
       })
       for (const dep of record.deps) {
         const from = roundOf.get(dep)

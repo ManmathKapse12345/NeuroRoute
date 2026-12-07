@@ -43,6 +43,12 @@ chunking: {window_tokens: 400, overlap_tokens: 60}
 # 4,000-character input cap is part of the request schema (RouteRequest in schemas.py).
 api: {rate_limit: "10/minute"}
 
+# Image questions (strategy row 20; added 2026-12-07, app/images.py). max_bytes is the blueprint's
+# 2 MB cap (section 13). tokens_estimate is ASSUMED: what one picture is taken to cost in prompt
+# tokens when a budget is projected, because base64 length says nothing about it. It only sizes the
+# budget guard; real calls are priced from the provider's usage figures.
+images: {max_bytes: 2000000, tokens_estimate: 1500}
+
 # Activity page and savings estimate (added 2026-12-07; no model calls). Activity totals cover the
 # newest `window` saved traces; the feed lists `feed` of them. The estimate accepts at most
 # `max_questions` past questions per request.

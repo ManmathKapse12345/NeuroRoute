@@ -14,6 +14,7 @@ example's recorded run instead (DEMO_FORCE_RECORDED=1, or the spend cap), the ch
 """
 
 import argparse
+import base64
 import json
 import re
 import sys
@@ -470,6 +471,37 @@ def check_compare(api: Api) -> tuple[bool, str]:
     return ok, detail
 
 
+# The image moment (added 7 Dec): a made-up invoice drawn by scripts/make_demo_invoice.py, and the
+# question the Playground's "Use a sample invoice" button fills in.
+INVOICE_FILE = REPO / "frontend" / "public" / "demo" / "acme-invoice.png"
+IMAGE_QUESTION = "Why is this invoice more than the Pro price?"
+
+
+def check_image(api: Api) -> tuple[bool, str]:
+    """Image question (strategy row 20): only the large model answers, the second-model check
+    runs on it, and the saved trace holds no picture. The answer's wording is not graded."""
+    picture = base64.b64encode(INVOICE_FILE.read_bytes()).decode("ascii")
+    reply = api.request("/v1/route", {"query": IMAGE_QUESTION, "image_b64": picture})
+    trace = api.request(f"/v1/traces/{reply['trace_id']}")
+    tiers = sorted({r["plan"]["tier"] for r in trace.get("rounds", [])})
+    checks = [n.get("status") for n in nodes(trace, "verify")]
+    stored = "base64," in json.dumps(trace)
+    ok = (
+        trace.get("analysis", {}).get("modality") == "image"
+        and tiers == ["L"]
+        and "ok" in checks
+        and bool(reply.get("answer"))
+        and not stored
+    )
+    cost = trace.get("totals", {}).get("cost_usd")
+    detail = (
+        f"modality {trace.get('analysis', {}).get('modality')}, tiers {tiers}, "
+        f"second-model checks {checks or 'none'}, cost ${cost} (estimated); "
+        f"picture in the saved trace: {'yes' if stored else 'no'}"
+    )
+    return ok, detail
+
+
 def check_savings(api: Api) -> tuple[bool, str]:
     """Your savings (added 7 Dec): /v1/estimate sorts the example questions and prices a month,
     labelled projected, beside the committed sorting check (measured)."""
@@ -518,6 +550,7 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("A", "Activity totals labelled; the public run list has no question text", check_activity),
     ("S", "Savings estimate from pasted questions, projected, beside its check", check_savings),
     ("C", "Side by side: the fixed run is large-model only and kept out of totals", check_compare),
+    ("I", "Image question: large model answers, double-checked, picture not saved", check_image),
 ]
 
 

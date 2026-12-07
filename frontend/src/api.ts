@@ -50,7 +50,15 @@ export async function sendChat(
   preference: Preference,
   signal: AbortSignal,
   breakSmall = false,
+  image: string | null = null,
 ): Promise<ChatReply> {
+  // An image question (added 7 Dec): the picture rides in the last user message as OpenAI's
+  // image_url part, with a data: URL, exactly as Priya's own app would send it.
+  const messages = image === null
+    ? turns
+    : turns.map((turn, n) => n === turns.length - 1
+      ? { role: turn.role, content: [{ type: 'text', text: turn.content }, { type: 'image_url', image_url: { url: image } }] }
+      : turn)
   const response = await fetch(`${API_URL}/v1/chat/completions`, {
     method: 'POST',
     // The break-it demo (blueprint 18): the API corrupts every small-model answer on purpose.
@@ -58,7 +66,7 @@ export async function sendChat(
       'Content-Type': 'application/json',
       ...(breakSmall ? { 'X-NeuroRoute-Chaos': 'break-small' } : {}),
     },
-    body: JSON.stringify({ model: `neuroroute-${preference}`, messages: turns }),
+    body: JSON.stringify({ model: `neuroroute-${preference}`, messages }),
     signal,
   })
   const body: unknown = await response.json().catch(() => null)
@@ -231,11 +239,11 @@ export type RouteResponse = components['schemas']['RouteResponse']
  * time, which is Priya's pipeline today. The Playground's side-by-side compare (added 7 Dec) sends
  * it next to the normal request; the API keeps these runs out of the Activity totals.
  */
-export async function askFixedPipeline(question: string, signal: AbortSignal): Promise<RouteResponse> {
+export async function askFixedPipeline(question: string, signal: AbortSignal, image: string | null = null): Promise<RouteResponse> {
   const response = await fetch(`${API_URL}/v1/route`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: question, mode: 'fixed_L_rag' }),
+    body: JSON.stringify({ query: question, mode: 'fixed_L_rag', ...(image ? { image_b64: image } : {}) }),
     signal,
   })
   const body: unknown = await response.json().catch(() => null)

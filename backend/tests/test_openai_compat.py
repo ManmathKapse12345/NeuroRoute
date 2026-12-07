@@ -123,7 +123,7 @@ def test_system_messages_become_operator_notes_and_earlier_turns_are_noted(make_
                 ]
             },
             "messages",
-            "Images",
+            "web links aren't fetched",
         ),
         ({"messages": [{"role": "system", "content": "Be brief."}]}, "messages", "user message"),
         ({"messages": [{"role": "user", "content": "x" * 4001}]}, "messages", "4,000"),

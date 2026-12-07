@@ -21,6 +21,7 @@ from scripts.demo_check import (
     check_handbook,
     check_handoff,
     check_heldout_judge,
+    check_image,
     check_number_check,
     check_receipts,
     check_recorded,
@@ -393,3 +394,27 @@ def test_compare_check_wants_a_large_model_run_kept_apart():
     assert not check_compare(CompareApi("fixed_L_rag", "answer"))[0]  # counted as a question
     assert not check_compare(CompareApi("adaptive", "fixed"))[0]
     assert not check_compare(CompareApi("fixed_L_rag", "fixed", tier="S"))[0]
+
+
+def test_image_check_wants_a_double_checked_large_model_answer_without_the_picture():
+    class ImageApi(Api):
+        def __init__(self, trace: dict[str, Any]) -> None:
+            super().__init__("http://test")
+            self.trace_body = trace
+
+        def request(self, path, body=None, extra=None):
+            if path == "/v1/route":
+                assert body is not None and body["image_b64"]
+                return {"trace_id": "i1", "answer": "Extra users and GST."}
+            return self.trace_body
+
+    def image_trace(tier: str = "L", verify: bool = True, **extra: Any) -> dict[str, Any]:
+        run = trace(tier=tier)
+        if verify:
+            run["rounds"][0]["nodes"].append({"type": "verify", "status": "ok"})
+        return {**run, "analysis": {"modality": "image"}, "totals": {"cost_usd": 0.01}, **extra}
+
+    assert check_image(ImageApi(image_trace()))[0]
+    assert not check_image(ImageApi(image_trace(tier="S")))[0]
+    assert not check_image(ImageApi(image_trace(verify=False)))[0]
+    assert not check_image(ImageApi(image_trace(query="data:image/png;base64,AAAA")))[0]

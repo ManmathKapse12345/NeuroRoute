@@ -52,6 +52,7 @@ class Context:
     sample_answer: str | None = None  # set by sample: a second answer, for the agreement signal
     sample_final: str | None = None
     chaos: bool = False  # the break-it switch: corrupt tier-S answers (app/chaos.py)
+    image: str | None = None  # the question's picture as a data URL (app/images.py), never stored
 
     def new_answer(self) -> None:
         """Forget the previous round's answer, before a round that writes its own."""

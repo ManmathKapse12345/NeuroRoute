@@ -69,6 +69,12 @@ datasets and services. This file is updated in the same commit that adds each on
   adds no dependency; it reuses the benchmark's fixed_L_rag pipeline through the existing
   `/v1/route` endpoint. Testing it locally spent about $0.01.
 
+- Image questions (7 Dec 2026: `app/images.py`, the planner, message, budget and cache changes,
+  `ImageAttach.tsx`, `scripts/make_demo_invoice.py` and demo check I) were written by Claude Code
+  from the plan I approved on 7 Dec 2026. Which models take images was checked on OpenRouter's
+  model listings that day. The demo invoice is made up and drawn with Pillow (a dev-only
+  dependency, already installed with the backend). Testing it locally spent about $0.02.
+
 - A judge-style review of the project (5 Dec 2026) was run by Claude Code at my request. The two
   fixes I approved from it were written by Claude Code: the added comparisons in `results.json`
   (`bench/analyze.py --add-checks`, no new model calls), the medium-model and second-model sections

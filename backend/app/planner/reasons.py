@@ -37,6 +37,12 @@ def build_reasons(trace: Trace, weak_support: float, start_bar: float) -> list[s
         lines.append(
             "Break-it demo: the small model went first, and its answers were corrupted on purpose."
         )
+    elif trace.analysis.modality == "image":
+        # The picture decides the first model, whatever the estimate said (planner/compiler.py),
+        # so quoting the estimate here would give the wrong reason.
+        lines.append(
+            "It has a picture, and only the large model can read pictures, so it went first."
+        )
     else:
         if estimate is not None and estimate.knn_used:
             lines.append(_start_line(estimate, start_bar))

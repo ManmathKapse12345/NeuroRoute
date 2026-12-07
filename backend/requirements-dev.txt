@@ -9,3 +9,6 @@ ruff==0.17.6
 # the frozen weights from data/confidence.json with NumPy. Brings scipy, joblib, threadpoolctl,
 # narwhals and cloudpickle.
 scikit-learn==1.9.1
+# Draws the demo invoice for the image-question moment (added 7 Dec): scripts/make_demo_invoice.py.
+# The API never imports it; the picture is committed in frontend/public/demo/.
+Pillow==13.0.0

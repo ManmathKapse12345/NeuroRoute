@@ -11,10 +11,13 @@ Priya changes only `base_url` (and any api_key) in her OpenAI client. NeuroRoute
 - adds X-NeuroRoute-Trace and cost/tier headers, plus handoff, masking, and recorded-run headers
   when applicable (app/recorded.py).
 
-Streaming, client-supplied tools (NeuroRoute brings its own calculator), images and unknown model
-names get a 400 in OpenAI's error format, so the SDK raises its usual BadRequestError. Sampling
-parameters such as temperature are accepted and ignored: the planner chooses them. Any bearer
-token is accepted for now; the guards protect the public demo (real auth is future work).
+The last user message may carry one picture as an image_url part with a data: URL (added
+2026-12-07, app/images.py); a web link is refused, so the server never fetches an address someone
+else chose. Streaming, client-supplied tools (NeuroRoute brings its own calculator), other image
+formats and unknown model names get a 400 in OpenAI's error format, so the SDK raises its usual
+BadRequestError. Sampling parameters such as temperature are accepted and ignored: the planner
+chooses them. Any bearer token is accepted for now; the guards protect the public demo (real auth
+is future work).
 """
 
 from typing import Any
@@ -23,6 +26,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app import images
 from app.api.guards import SPEND_CAP_MESSAGE, limiter, openai_error, rate_limit
 from app.chaos import CHAOS_HEADER, chaos_from_header
 from app.recorded import answer
@@ -88,13 +92,16 @@ async def chat_completions(request: Request, body: ChatCompletionRequest) -> JSO
     if body.model not in MODELS:
         message = f"Unknown model {body.model!r}. Use one of: {', '.join(MODELS)}."
         return openai_error(400, message, param="model", code="model_not_found")
-    if any(_has_image(m.content) for m in body.messages):
-        return openai_error(400, "Images aren't supported yet.", param="messages")
     users = [i for i, m in enumerate(body.messages) if m.role == "user"]
     if not users:
         return openai_error(400, "Send at least one user message.", param="messages")
 
     last = users[-1]
+    services: Services = request.app.state.services
+    try:
+        image = _image(body.messages[last].content, services.settings.policy.images.max_bytes)
+    except images.ImageError as e:
+        return openai_error(400, str(e), param="messages")
     notes = [_text(m.content) for m in body.messages if m.role in _INSTRUCTION_ROLES]
     ignored = [
         m for i, m in enumerate(body.messages) if i != last and m.role not in _INSTRUCTION_ROLES
@@ -105,12 +112,12 @@ async def chat_completions(request: Request, body: ChatCompletionRequest) -> JSO
             system="\n\n".join(n for n in notes if n) or None,
             preference=MODELS[body.model],
             chaos=chaos_from_header(request.headers.get(CHAOS_HEADER)),
+            image_b64=image,
         )
     except ValidationError:
         message = "The last user message must have between 1 and 4,000 characters."
         return openai_error(400, message, param="messages")
 
-    services: Services = request.app.state.services
     trace = await answer(route_request, services, request.app.state.recordings)
     if trace is None:
         return openai_error(
@@ -153,5 +160,21 @@ def _text(content: str | list[dict[str, Any]] | None) -> str:
     return "\n".join(str(p.get("text", "")) for p in parts if p.get("type") == "text")
 
 
-def _has_image(content: str | list[dict[str, Any]] | None) -> bool:
-    return isinstance(content, list) and any(p.get("type") in _IMAGE_PARTS for p in content)
+def _image(content: str | list[dict[str, Any]] | None, max_bytes: int) -> str | None:
+    """The message's picture as a checked data URL, None when it has none. One picture per
+    question, sent as OpenAI's image_url part with a data: URL."""
+    if not isinstance(content, list):
+        return None
+    parts = [p for p in content if p.get("type") in _IMAGE_PARTS]
+    if not parts:
+        return None
+    if len(parts) > 1:
+        raise images.ImageError("Send one image per question.")
+    part = parts[0]
+    url = part.get("image_url")
+    url = url.get("url") if isinstance(url, dict) else url
+    if part.get("type") != "image_url" or not isinstance(url, str):
+        raise images.ImageError("Send the image as an image_url part with a data: URL.")
+    if not url.startswith("data:"):
+        raise images.ImageError("Send the image itself as a data: URL; web links aren't fetched.")
+    return images.to_data_url(url, max_bytes)

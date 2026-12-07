@@ -112,6 +112,12 @@ def initial_plan(
         tier = "S"
         reasons.append("Break-it demo: it starts on the small model, whose answers are corrupted.")
 
+    # Only the large model reads pictures (app/images.py), so an image question starts there,
+    # whatever the estimate or the break-it switch said; the ladder never moves it down.
+    if analysis.modality == "image":
+        tier = "L"
+        reasons.append("It has a picture, and only the large model can read pictures.")
+
     effort = DEFAULT_EFFORT[tier]
     if tier == "M" and analysis.reasoning_depth >= policy.effort.m_high_from_depth:
         effort = "high"

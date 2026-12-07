@@ -98,6 +98,7 @@ async def route(
         query_vector=query_vector,
         benchmark=benchmark,
         chaos=request.chaos == "break-small" and request.mode == "adaptive",
+        image=request.image_b64,  # a data URL, checked by the API (app/images.py)
     )
     if request.mode == "adaptive":
         done = await _adaptive(request, services, analysis, probe, ctx, clock, records, walk)
@@ -130,7 +131,12 @@ async def route(
         start_bar = policy.start_tier[request.preference]
         reasons = build_reasons(trace, policy.signals.weak_support, start_bar)
         fixed_usd = fixed_pipeline_cost(
-            request.query, request.system, query_vector, services, done.projector
+            request.query,
+            request.system,
+            query_vector,
+            services,
+            done.projector,
+            request.image_b64,
         )
         rate = services.settings.prices.usd_inr.rate
         trace.receipt = build_receipt(trace.totals.cost_usd, fixed_usd, rate, reasons)

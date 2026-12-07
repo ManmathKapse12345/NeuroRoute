@@ -20,12 +20,12 @@ the median measured by bench/calibrate.py (data/confidence.json), or policy.yaml
 there is no measurement. Prompt tokens are estimated from the request's text.
 """
 
-import json
 from typing import Any
 
+from app import images
 from app.confidence.model import Medians
 from app.executor.graph import Clock, Projection
-from app.providers.pricing import cost_usd, estimate_tokens, price_for
+from app.providers.pricing import cost_usd, price_for
 from app.schemas import Budget, Effort, NodeRecord, Role, StopReason, Tier
 from app.settings import ProjectionKey, Settings
 
@@ -97,8 +97,13 @@ class Projector:
         tools: list[dict[str, Any]] | None = None,
     ) -> Projection:
         """One call of `role` with this prompt, projected with the medians for `key`."""
-        text = json.dumps([messages, tools or []], ensure_ascii=False)
-        tokens_in = estimate_tokens(text, self._settings.policy.usage_estimate.chars_per_token)
+        policy = self._settings.policy
+        tokens_in = images.prompt_tokens(
+            messages,
+            tools,
+            chars_per_token=policy.usage_estimate.chars_per_token,
+            image_tokens=policy.images.tokens_estimate,
+        )
         return self._projection(role, key, tokens_in)
 
     def verify_before_answer(self) -> Projection:
