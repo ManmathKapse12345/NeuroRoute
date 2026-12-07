@@ -40,6 +40,11 @@ export default function App() {
   const route = currentRoute()
   const name = PAGES.find((p) => p.path === route.path)?.name ?? 'Receipt'
   const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches)
+  const desktop = useDesktop()
+  // On a computer a closed sidebar stays as a strip of icons with the toggle on top; on a phone
+  // it slides away completely, and the top bar's button brings it back.
+  const rail = desktop && !sidebarOpen
+  const toggle = () => setSidebarOpen((open) => !open)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       return localStorage.getItem('neuroroute-theme') === 'light' ? 'light' : 'dark'
@@ -73,31 +78,22 @@ export default function App() {
         <aside
           id="workspace-nav"
           aria-label="Workspace navigation"
-          aria-hidden={!sidebarOpen}
-          inert={!sidebarOpen}
-          className={`fixed inset-y-0 left-0 z-50 flex w-60 shrink-0 flex-col border-r border-slate-800 bg-slate-950 transition-[transform,width] duration-200 motion-reduce:transition-none md:sticky md:top-0 md:z-30 md:h-screen md:translate-x-0 md:overflow-hidden ${sidebarOpen ? 'translate-x-0 md:w-60' : '-translate-x-full border-r-0 md:w-0'}`}
+          aria-hidden={!sidebarOpen && !desktop}
+          inert={!sidebarOpen && !desktop}
+          className={`fixed inset-y-0 left-0 z-50 flex w-60 shrink-0 flex-col border-r border-slate-800 bg-slate-950 transition-[transform,width] duration-200 motion-reduce:transition-none md:sticky md:top-0 md:z-30 md:h-screen md:translate-x-0 md:overflow-hidden ${sidebarOpen ? 'translate-x-0 md:w-60' : '-translate-x-full md:w-16'}`}
         >
-          <BrandLink />
-          <div className="px-3 pt-3"><div className="flex items-center gap-2.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-2" title="An illustrative customer: the support assistant in this demo is simulated">
+          <BrandRow rail={rail} open={sidebarOpen} onToggle={toggle} />
+          <div className={`px-3 pt-3 ${rail ? 'hidden' : ''}`}><div className="flex items-center gap-2.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-2" title="An illustrative customer: the support assistant in this demo is simulated">
             <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-md bg-slate-800 text-xs font-semibold text-slate-200">A</span>
             <span className="min-w-0 leading-tight"><span className="block text-sm font-medium">Acme Cloud</span><span className="block text-[11px] text-slate-500">demo workspace · SIMULATED</span></span>
           </div></div>
-          <PageLinks route={route} />
+          <PageLinks route={route} rail={rail} />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
             <div className="mx-auto flex min-h-16 max-w-[1600px] flex-wrap items-center gap-3 px-4 sm:px-6">
-              <button
-                type="button"
-                className="btn-quiet size-9 shrink-0 p-0"
-                aria-label={sidebarOpen ? 'Hide navigation sidebar' : 'Show navigation sidebar'}
-                aria-expanded={sidebarOpen}
-                aria-controls="workspace-nav"
-                title={sidebarOpen ? 'Hide navigation' : 'Show navigation'}
-                onClick={() => setSidebarOpen((open) => !open)}
-              >
-                <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
-              </button>
+              {/* Phones only: the sidebar slides away there, so this is how it comes back. */}
+              <span className="md:hidden"><NavToggle open={sidebarOpen} onToggle={toggle} /></span>
               <a className="flex items-center gap-2 font-semibold md:hidden" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />NeuroRoute</a>
               <p className="hidden text-base font-medium text-slate-100 md:block">{name}</p>
               <span className="ml-auto hidden text-xs text-slate-500 lg:inline">SNH’26 · AI track · SNH-AI-02</span>
@@ -124,24 +120,56 @@ export default function App() {
   )
 }
 
-function BrandLink() {
-  return <a href="/" className="flex h-16 shrink-0 items-center gap-2 border-b border-slate-800 px-5 font-semibold tracking-tight text-slate-100">
-    <img className="size-7 rounded-md" src="/favicon.svg" alt="" width="28" height="28" />
-    <span className="text-[15px] uppercase tracking-[0.12em]">NeuroRoute</span>
-    <span className="ml-auto text-xs font-normal text-slate-500">SNH’26</span>
-  </a>
+/** Whether the screen is computer-sized (the md breakpoint), kept current as the window resizes. */
+function useDesktop(): boolean {
+  const [desktop, setDesktop] = useState(() => window.matchMedia('(min-width: 768px)').matches)
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 768px)')
+    const update = () => setDesktop(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return desktop
 }
 
-function PageLinks({ route }: { route: ReturnType<typeof currentRoute> }) {
+function NavToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  return <button
+    type="button"
+    className="btn-quiet size-9 shrink-0 p-0"
+    aria-label={open ? 'Hide navigation sidebar' : 'Show navigation sidebar'}
+    aria-expanded={open}
+    aria-controls="workspace-nav"
+    title={open ? 'Hide navigation' : 'Show navigation'}
+    onClick={onToggle}
+  >
+    <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+  </button>
+}
+
+/** The sidebar's top row: the brand and the toggle, or only the toggle when it is a strip of icons. */
+function BrandRow({ rail, open, onToggle }: { rail: boolean; open: boolean; onToggle: () => void }) {
+  return <div className={`flex h-16 shrink-0 items-center gap-2 border-b border-slate-800 ${rail ? 'justify-center px-0' : 'pr-3 pl-5'}`}>
+    {!rail && <a href="/" className="flex min-w-0 flex-1 items-center gap-2 font-semibold tracking-tight text-slate-100">
+      <img className="size-7 rounded-md" src="/favicon.svg" alt="" width="28" height="28" />
+      <span className="text-[15px] uppercase tracking-[0.12em]">NeuroRoute</span>
+    </a>}
+    <NavToggle open={open} onToggle={onToggle} />
+  </div>
+}
+
+function PageLinks({ route, rail }: { route: ReturnType<typeof currentRoute>; rail: boolean }) {
   const active = (page: (typeof PAGES)[number]) => route.path === 'trace' ? page.path === '/traces' : page.path === route.path
   // Receipts saved in this browser (history.ts); the API has no public trace listing.
   const [saved] = useState(() => readHistory().length)
-  return <nav aria-label="Pages" className="flex flex-1 flex-col gap-5 px-3 py-5 text-sm">
+  return <nav aria-label="Pages" className={`flex flex-1 flex-col gap-5 py-5 text-sm ${rail ? 'px-2' : 'px-3'}`}>
     {GROUPS.map((group) => <div key={group}>
-      <p className="px-3 pb-1.5 text-xs text-slate-500">{group}</p>
-      <div className="flex flex-col gap-0.5">{PAGES.filter((page) => page.group === group).map((page) => <a key={page.path} href={page.path} aria-current={active(page) ? 'page' : undefined} className="flex items-center gap-3 rounded-lg px-3 py-2 text-slate-400 transition-colors hover:bg-slate-900 hover:text-slate-100 aria-[current=page]:bg-slate-800 aria-[current=page]:font-medium aria-[current=page]:text-slate-50">
-        <NavIcon name={page.name} />{page.name}
-        {page.name === 'Traces' && saved > 0 && <span className="ml-auto text-xs tabular-nums text-slate-500" title="Receipts saved in this browser">{saved}</span>}
+      {rail
+        ? <p className="mx-auto mb-1.5 h-px w-6 bg-slate-800" aria-hidden="true" />
+        : <p className="px-3 pb-1.5 text-xs text-slate-500">{group}</p>}
+      <div className="flex flex-col gap-0.5">{PAGES.filter((page) => page.group === group).map((page) => <a key={page.path} href={page.path} title={rail ? page.name : undefined} aria-current={active(page) ? 'page' : undefined} className={`flex items-center gap-3 rounded-lg py-2 text-slate-400 transition-colors hover:bg-slate-900 hover:text-slate-100 aria-[current=page]:bg-slate-800 aria-[current=page]:font-medium aria-[current=page]:text-slate-50 ${rail ? 'justify-center px-0' : 'px-3'}`}>
+        <NavIcon name={page.name} />
+        <span className={rail ? 'sr-only' : undefined}>{page.name}</span>
+        {!rail && page.name === 'Traces' && saved > 0 && <span className="ml-auto text-xs tabular-nums text-slate-500" title="Receipts saved in this browser">{saved}</span>}
       </a>)}</div>
     </div>)}
   </nav>
