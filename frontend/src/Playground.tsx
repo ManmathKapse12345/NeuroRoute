@@ -47,6 +47,15 @@ function replyFromTrace(trace: Trace): ChatReply {
  * Left: Chat + configuration. Center: Execution graph replay. Right: Step inspector.
  * On answer arrival: auto-fetch the trace and replay the actual execution graph.
  */
+/** Replay speeds: slow ones for walking a judge through each step, 4× to skim. */
+type Speed = 0.25 | 0.5 | 1 | 4
+const SPEEDS: [Speed, string][] = [
+  [0.25, '0.25× (slow)'],
+  [0.5, '0.5×'],
+  [1, '1× (real time)'],
+  [4, '4× (fast)'],
+]
+
 export default function Playground() {
   const [question, setQuestion] = useState('')
   const [preference, setPreference] = useState<'cost' | 'balanced' | 'quality'>('balanced')
@@ -57,6 +66,7 @@ export default function Playground() {
   const [error, setError] = useState<string | null>(null)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [showInspector, setShowInspector] = useState(true)
+  const [graphFullscreen, setGraphFullscreen] = useState(false)
   const [examples, setExamples] = useState<Example[]>([])
   const [judgeResult, setJudgeResult] = useState<GradeResponse | null>(null)
   const [preview, setPreview] = useState(false) // showing the recorded example run, not a live answer
@@ -65,7 +75,7 @@ export default function Playground() {
 
   // Replay clock state
   const [clockMs, setClockMs] = useState(0)
-  const [speed, setSpeed] = useState<1 | 4>(4)
+  const [speed, setSpeed] = useState<Speed>(4)
   const [playing, setPlaying] = useState(false)
   const animationRef = useRef<number | null>(null)
   const lastFrameRef = useRef(0)
@@ -104,6 +114,8 @@ export default function Playground() {
   // Animation loop for replay
   useEffect(() => {
     if (!playing || !trace) return
+    // Start timing afresh, so time spent paused (or before a speed change) is not replayed as a jump.
+    lastFrameRef.current = 0
 
     const animate = (timestamp: number) => {
       if (lastFrameRef.current === 0) {
@@ -227,6 +239,19 @@ export default function Playground() {
     setClockMs(value)
   }
 
+  // Full-screen graph: Esc closes it, and the page behind it does not scroll while it is open.
+  useEffect(() => {
+    if (!graphFullscreen) return
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setGraphFullscreen(false) }
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = overflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [graphFullscreen])
+
   // Determine layout mode based on screen width
   const [layoutMode, setLayoutMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop')
 
@@ -246,64 +271,8 @@ export default function Playground() {
   const hasTrace = trace !== null
   const traceEnded = clockMs >= traceDuration && traceDuration > 0
 
-  return (
-    <div className="workspace-page min-w-0">
-      <div className="mx-auto max-w-full py-2">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <PageHeading
-          title="Right-sized answers. A receipt every time."
-          subtitle="Ask Acme Cloud a support question, then see how NeuroRoute chose a plan, checked the answer, and recorded the request."
-        />
-          <span className="mb-1 inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-300 shadow-sm">
-            <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_var(--color-emerald-400)]" aria-hidden="true" />
-            Acme Cloud · support workspace
-          </span>
-        </div>
-
-        <HeadlineStrip />
-
-        {/* Keep the customer request and the engineer's trace in two clear work areas. */}
-        <section id="question" aria-label="Question" className="question-composer rounded-2xl border border-slate-700/80 bg-slate-900/80 p-4 shadow-xl shadow-black/10 sm:p-5">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold tracking-tight text-slate-100">Ask Acme Cloud</p>
-              <p className="mt-0.5 text-xs text-slate-400">Try a support question or choose a sample below.</p>
-            </div>
-            <span className="hidden rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-1 font-mono text-[10px] tracking-wide text-slate-500 sm:inline">OPENAI-COMPATIBLE</span>
-          </div>
-          <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
-            <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder="Ask a question about Acme Cloud…" rows={2} disabled={loading} className="min-h-14 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/10 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
-            <button type="submit" disabled={!question.trim() || loading} className="btn-primary min-w-40 self-end rounded-xl px-5 py-3 shadow-lg shadow-cyan-950/25">{loading ? 'Running…' : '▶ Run question'}</button>
-          </form>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Answer preference">
-              {(['cost', 'balanced', 'quality'] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={preference === p} onClick={() => setPreference(p)} className={`rounded-full border px-3 py-1.5 text-xs capitalize transition ${preference === p ? 'border-accent/70 bg-accent/10 text-accent shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_12%,transparent)]' : 'border-slate-700/80 text-slate-400 hover:border-slate-500 hover:text-slate-200'}`}>{p}</button>)}
-              <label className="flex items-center gap-2 rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400"><input type="checkbox" checked={breakIt} onChange={(e) => setBreakIt(e.target.checked)} className="accent-accent" /> Break-it demo</label>
-            </div>
-            <button type="button" onClick={() => void handleJudgeQuestion()} disabled={loading} className="text-xs text-accent underline underline-offset-4">Try a held-out benchmark question</button>
-          </div>
-          {examples.length > 0 && <div className="mt-3 flex gap-2 overflow-x-auto pb-1">{examples.slice(0, 4).map((ex) => <button key={ex.id} type="button" onClick={() => handleExampleClick(ex)} disabled={loading} className="max-w-[18rem] shrink-0 truncate rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400 hover:border-accent hover:text-accent">{ex.question}</button>)}</div>}
-          {error && <div role="alert" className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</div>}
-        </section>
-        {reply && preview && <PreviewBanner />}
-        {reply && <AnswerReceiptDisplay reply={reply} trace={trace} breakIt={breakIt} judgeResult={judgeResult} />}
-
-        <div className="grid min-w-0 content-start gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(18rem,0.82fr)]">
-          {/* CENTER PANEL: Execution Graph Replay */}
-          {(layoutMode === 'desktop' || layoutMode === 'tablet' || layoutMode === 'mobile') && (
-            <section className="flex flex-col min-h-0" style={{ minWidth: 0 }}>
-              <Panel
-                id="graph"
-                title="How this ran"
-                note={hasTrace
-                  ? traceEnded
-                    ? 'Replay complete. Drag the scrubber or click a step to inspect.'
-                    : `Replaying at ${speed}× — ${playing ? 'playing' : 'paused'}`
-                  : 'Run a question to see the execution graph'}
-                className="trace-panel flex-1 flex flex-col min-h-0"
-              >
-                <div className="relative h-80 min-h-[20rem] w-full">
-                  {hasTrace && trace?.handoff ? (
+  const graphCanvas = (
+    hasTrace && trace?.handoff ? (
                     <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-amber-800 dark:text-amber-200">
                       <p className="font-medium">Stopped — contact a person</p>
                       <p className="max-w-md text-sm text-slate-400">NeuroRoute stopped before a provider call. This demo has no staffed transfer integration.</p>
@@ -319,11 +288,10 @@ export default function Playground() {
                     <div className="flex h-full items-center justify-center text-slate-500">
                       <p className="text-center">No execution yet. Send a question to see the live trace.</p>
                     </div>
-                  )}
-                </div>
+                  )
+  )
 
-                {/* Playback controls */}
-                {hasTrace && (
+  const playback = hasTrace && (
                   <div className="mt-4 space-y-3">
                     <div className="flex items-center gap-3">
                       <button
@@ -345,11 +313,10 @@ export default function Playground() {
                       <div className="flex-1" />
                       <select
                         value={speed}
-                        onChange={(e) => setSpeed(Number(e.target.value) as 1 | 4)}
+                        onChange={(e) => setSpeed(Number(e.target.value) as Speed)}
                         className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-sm text-slate-100 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
                       >
-                        <option value={1}>1× (real time)</option>
-                        <option value={4}>4× (fast)</option>
+                        {SPEEDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                       </select>
                     </div>
 
@@ -375,7 +342,77 @@ export default function Playground() {
                       {' '}(measured timings, replayed)
                     </p>
                   </div>
-                )}
+                )
+
+  return (
+    <div className="workspace-page min-w-0">
+      <div className="mx-auto flex max-w-full flex-col gap-5 py-2">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+        <PageHeading
+          title="Right-sized answers. A receipt every time."
+          subtitle="Ask Acme Cloud a support question, then see how NeuroRoute chose a plan, checked the answer, and recorded the request."
+        />
+          <span className="mb-1 inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-300 shadow-sm">
+            <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_var(--color-emerald-400)]" aria-hidden="true" />
+            Acme Cloud · support workspace
+          </span>
+        </div>
+
+        <HeadlineStrip />
+
+        {/* Keep the customer request and the engineer's trace in two clear work areas. */}
+        <section id="question" aria-label="Question" className="panel question-composer">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="card-title">Ask Acme Cloud</h2>
+              <p className="card-note">Try a support question or choose a sample below.</p>
+            </div>
+            <span className="hidden rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-1 font-mono text-[10px] tracking-wide text-slate-500 sm:inline">OPENAI-COMPATIBLE</span>
+          </div>
+          <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
+            <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder="Ask a question about Acme Cloud…" rows={2} disabled={loading} className="min-h-14 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/10 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
+            <button type="submit" disabled={!question.trim() || loading} className="btn-primary min-w-40 self-end rounded-xl px-5 py-3 shadow-lg shadow-cyan-950/25">{loading ? 'Running…' : '▶ Run question'}</button>
+          </form>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Answer preference">
+              {(['cost', 'balanced', 'quality'] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={preference === p} onClick={() => setPreference(p)} className={`rounded-full border px-3 py-1.5 text-xs capitalize transition ${preference === p ? 'border-accent/70 bg-accent/10 text-accent shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_12%,transparent)]' : 'border-slate-700/80 text-slate-400 hover:border-slate-500 hover:text-slate-200'}`}>{p}</button>)}
+              <label className="flex items-center gap-2 rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400"><input type="checkbox" checked={breakIt} onChange={(e) => setBreakIt(e.target.checked)} className="accent-accent" /> Break-it demo</label>
+            </div>
+            <button type="button" onClick={() => void handleJudgeQuestion()} disabled={loading} className="text-xs text-accent underline underline-offset-4">Try a held-out benchmark question</button>
+          </div>
+          {examples.length > 0 && <div className="mt-3 flex gap-2 overflow-x-auto pb-1">{examples.slice(0, 4).map((ex) => <button key={ex.id} type="button" onClick={() => handleExampleClick(ex)} disabled={loading} className="max-w-[18rem] shrink-0 truncate rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400 hover:border-accent hover:text-accent">{ex.question}</button>)}</div>}
+          {error && <div role="alert" className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</div>}
+        </section>
+        {reply && preview && <PreviewBanner />}
+        {reply && <AnswerReceiptDisplay reply={reply} trace={trace} breakIt={breakIt} judgeResult={judgeResult} />}
+
+        <div className="grid min-w-0 gap-5">
+          {/* CENTER PANEL: Execution Graph Replay */}
+          {(layoutMode === 'desktop' || layoutMode === 'tablet' || layoutMode === 'mobile') && (
+            <section className="flex flex-col min-h-0" style={{ minWidth: 0 }}>
+              <Panel
+                id="graph"
+                title="How this ran"
+                note={hasTrace
+                  ? traceEnded
+                    ? 'Replay complete. Drag the scrubber or click a step to inspect.'
+                    : `Replaying at ${speed}× — ${playing ? 'playing' : 'paused'}`
+                  : 'Run a question to see the execution graph'}
+                className="trace-panel flex-1 flex flex-col min-h-0"
+              >
+                <div className="relative h-96 min-h-[20rem] w-full">
+                  {graphFullscreen ? (
+                    <div className="flex h-full items-center justify-center text-sm text-slate-500">Showing in full screen. Press Esc to come back.</div>
+                  ) : graphCanvas}
+                  {hasTrace && !trace?.handoff && !graphFullscreen && (
+                    <button type="button" onClick={() => setGraphFullscreen(true)} className="btn-quiet absolute right-2 top-2 z-10 bg-slate-900 px-2.5 py-1 text-xs" aria-label="Open the graph in full screen">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="mr-1.5"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" /></svg>
+                      Full screen
+                    </button>
+                  )}
+                </div>
+
+                {!graphFullscreen && playback}
               </Panel>
 
             </section>
@@ -414,6 +451,42 @@ export default function Playground() {
         )}
         <PlaygroundProof />
       </div>
+
+      {/* Full-screen graph: the same replay, larger, with the step inspector sliding in on the right
+          once a step is clicked. Esc or the Close button returns to the page. */}
+      {graphFullscreen && trace && (
+        <div role="dialog" aria-modal="true" aria-labelledby="graph-fullscreen-title" className="fixed inset-0 z-50 flex flex-col gap-4 bg-[var(--surface)] p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 id="graph-fullscreen-title" className="card-title">How this ran</h2>
+              <p className="card-note">{selectedNodeId ? 'Click another step, or close the details on the right.' : 'Click a step to see its details.'}</p>
+            </div>
+            <button type="button" onClick={() => setGraphFullscreen(false)} className="btn-quiet" autoFocus>
+              Close <span className="ml-1.5 text-xs text-slate-500">Esc</span>
+            </button>
+          </div>
+          <div className="flex min-h-0 flex-1 gap-5">
+            <div className="panel flex min-w-0 flex-1 flex-col">
+              <div className="relative min-h-0 flex-1">{graphCanvas}</div>
+              {playback}
+            </div>
+            {selectedNodeId && (
+              <aside aria-label="Step inspector" className="panel inspector-slide w-[26rem] max-w-[45vw] shrink-0 overflow-y-auto">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="card-title">Step inspector</h2>
+                    <p className="card-note">Details for the selected step</p>
+                  </div>
+                  <button type="button" onClick={() => setSelectedNodeId(null)} className="btn-quiet px-2 py-0.5 text-xs" aria-label="Close the step details">✕</button>
+                </div>
+                <div className="card-body">
+                  <ExecutionInspector trace={trace} selectedId={selectedNodeId} clock={clockMs} />
+                </div>
+              </aside>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -435,7 +508,7 @@ function AnswerReceiptDisplay({
 }) {
   const totals = trace?.totals
   return (
-    <div className="mt-4 grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(18rem,0.85fr)]">
+    <div className="grid min-w-0 gap-5">
       <Panel id="answer" title="Answer" subtitle={reply.handoff ? 'Stopped before a provider call.' : 'The final answer from this request.'}>
       <div className="space-y-4">
         {judgeResult && (
@@ -523,8 +596,7 @@ function AnswerReceiptDisplay({
       </div>
       </Panel>
       <Panel id="answer-receipt" title="Receipt" subtitle="The plan and its cost, taken from the saved trace.">
-        {trace?.receipt ? <div className="space-y-3"><ReceiptCard trace={trace} /><CostSplit trace={trace} /><WhyPanel trace={trace} /></div> : trace?.handoff ? <p className="text-sm text-slate-300">No provider was called, so this request has no model cost.</p> : trace ? <p className="text-sm text-slate-300">This fixed run has no adaptive routing receipt.</p> : <p className="text-sm text-slate-400">Loading the request receipt…</p>}
-        {trace && <p className="mt-3 break-all font-mono text-[10px] text-slate-500">Trace ID: {trace.id}</p>}
+        {trace?.receipt ? <div className="grid items-stretch gap-4 lg:grid-cols-3 [&>*]:h-full [&>*]:mt-0"><ReceiptCard trace={trace} /><CostSplit trace={trace} /><WhyPanel trace={trace} /></div> : trace?.handoff ? <p className="text-sm text-slate-300">No provider was called, so this request has no model cost.</p> : trace ? <p className="text-sm text-slate-300">This fixed run has no adaptive routing receipt.</p> : <p className="text-sm text-slate-400">Loading the request receipt…</p>}
       </Panel>
     </div>
   )
@@ -538,14 +610,14 @@ function HeadlineStrip() {
   const vs = NEUROROUTE.vs_baseline
   const ratio = vs?.cost_ratio
   return (
-    <section aria-labelledby="headline" className="panel mb-5 p-4 sm:p-5">
+    <section aria-labelledby="headline" className="panel">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="headline" className="text-lg font-semibold tracking-tight text-slate-50 sm:text-xl">
+        <h2 id="headline" className="card-title">
           Same accuracy as the large model + handbook, at {pct(ratio?.value, 0)} of the cost
         </h2>
         <a href="/benchmark" className="text-sm text-accent underline underline-offset-4">See the benchmark →</a>
       </div>
-      <p className="mt-1 text-xs text-slate-400">{NEUROROUTE.n} held-out test questions, frozen 4 Dec 2026 · NeuroRoute, balanced, against {BASELINE.name}</p>
+      <p className="card-note">{NEUROROUTE.n} held-out test questions, frozen 4 Dec 2026 · NeuroRoute, balanced, against {BASELINE.name}</p>
       <dl className="mt-4 grid gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-slate-800 px-3 py-2.5">
           <dt className="text-xs text-slate-400">Answered correctly</dt>
@@ -581,7 +653,7 @@ function Label({ kind }: { kind: keyof typeof LABEL_TIPS }) {
 /** Says plainly that the answer below is a saved recording, not a live answer. */
 function PreviewBanner() {
   return (
-    <p role="status" className="mt-4 rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-sm text-amber-300">
+    <p role="status" className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-sm text-amber-300">
       <strong className="font-semibold">Recorded run of an example question.</strong> Nothing was sent to a model just now. Ask your own question above to run it live.
     </p>
   )

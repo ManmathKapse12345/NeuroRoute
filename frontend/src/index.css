@@ -158,9 +158,31 @@ body {
 .btn-quiet {
   @apply inline-flex items-center justify-center rounded-lg border border-slate-700 px-3 py-1.5 text-sm hover:border-slate-500 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50;
 }
+/* One card system for every page: the same corner, border, padding and type scale, so cards
+   read with the same density wherever they sit. Utilities on a card do not change its padding. */
 .panel {
   @apply rounded-xl border border-slate-800 bg-slate-900;
   border-color: var(--color-slate-800);
+  padding: 1.25rem;
+}
+.card-title {
+  @apply text-lg leading-7 font-semibold tracking-tight text-slate-50;
+}
+.card-note {
+  @apply mt-1 max-w-3xl text-sm leading-5 text-slate-400;
+}
+/* The step inspector in the full-screen graph slides in from the right when a step is clicked. */
+@media (prefers-reduced-motion: no-preference) {
+  .inspector-slide {
+    animation: inspector-slide 180ms ease-out;
+  }
+}
+@keyframes inspector-slide {
+  from { opacity: 0; transform: translateX(1.5rem); }
+  to { opacity: 1; transform: none; }
+}
+.card-body {
+  @apply mt-4 text-sm leading-6;
 }
 
 .question-composer {

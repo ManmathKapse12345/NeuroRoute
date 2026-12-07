@@ -27,9 +27,9 @@ export function BreakItSwitch({
 }) {
   const measured = BREAK_IT.overall
   return (
-    <section aria-labelledby="break-heading" className={`rounded-xl border p-4 ${on ? 'border-rose-500 bg-rose-950/30' : 'border-slate-800 bg-slate-900/60'}`}>
+    <section aria-labelledby="break-heading" className={`panel ${on ? 'border-rose-500! bg-rose-950/30!' : ''}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="break-heading" className="text-lg font-semibold">
+        <h2 id="break-heading" className="card-title">
           Break the small model
         </h2>
         <button

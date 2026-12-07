@@ -143,7 +143,7 @@ function TraceView({ trace }: { trace: Trace }) {
       <PageHeading title="Answer receipt" subtitle="A full trace for one request, with the final answer, replay, and confidence signals." />
       <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500"><a href="/traces" className="text-accent underline underline-offset-2">All local receipts</a><span>·</span><span title={`preference: ${trace.preference}`}>{PREFERENCE_WORDS[trace.preference]}</span><span>·</span><code>{trace.id}</code>{trace.recorded && <RecordedTag />}</p>
 
-      <div className="grid items-start gap-4 xl:grid-cols-2">
+      <div className="grid items-start gap-5 xl:grid-cols-2">
         <Panel id="request-summary" title="Request summary">
           <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-[8rem_minmax(0,1fr)]">
             <dt className="text-slate-500">Request ID</dt><dd className="break-all font-mono text-xs">{trace.id}</dd>
@@ -166,7 +166,7 @@ function TraceView({ trace }: { trace: Trace }) {
         </Panel>
       </div>
 
-      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(20rem,0.85fr)]">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(20rem,0.85fr)]">
         <Panel id="trace-replay" className="xl:sticky xl:top-20 xl:self-start" title="Trace replay" note="Click a node to inspect its recorded inputs, outputs, and timings.">
           <div className="h-[28rem] min-w-0">
             <Suspense fallback={<p className="px-4 py-2 text-sm text-slate-500">Loading the graph…</p>}><GraphReplay key={trace.id} trace={trace} selectedId={selectedId} onNodeClick={setSelectedId} /></Suspense>
@@ -232,7 +232,7 @@ function Inspector({ step, round }: { step: StepData; round: RoundRecord | undef
   const r: NodeRecord = step.record
   const took = (r.t_end_ms - r.t_start_ms) / 1000
   return (
-    <section aria-labelledby="inspector-title" className="min-w-0 space-y-4 rounded-xl border p-4 border-slate-800">
+    <section aria-labelledby="inspector-title" className="panel min-w-0 space-y-4">
       <div>
         <h3 id="inspector-title" className="font-semibold">
           {step.title}

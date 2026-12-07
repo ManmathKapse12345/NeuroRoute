@@ -60,12 +60,12 @@ export default function DevelopersPage() {
       <PageHeading title="Switch your endpoint">
         Keep your OpenAI-compatible client. Point it at NeuroRoute and choose the matching NeuroRoute model alias for your routing preference.
       </PageHeading>
-      <div className="grid items-center gap-3 xl:grid-cols-[1fr_auto_1fr]">
+      <div className="grid items-center gap-5 xl:grid-cols-[1fr_auto_1fr]">
         <CodeBlock label="Before · direct provider" code={`from openai import OpenAI\n\nclient = OpenAI(\n    api_key=API_KEY,\n    base_url="https://api.openai.com/v1",\n)\n\nresponse = client.chat.completions.create(\n    model="gpt-4o",\n    messages=[{"role": "user", "content": "${QUESTION}"}],\n)`} />
         <span aria-hidden="true" className="px-4 text-center text-2xl text-accent">→</span>
         <CodeBlock label="After · NeuroRoute" code={`from openai import OpenAI\n\nclient = OpenAI(\n    api_key=API_KEY,\n    base_url="${API_URL}/v1",\n)\n\nresponse = client.chat.completions.create(\n    model="neuroroute-balanced",\n    messages=[{"role": "user", "content": "${QUESTION}"}],\n)`} />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
       <Panel id="endpoint" title="Endpoint">
         <CodeBlock label="POST" code={`${API_URL}/v1/chat/completions`} />
       </Panel>
@@ -79,17 +79,17 @@ export default function DevelopersPage() {
         <p className="text-sm text-slate-300"><strong>10 requests per minute per IP</strong> and a maximum question length of <strong>4,000 characters</strong> <Tag tip="Source: backend/config/policy.yaml and backend/app/schemas.py">CITED</Tag>. A daily spending cap is also applied from the server environment.</p>
       </Panel>
       </div>
-      <details className="panel p-4 sm:p-5">
-        <summary className="cursor-pointer font-semibold">SDK examples and response shape</summary>
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <details className="panel">
+        <summary className="card-title cursor-pointer">SDK examples and response shape</summary>
+        <div className="mt-4 grid auto-rows-fr gap-5 lg:grid-cols-2 [&>*]:h-full">
         <CodeBlock label="Python" code={PYTHON} />
         <CodeBlock label="JavaScript" code={JAVASCRIPT} />
         <CodeBlock label="curl" code={CURL} />
         <CodeBlock label="Response shape" code={RESPONSE} />
         </div>
       </details>
-      <details className="panel p-4 sm:p-5">
-      <summary className="cursor-pointer font-semibold">Demo access and endpoint details</summary>
+      <details className="panel">
+      <summary className="card-title cursor-pointer">Demo access and endpoint details</summary>
       <div className="mt-4 space-y-5">
       <Panel id="auth" title="Demo access"><p className="max-w-2xl text-sm text-slate-300">The demo accepts a placeholder API key; it does not provide user authentication. Add your own authentication before using it with real users.</p></Panel>
       <Panel id="headers" title="Response headers">

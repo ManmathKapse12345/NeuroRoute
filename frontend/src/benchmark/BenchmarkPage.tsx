@@ -97,7 +97,7 @@ export default function BenchmarkPage() {
         <StatRow base={base} after={neuroroute} />
         <BeforeAfter base={base} after={neuroroute} questions={results.questions} />
 
-        <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="grid gap-5">
         <ChartCard
           id="scatter-heading"
           title="Cost and accuracy of every setup"
@@ -131,10 +131,10 @@ export default function BenchmarkPage() {
         </ChartCard>
         </div>
 
-        <details className="rounded-xl border p-4 border-slate-800">
-          <summary className="cursor-pointer text-sm font-semibold">Additional comparisons and calibration detail</summary>
-          <div className="mt-4 grid items-start gap-4 xl:grid-cols-2"><MediumComparison /><SafetyNetEvidence />
-            <div className="xl:col-span-2"><ChartCard
+        <details className="panel">
+          <summary className="card-title cursor-pointer">Additional comparisons and calibration detail</summary>
+          <div className="mt-4 grid gap-5"><MediumComparison /><SafetyNetEvidence />
+            <div><ChartCard
           id="reliability-heading"
           title="When NeuroRoute gives a high score, is it right?"
           caption={<>Confidence scores are compared with observed correctness on held-out test questions. This reliability diagram is separate from the calibration curve above.</>}
@@ -160,7 +160,7 @@ const TIER_ROWS = [
 function StatRow({ base, after }: { base: Config; after: Config }) {
   const vsBase = (n: Num, show: (v: number | null) => string) => <>Large model + handbook: {show(n.value)}</>
   return (
-    <section aria-label="Headline results for NeuroRoute, balanced" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="Headline results for NeuroRoute, balanced" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
       <StatTile label="Answered correctly" value={pct(after.accuracy.value)} tag={<LabelTag label={after.accuracy.label} />} foot={vsBase(base.accuracy, pct)} />
       <StatTile label="Cost per 1,000 questions" value={inr(after.inr_per_1k.value)} tag={<LabelTag label={after.inr_per_1k.label} />} foot={vsBase(base.inr_per_1k, inr)} />
       <StatTile
@@ -173,10 +173,10 @@ function StatRow({ base, after }: { base: Config; after: Config }) {
         <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-slate-800" aria-hidden="true">
           {TIER_ROWS.map(({ tier, color }) => <span key={tier} style={{ width: `${(after.tier_mix[tier].value ?? 0) * 100}%`, background: color }} />)}
         </div>
-        <ul className="mt-3 space-y-1 text-sm">
+        <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           {TIER_ROWS.map(({ tier, word, color }) => <li key={tier} className="flex items-center gap-2">
             <span aria-hidden="true" className="size-2 rounded-full" style={{ background: color }} />{word}
-            <span className="ml-auto tabular-nums">{pct(after.tier_mix[tier].value)}</span>
+            <span className="tabular-nums text-slate-400">{pct(after.tier_mix[tier].value)}</span>
           </li>)}
         </ul>
         <p className="mt-2 text-xs text-slate-400"><LabelTag label={after.tier_mix.S.label} /></p>
@@ -229,13 +229,13 @@ function Small({ children }: { children: ReactNode }) {
 function BeforeAfter({ base, after, questions }: { base: Config; after: Config; questions: number }) {
   const vs = after.vs_baseline
   return (
-    <section aria-labelledby="card-heading" className="panel p-4 sm:p-5">
+    <section aria-labelledby="card-heading" className="panel">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="card-heading" className="text-lg font-semibold">Two approaches, one test set</h2>
+        <h2 id="card-heading" className="card-title">Two approaches, one test set</h2>
         <p className="text-xs text-slate-500">{questions} questions <LabelTag label="measured" /></p>
       </div>
       <div className="mt-4 grid items-stretch gap-3 lg:grid-cols-[1fr_auto_1fr]">
-        {[after, base].map((config, index) => <article key={config.name} className={`rounded-xl border p-4 ${index === 0 ? 'border-accent/60 bg-accent/5' : 'border-violet-accent/40 bg-violet-accent/5'}`}>
+        {[after, base].map((config, index) => <article key={config.name} className={`rounded-xl border p-4 ${index === 0 ? 'border-accent/60 bg-accent/5 lg:order-1' : 'border-violet-accent/40 bg-violet-accent/5 lg:order-3'}`}>
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{index === 0 ? 'Adaptive routing' : 'Fixed baseline'}</p>
           <h3 className="mt-1 text-base font-semibold">{index === 0 ? 'NeuroRoute · balanced' : 'Fixed large model + handbook'}</h3>
           <p className="mt-1 min-h-10 text-xs text-slate-500">{index === 0 ? 'Chooses model size and checks from the request and confidence score.' : 'One large model with the handbook for every question.'}</p>
@@ -244,7 +244,7 @@ function BeforeAfter({ base, after, questions }: { base: Config; after: Config; 
             <div><p className="text-xs text-slate-500">₹ / 1,000 questions</p><p className="mt-1 text-xl font-semibold tabular-nums">{inr(config.inr_per_1k.value)} <LabelTag label={config.inr_per_1k.label} /></p></div>
           </div>
         </article>)}
-        <span aria-hidden="true" className="hidden self-center text-sm font-bold text-slate-500 lg:block">VS</span>
+        <span aria-hidden="true" className="hidden self-center text-sm font-bold text-slate-500 lg:order-2 lg:block">VS</span>
       </div>
       <details className="mt-3 rounded-lg border px-3 border-slate-800">
       <summary className="cursor-pointer py-2 text-xs font-medium text-slate-500">More metrics: latency, tier mix, and paired result</summary>

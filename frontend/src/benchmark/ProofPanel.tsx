@@ -47,9 +47,9 @@ export default function ProofPanel() {
   }, [])
 
   return (
-    <section aria-labelledby="proof-heading" className="panel p-4 sm:p-5">
+    <section aria-labelledby="proof-heading" className="panel">
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Benchmark evidence</p>
-      <h2 id="proof-heading" className="mt-1 text-lg font-semibold">Where answers missed</h2>
+      <h2 id="proof-heading" className="card-title mt-1">Where answers missed</h2>
       {view.kind === 'loading' && <p className="mt-2 text-sm text-slate-400">Loading…</p>}
       {view.kind === 'error' && (
         <p className="mt-2 text-sm text-rose-600 dark:text-rose-400">Could not load the proof file ({view.reason}).</p>
@@ -57,6 +57,26 @@ export default function ProofPanel() {
       {view.kind === 'ok' && <ProofBody proof={view.proof} />}
     </section>
   )
+}
+
+const SIZE_WORD: Record<string, string> = { S: 'Small', M: 'Medium', L: 'Large' }
+
+/**
+ * Spells out a logged route such as "S- M- Mh-" (tier letter, h for high effort, + right or
+ * - wrong) in plain words, so the page leads with everyday language. Unknown tokens are shown
+ * as logged rather than guessed at.
+ */
+export function routeWords(route: string): string {
+  return route
+    .trim()
+    .split(/\s+/)
+    .map((step) => {
+      const match = /^([SML])(h?)([+-])$/.exec(step)
+      if (!match) return step
+      const [, tier, high, mark] = match
+      return `${SIZE_WORD[tier]}${high ? ', high effort' : ''} (${mark === '+' ? 'right' : 'wrong'})`
+    })
+    .join(' → ')
 }
 
 /** Each miss as a block that reads at any width. */
@@ -79,8 +99,8 @@ export function WrongList({ wrong }: { wrong: Proof['wrong'] }) {
             </div>
           </dl>
           <p className="mt-1.5 text-xs text-slate-400">
-            <abbr title="Each step: S small, M medium, L large model, h high effort; + right, - wrong">Route</abbr>{' '}
-            <span className="font-mono">{w.route}</span>.{' '}
+            <abbr title={`Each model answer in order, as logged: ${w.route}`}>Steps</abbr>:{' '}
+            {routeWords(w.route)}.{' '}
             <abbr title="p̂: the confidence score of the answer NeuroRoute returned">Score</abbr>:{' '}
             {w.confidence === null ? 'n/a' : w.confidence.toFixed(2)}
             {w.flagged_unsure && <span className="ml-1 text-amber-300">marked unsure</span>}

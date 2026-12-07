@@ -89,12 +89,12 @@ class ChartBoundary extends Component<{ children: ReactNode }, { failed: boolean
 /** A chart with a one-line caption; `more` holds the longer explanation, one click down. */
 export function ChartCard({ id, title, children, caption, more }: { id: string; title: ReactNode; children: ReactNode; caption?: ReactNode; more?: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="chart-card rounded-2xl border p-4 shadow-sm border-slate-800 sm:p-5">
-      <h2 id={id} className="text-lg font-semibold tracking-tight">
+    <section aria-labelledby={id} className="panel chart-card min-w-0">
+      <h2 id={id} className="card-title">
         {title}
       </h2>
-      {caption && <div className="mt-1 text-sm text-slate-300">{caption}</div>}
-      <div className="mt-3">
+      {caption && <div className="card-note">{caption}</div>}
+      <div className="card-body">
         <ChartBoundary>{children}</ChartBoundary>
       </div>
       {more && <details className="mt-3 text-sm text-slate-300"><summary className="cursor-pointer text-xs font-medium text-slate-400">More detail</summary><div className="mt-2">{more}</div></details>}

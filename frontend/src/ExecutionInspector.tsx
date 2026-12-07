@@ -50,12 +50,8 @@ export function ExecutionInspector({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b border-slate-800 px-4 py-3">
-        <h2 className="font-semibold">Execution Inspector</h2>
-        <p className="text-xs text-slate-400">Details for the selected step</p>
-      </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-4">
+      <div className="flex-1 space-y-4 overflow-y-auto">
         {/* Status badge */}
         <div className="flex items-center gap-2">
           <StatusBadge

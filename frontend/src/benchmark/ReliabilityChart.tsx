@@ -92,7 +92,7 @@ export default function ReliabilityChart({ results }: { results: BenchmarkResult
         <span>a bigger point stands for more answers</span>
       </div>
 
-      <div className="mt-2 h-[340px] max-w-[560px]" role="img" aria-label="Reliability diagram: actual share right against promised confidence; the table below lists the same values.">
+      <div className="mt-2 h-[400px] w-full" role="img" aria-label="Reliability diagram: actual share right against promised confidence; the table below lists the same values.">
         <ResponsiveContainer width="100%" height="100%">
           <ScatterChart margin={{ top: 12, right: 24, bottom: 28, left: 8 }}>
             <CartesianGrid stroke="var(--grid)" />

@@ -13,12 +13,16 @@ export default function SafetyPage() {
         Evidence from tests on correctness, escalation, and the limits of the safety net.
       </PageHeading>
       <Rates />
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-2">
         <SafetyNetEvidence />
         <BreakItTable />
         <Confidence />
-        <Handoff />
-        <Privacy />
+        {/* Two short panels share one column, so neither is stretched to the chart's height. */}
+        <div className="grid content-start gap-5">
+          <Handoff />
+          <Privacy />
+        </div>
+      </div>
       <Panel
         id="misses"
         title={`Wrong on ${PROOF.wrong.length} of ${PROOF.questions} test questions`}
@@ -26,7 +30,6 @@ export default function SafetyPage() {
       >
         <WrongList wrong={PROOF.wrong} />
       </Panel>
-      </div>
     </div>
   )
 }

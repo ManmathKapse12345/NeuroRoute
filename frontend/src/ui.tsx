@@ -14,13 +14,13 @@ export function PageHeading({ title, subtitle, children }: { title: string; subt
 
 export function Panel({ id, title, note, subtitle, className, children }: { id: string; title: ReactNode; note?: ReactNode; subtitle?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className={`panel min-w-0 p-4 sm:p-5 ${className}`}>
-      <h2 id={id} className="text-base font-semibold tracking-tight sm:text-lg">
+    <section aria-labelledby={id} className={`panel min-w-0 ${className ?? ''}`}>
+      <h2 id={id} className="card-title">
         {title}
       </h2>
-      {note && <p className="mt-1 max-w-2xl text-sm text-slate-400">{note}</p>}
-      {subtitle && <p className="mt-1 max-w-2xl text-xs text-slate-400">{subtitle}</p>}
-      <div className="mt-3">{children}</div>
+      {note && <p className="card-note">{note}</p>}
+      {subtitle && <p className="card-note">{subtitle}</p>}
+      <div className="card-body">{children}</div>
     </section>
   )
 }
@@ -56,7 +56,7 @@ export function CodeBlock({ code, label }: { code: string; label: string }) {
           <span aria-live="polite">{state === 'copied' ? 'Copied' : state === 'failed' ? 'Select and copy' : 'Copy'}</span>
         </button>
       </figcaption>
-      <pre tabIndex={0} aria-label={label} className="overflow-x-auto p-3 text-[13px] leading-6">
+      <pre tabIndex={0} aria-label={label} className="whitespace-pre-wrap p-3 text-[13px] leading-6 [overflow-wrap:anywhere]">
         <code>{code}</code>
       </pre>
     </figure>
@@ -66,7 +66,7 @@ export function CodeBlock({ code, label }: { code: string; label: string }) {
 /** One headline figure: a small label, a large number with its label chip, and a comparison line. */
 export function StatTile({ label, value, tag, foot, children }: { label: ReactNode; value?: ReactNode; tag?: ReactNode; foot?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="panel min-w-0 p-4">
+    <div className="panel min-w-0">
       <p className="text-sm text-slate-400">{label}</p>
       {value != null && <p className="mt-2 flex flex-wrap items-baseline gap-2 text-[1.75rem] leading-none font-medium tabular-nums text-slate-50">{value}{tag}</p>}
       {foot && <p className="mt-2 text-xs text-slate-400">{foot}</p>}
