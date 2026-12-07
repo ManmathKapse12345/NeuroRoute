@@ -131,8 +131,11 @@ The graph is replayed from the trace after the answer arrives; nothing is stream
 and break-it switch read copies of the frozen files in `frontend/src/data/`, so they show
 while the free API instance wakes up. If a file in `backend/data/` changes, copy it there too
 (`backend/tests/test_frontend_evidence.py` fails until the copies match).
-The workspace uses a shared left navigation and compact project header on all pages. Its light theme
-uses a cool-gray canvas, white cards and deep-blue actions; the dark theme keeps the navy palette.
+The workspace uses a shared left navigation, grouped as Try it, Evidence and Trust, and a compact
+header on all pages. The dark theme uses neutral near-black surfaces (layout inspired by a Dribbble
+shot, credited in DISCLOSURES.md); the light theme uses a cool-gray canvas, white cards and deep-blue
+actions. The Benchmark page opens with headline tiles read from the frozen results, and each receipt
+shows where its cost went, step by step, from the trace's own cost estimates.
 The header menu button opens or collapses the left navigation on desktop and opens it as a drawer on
 mobile. The route-mark logo is shared with the browser favicon.
 Use the Light/Dark control in the top bar to switch themes; the choice is remembered in this browser.

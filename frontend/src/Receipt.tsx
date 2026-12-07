@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Trace } from './api.ts'
 import { Basis } from './Explain.tsx'
-import { MOVE_WORDS, modelName } from './traceGraph.ts'
+import { MOVE_WORDS, TIER_WORDS as TIER_NAMES, modelName } from './traceGraph.ts'
 
 /** Every field of one answer's record, read from its trace; nothing here is recomputed. */
 
@@ -90,5 +90,53 @@ export function FullReceipt({ trace, open = false }: { trace: Trace; open?: bool
         ))}
       </dl>
     </details>
+  )
+}
+
+const STEP_WORDS: Record<Trace['rounds'][number]['nodes'][number]['type'], string> = {
+  analyze: 'Read the question',
+  retrieve: 'Handbook search',
+  web_search: 'Web search',
+  generate: 'Answer',
+  tool_call: 'Calculator',
+  verify: 'Second-model check',
+  sample: 'Second answer',
+  finalize: 'Finish',
+}
+
+/**
+ * Where this answer's cost went: one row per step that cost anything, with a thin bar for its share.
+ * Costs are the trace's own per-step estimates (tokens x list price); the share is their ratio.
+ */
+export function CostSplit({ trace }: { trace: Trace }) {
+  const nodes = trace.rounds.flatMap((r) => r.nodes).filter((n) => n.cost_usd > 0)
+  const total = nodes.reduce((sum, n) => sum + n.cost_usd, 0)
+  if (total <= 0) return null
+  const color = (tier: string | null | undefined) => (tier ? `var(--tier-${tier.toLowerCase()})` : 'var(--fixed)')
+  return (
+    <section aria-labelledby={`split-${trace.id}`} className="rounded-xl border border-slate-800 p-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 id={`split-${trace.id}`} className="text-sm font-semibold">Where the cost went</h3>
+        <span className="text-xs text-slate-500">${total.toFixed(6)} <Basis kind="estimated" /></span>
+      </div>
+      <ul className="mt-2 space-y-2.5">
+        {nodes.map((n) => {
+          const share = n.cost_usd / total
+          return (
+            <li key={n.id} className="text-sm">
+              <div className="flex items-baseline gap-2">
+                <span className="min-w-0 truncate">{STEP_WORDS[n.type]}{n.tier && <span className="text-slate-500"> · {TIER_NAMES[n.tier].toLowerCase()}</span>}</span>
+                <span className="ml-auto shrink-0 tabular-nums text-slate-400">{(share * 100).toFixed(0)}%</span>
+              </div>
+              <div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-800" aria-hidden="true">
+                <div className="h-full rounded-full" style={{ width: `${Math.max(share * 100, 1)}%`, background: color(n.tier) }} />
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">{modelName(n.model) || 'no model'} · ${n.cost_usd.toFixed(6)} · {((n.t_end_ms - n.t_start_ms) / 1000).toFixed(2)} s</p>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-2 text-xs text-slate-500">Shares are derived from the step costs above.</p>
+    </section>
   )
 }

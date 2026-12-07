@@ -13,6 +13,7 @@ import {
 import GraphReplay from './GraphReplay.tsx'
 import { ExecutionInspector } from './ExecutionInspector.tsx'
 import { Panel, PageHeading, Tag } from './ui.tsx'
+import { CostSplit } from './Receipt.tsx'
 import { Answer, Basis, ReceiptCard, WhyPanel } from './Explain.tsx'
 import { BreakItResult } from './BreakIt.tsx'
 import { inr, seconds } from './results.ts'
@@ -491,7 +492,7 @@ function AnswerReceiptDisplay({
       </div>
       </Panel>
       <Panel id="answer-receipt" title="Receipt" subtitle="The plan and its cost, taken from the saved trace.">
-        {trace?.receipt ? <div className="space-y-3"><ReceiptCard trace={trace} /><WhyPanel trace={trace} /></div> : trace?.handoff ? <p className="text-sm text-slate-300">No provider was called, so this request has no model cost.</p> : trace ? <p className="text-sm text-slate-300">This fixed run has no adaptive routing receipt.</p> : <p className="text-sm text-slate-400">Loading the request receipt…</p>}
+        {trace?.receipt ? <div className="space-y-3"><ReceiptCard trace={trace} /><CostSplit trace={trace} /><WhyPanel trace={trace} /></div> : trace?.handoff ? <p className="text-sm text-slate-300">No provider was called, so this request has no model cost.</p> : trace ? <p className="text-sm text-slate-300">This fixed run has no adaptive routing receipt.</p> : <p className="text-sm text-slate-400">Loading the request receipt…</p>}
         {trace && <p className="mt-3 break-all font-mono text-[10px] text-slate-500">Trace ID: {trace.id}</p>}
       </Panel>
     </div>

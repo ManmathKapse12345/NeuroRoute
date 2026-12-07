@@ -17,7 +17,7 @@ import {
 import CostAccuracyChart from './CostAccuracyChart.tsx'
 import ProofPanel from './ProofPanel.tsx'
 import { MediumComparison, SafetyNetEvidence } from '../Checks.tsx'
-import { PageHeading } from '../ui.tsx'
+import { PageHeading, StatTile } from '../ui.tsx'
 import { ChartCard, LabelTag, LabelsContext, Term } from './parts.tsx'
 import ReliabilityChart from './ReliabilityChart.tsx'
 import TauCurveChart from './TauCurveChart.tsx'
@@ -94,6 +94,7 @@ export default function BenchmarkPage() {
             Partial results: not every test question has been run yet. These are not the final numbers.
           </p>
         )}
+        <StatRow base={base} after={neuroroute} />
         <BeforeAfter base={base} after={neuroroute} questions={results.questions} />
 
         <div className="grid items-start gap-4 xl:grid-cols-2">
@@ -142,6 +143,41 @@ export default function BenchmarkPage() {
         <Method results={results} />
       </div>
     </LabelsContext.Provider>
+  )
+}
+
+const TIER_ROWS = [
+  { tier: 'S', word: 'Small', color: 'var(--tier-s)' },
+  { tier: 'M', word: 'Medium', color: 'var(--tier-m)' },
+  { tier: 'L', word: 'Large', color: 'var(--tier-l)' },
+] as const
+
+/** Headline tiles: values read from results.json as they are; the bar widths are the tier shares. */
+function StatRow({ base, after }: { base: Config; after: Config }) {
+  const vsBase = (n: Num, show: (v: number | null) => string) => <>Large model + handbook: {show(n.value)}</>
+  return (
+    <section aria-label="Headline results for NeuroRoute, balanced" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <StatTile label="Answered correctly" value={pct(after.accuracy.value)} tag={<LabelTag label={after.accuracy.label} />} foot={vsBase(base.accuracy, pct)} />
+      <StatTile label="Cost per 1,000 questions" value={inr(after.inr_per_1k.value)} tag={<LabelTag label={after.inr_per_1k.label} />} foot={vsBase(base.inr_per_1k, inr)} />
+      <StatTile
+        label={<Term tip="Escalation rate: the share of test questions where NeuroRoute moved to a bigger model or added a step after its first answer">Stepped up when unsure</Term>}
+        value={pct(after.rates.escalation.value)}
+        tag={<LabelTag label={after.rates.escalation.label} />}
+        foot={`of ${after.n} test questions`}
+      />
+      <StatTile label={<Term tip="Tier mix: which model size gave the final answer">Final answer by model size</Term>}>
+        <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-slate-800" aria-hidden="true">
+          {TIER_ROWS.map(({ tier, color }) => <span key={tier} style={{ width: `${(after.tier_mix[tier].value ?? 0) * 100}%`, background: color }} />)}
+        </div>
+        <ul className="mt-3 space-y-1 text-sm">
+          {TIER_ROWS.map(({ tier, word, color }) => <li key={tier} className="flex items-center gap-2">
+            <span aria-hidden="true" className="size-2 rounded-full" style={{ background: color }} />{word}
+            <span className="ml-auto tabular-nums">{pct(after.tier_mix[tier].value)}</span>
+          </li>)}
+        </ul>
+        <p className="mt-2 text-xs text-slate-400"><LabelTag label={after.tier_mix.S.label} /></p>
+      </StatTile>
+    </section>
   )
 }
 

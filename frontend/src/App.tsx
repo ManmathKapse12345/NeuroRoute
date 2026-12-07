@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import ApiStatus from './ApiStatus.tsx'
+import { readHistory } from './history.ts'
 
 // Loaded only when opened: their chart and graph libraries are most of their weight.
 const Playground = lazy(() => import('./Playground.tsx'))
@@ -12,12 +13,15 @@ const TracesPage = lazy(() => import('./TracesPage.tsx'))
 // Pages, chosen by the path (vercel.json sends every path to index.html). Plain links, no router:
 // a page change is a page load, which is all these pages need. /trace/<id> opens from an answer.
 const PAGES = [
-  { path: '/', name: 'Playground' },
-  { path: '/benchmark', name: 'Benchmark' },
-  { path: '/traces', name: 'Traces' },
-  { path: '/safety', name: 'Safety' },
-  { path: '/developers', name: 'Developers' },
+  { path: '/', name: 'Playground', group: 'Try it' },
+  { path: '/traces', name: 'Traces', group: 'Try it' },
+  { path: '/benchmark', name: 'Benchmark', group: 'Evidence' },
+  { path: '/safety', name: 'Safety', group: 'Trust' },
+  { path: '/developers', name: 'Developers', group: 'Trust' },
 ] as const
+
+// Sidebar sections, in order (layout after the "Stealth" observability shot; see DISCLOSURES).
+const GROUPS = ['Try it', 'Evidence', 'Trust'] as const
 
 type Path = (typeof PAGES)[number]['path']
 
@@ -47,7 +51,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
     document.documentElement.style.colorScheme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#090e1a' : '#f4f6f9')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b0b0c' : '#f4f6f9')
     try {
       localStorage.setItem('neuroroute-theme', theme)
     } catch {
@@ -70,13 +74,15 @@ export default function App() {
           className={`fixed inset-y-0 left-0 z-50 flex w-60 shrink-0 flex-col border-r border-slate-800 bg-slate-950 transition-[transform,width] duration-200 motion-reduce:transition-none md:sticky md:top-0 md:z-30 md:h-screen md:translate-x-0 md:overflow-hidden ${sidebarOpen ? 'translate-x-0 md:w-60' : '-translate-x-full border-r-0 md:w-0'}`}
         >
           <BrandLink />
-          <p className="px-6 pt-6 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Workspace</p>
-          <PageLinks route={route} vertical />
-          <div className="mt-auto border-t border-slate-800 p-4"><div className="rounded-xl bg-slate-900 px-3 py-3"><p className="text-sm font-medium">Acme Cloud</p><p className="mt-0.5 text-xs text-slate-400">Demo workspace · SIMULATED</p></div></div>
+          <div className="px-3 pt-3"><div className="flex items-center gap-2.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-2" title="An illustrative customer: the support assistant in this demo is simulated">
+            <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-md bg-slate-800 text-xs font-semibold text-slate-200">A</span>
+            <span className="min-w-0 leading-tight"><span className="block text-sm font-medium">Acme Cloud</span><span className="block text-[11px] text-slate-500">demo workspace · SIMULATED</span></span>
+          </div></div>
+          <PageLinks route={route} />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
-            <div className="mx-auto flex min-h-[64px] max-w-[1600px] flex-wrap items-center gap-3 px-4 sm:px-6">
+            <div className="mx-auto flex min-h-16 max-w-[1600px] flex-wrap items-center gap-3 px-4 sm:px-6">
               <button
                 type="button"
                 className="btn-quiet size-9 shrink-0 p-0"
@@ -89,8 +95,8 @@ export default function App() {
                 <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
               </button>
               <a className="flex items-center gap-2 font-semibold md:hidden" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />NeuroRoute</a>
-              <div className="hidden items-center gap-2 text-sm text-slate-400 md:flex"><span className="text-slate-600">◇</span> Acme Cloud <span className="text-slate-600">›</span><span className="text-slate-200">{name}</span></div>
-              <span className="ml-auto hidden text-[10px] font-semibold tracking-[0.14em] text-slate-500 sm:inline">SNH’26 / AI TRACK / SNH-AI-02</span>
+              <p className="hidden text-base font-medium text-slate-100 md:block">{name}</p>
+              <span className="ml-auto hidden text-xs text-slate-500 lg:inline">SNH’26 · AI track · SNH-AI-02</span>
               <ApiStatus />
               <ThemeButton theme={theme} setTheme={setTheme} />
             </div>
@@ -112,17 +118,26 @@ export default function App() {
   )
 }
 
-function BrandLink({ compact = false }: { compact?: boolean }) {
-  return <a href="/" className={`flex h-[68px] shrink-0 items-center gap-2 border-b border-slate-800 font-semibold tracking-tight text-slate-100 ${compact ? 'border-0 px-0' : 'px-6'}`}>
-    <img className="size-8 rounded-lg" src="/favicon.svg" alt="" width="32" height="32" />
-    <span><span className="block text-lg leading-5">NeuroRoute</span><span className="mt-0.5 block text-[8px] font-semibold uppercase tracking-[0.14em] text-slate-500">Inference planner</span></span>
+function BrandLink() {
+  return <a href="/" className="flex h-16 shrink-0 items-center gap-2 border-b border-slate-800 px-5 font-semibold tracking-tight text-slate-100">
+    <img className="size-7 rounded-md" src="/favicon.svg" alt="" width="28" height="28" />
+    <span className="text-[15px] uppercase tracking-[0.12em]">NeuroRoute</span>
+    <span className="ml-auto text-xs font-normal text-slate-500">SNH’26</span>
   </a>
 }
 
-function PageLinks({ route, vertical = false, horizontal = false, id }: { route: ReturnType<typeof currentRoute>; vertical?: boolean; horizontal?: boolean; id?: string }) {
+function PageLinks({ route }: { route: ReturnType<typeof currentRoute> }) {
   const active = (page: (typeof PAGES)[number]) => route.path === 'trace' ? page.path === '/traces' : page.path === route.path
-  return <nav id={id} aria-label="Pages" className={vertical ? 'flex flex-1 flex-col gap-1 px-3 py-5 text-sm' : horizontal ? 'order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto border-t border-slate-800 py-2 text-sm md:order-none md:w-auto md:flex-1 md:border-0' : 'grid grid-cols-2 gap-2 border-b border-slate-800 bg-slate-900 p-3 md:hidden'}>
-    {PAGES.map((page) => <a key={page.path} href={page.path} aria-current={active(page) ? 'page' : undefined} className={`${vertical ? 'flex gap-3 px-3 py-3' : horizontal ? 'whitespace-nowrap px-3 py-2' : 'flex gap-2 px-3 py-3'} items-center rounded-lg text-slate-400 transition-colors hover:bg-slate-800/70 hover:text-slate-100 aria-[current=page]:bg-accent/10 aria-[current=page]:font-semibold aria-[current=page]:text-accent`}>{!horizontal && <NavIcon name={page.name} />}{page.name}</a>)}
+  // Receipts saved in this browser (history.ts); the API has no public trace listing.
+  const [saved] = useState(() => readHistory().length)
+  return <nav aria-label="Pages" className="flex flex-1 flex-col gap-5 px-3 py-5 text-sm">
+    {GROUPS.map((group) => <div key={group}>
+      <p className="px-3 pb-1.5 text-xs text-slate-500">{group}</p>
+      <div className="flex flex-col gap-0.5">{PAGES.filter((page) => page.group === group).map((page) => <a key={page.path} href={page.path} aria-current={active(page) ? 'page' : undefined} className="flex items-center gap-3 rounded-lg px-3 py-2 text-slate-400 transition-colors hover:bg-slate-900 hover:text-slate-100 aria-[current=page]:bg-slate-800 aria-[current=page]:font-medium aria-[current=page]:text-slate-50">
+        <NavIcon name={page.name} />{page.name}
+        {page.name === 'Traces' && saved > 0 && <span className="ml-auto text-xs tabular-nums text-slate-500" title="Receipts saved in this browser">{saved}</span>}
+      </a>)}</div>
+    </div>)}
   </nav>
 }
 

@@ -78,6 +78,13 @@ datasets and services. This file is updated in the same commit that adds each on
   the header control now opens and collapses the left navigation at desktop and mobile sizes, and a
   shared route-mark SVG replaces the previous letter-like favicon and app mark. No product behavior,
   benchmark data or dependency changed.
+- The Stealth-inspired restyle (7 Dec 2026) was implemented by Claude Code (model: Claude Opus 5.5)
+  from my approved plan. Design reference: the Dribbble shot "AI Agent Observability Platform UI
+  Design" by Yuri Gokoryan (https://dribbble.com/shots/27408472-AI-Agent-Observability-Platform-UI-Design),
+  used for layout ideas only: neutral near-black surfaces, a grouped sidebar with a workspace card,
+  a row of headline tiles and thin share bars. No artwork, name, logo or numbers from it were copied.
+  The tiles, the tier split and the per-step cost bars read existing values from results.json and
+  each trace; no benchmark result, threshold, API or dependency changed.
 - The U4 refusal and masking path (6 Dec 2026) was implemented by Codex from my approved plan:
   visible regexes mask email addresses and phone-like values before routing and trace storage, while
   recognized high-risk and account-takeover requests stop before provider calls. The UI and docs

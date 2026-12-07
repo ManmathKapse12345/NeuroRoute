@@ -61,7 +61,7 @@
   --tier-l: #60a5fa;
 }
 
-/* Dark-mode palette retains the original navy surfaces and blue ordinal chart ramp. */
+/* Dark-mode palette: neutral near-black surfaces and the blue ordinal chart ramp. */
 .dark {
   color-scheme: dark;
   --color-emerald-100: #d1fae5;
@@ -83,25 +83,27 @@
   --color-amber-400: #fbbf24;
   --color-amber-800: #92400e;
   --color-amber-900: #78350f;
-  --color-slate-50: #f4f7fc;
-  --color-slate-100: #e8eef9;
-  --color-slate-200: #d3ddee;
-  --color-slate-300: #b4c1da;
-  --color-slate-400: #8896b4;
-  --color-slate-500: #72809f;
-  --color-slate-600: #4a5877;
-  --color-slate-700: #2b3855;
-  --color-slate-800: #1c2740;
-  --color-slate-900: #111a2e;
-  --color-slate-950: #090e1a;
+  /* Stealth-inspired neutral near-black ramp (6 Dec redesign): no navy tint, so the blue tier
+     ramp and the signal colours are the only colour on the page. */
+  --color-slate-50: #f5f5f6;
+  --color-slate-100: #ececee;
+  --color-slate-200: #d4d4d8;
+  --color-slate-300: #b4b4bb;
+  --color-slate-400: #8e8e96;
+  --color-slate-500: #75757d;
+  --color-slate-600: #52525a;
+  --color-slate-700: #34343a;
+  --color-slate-800: #232327;
+  --color-slate-900: #141416;
+  --color-slate-950: #0b0b0c;
   --color-accent: #60a5fa;
   --color-accent-strong: #93c5fd;
   --color-accent-ink: #081321;
   --color-violet-accent: #a78bfa;
-  --surface: #090e1a;
-  --ink-2: #b4c1da;
-  --grid: #2b3855;
-  --axis: #72809f;
+  --surface: #0b0b0c;
+  --ink-2: #b4b4bb;
+  --grid: #2a2a2f;
+  --axis: #75757d;
   --fixed: #8a8a8a;
   --nr-cost: #1b64be;
   --nr-balanced: #338ced;
@@ -117,16 +119,6 @@
 
 body {
   @apply bg-slate-950 text-slate-100 antialiased;
-  background-image:
-    radial-gradient(ellipse at 76% 0%, color-mix(in srgb, var(--color-accent) 3%, transparent), transparent 34rem),
-    radial-gradient(ellipse at 8% 18%, color-mix(in srgb, var(--color-violet-accent) 2%, transparent), transparent 30rem);
-  background-attachment: fixed;
-}
-
-.dark body {
-  background-image:
-    radial-gradient(ellipse at 76% 0%, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 34rem),
-    radial-gradient(ellipse at 8% 18%, color-mix(in srgb, var(--color-violet-accent) 5%, transparent), transparent 30rem);
 }
 
 /* Answers rendered from Markdown (Explain.tsx): Tailwind's reset removes list markers and
@@ -167,18 +159,12 @@ body {
   @apply inline-flex items-center justify-center rounded-lg border border-slate-700 px-3 py-1.5 text-sm hover:border-slate-500 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50;
 }
 .panel {
-  @apply rounded-xl border border-slate-800 bg-slate-900 shadow-sm;
+  @apply rounded-xl border border-slate-800 bg-slate-900;
   border-color: var(--color-slate-800);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 12px 30px -26px rgb(15 23 42 / 0.18);
-  backdrop-filter: blur(12px);
-}
-
-.dark .panel {
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), 0 16px 36px -32px color-mix(in srgb, var(--color-accent) 24%, transparent);
 }
 
 .question-composer {
-  background-image: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 6%, var(--color-slate-900)), var(--color-slate-900) 62%);
+  background-color: var(--color-slate-900);
 }
 
 .page-heading h1 {
@@ -186,12 +172,11 @@ body {
 }
 
 .trace-panel {
-  background-image: linear-gradient(155deg, color-mix(in srgb, var(--color-accent) 3%, transparent), transparent 40%);
+  background-image: none;
 }
 
 .chart-card {
-  background-color: color-mix(in srgb, var(--color-slate-900) 88%, transparent);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 12px 34px -30px color-mix(in srgb, var(--color-accent) 24%, transparent);
+  background-color: var(--color-slate-900);
 }
 
 .receipt-card {
@@ -204,10 +189,6 @@ body {
     transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
   }
 
-  .btn-primary:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 8px 22px -14px color-mix(in srgb, var(--color-accent) 72%, transparent);
-  }
 }
 
 /* React Flow's canvas and controls follow the same palette as the surrounding cards. */

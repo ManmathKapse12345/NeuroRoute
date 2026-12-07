@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 're
 import { fetchTrace, type NodeRecord, type RoundRecord, type Trace } from './api.ts'
 import { Answer, Basis, ConfidenceBadge, ReceiptCard, RecordedTag, WhyPanel } from './Explain.tsx'
 import { BreakItResult } from './BreakIt.tsx'
-import { FullReceipt } from './Receipt.tsx'
+import { CostSplit, FullReceipt } from './Receipt.tsx'
 import { StageList } from './Stages.tsx'
 import { MOVE_WORDS, STATUS_WORDS, buildGraph, modelName, type StepData } from './traceGraph.ts'
 import { PageHeading, Panel } from './ui.tsx'
@@ -179,6 +179,7 @@ function TraceView({ trace }: { trace: Trace }) {
           {trace.receipt && <ReceiptCard trace={trace} />}
           <WhyPanel trace={trace} />
           <BreakItResult trace={trace} />
+          <CostSplit trace={trace} />
           <FullReceipt trace={trace} />
           <StageList trace={trace} />
         </div>

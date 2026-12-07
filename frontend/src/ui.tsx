@@ -5,8 +5,7 @@ import { useState, type ReactNode } from 'react'
 export function PageHeading({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children?: ReactNode }) {
   return (
     <header className="page-heading max-w-4xl">
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">NeuroRoute <span className="mx-1 text-slate-600">/</span> inference planner</p>
-      <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-[2.5rem] sm:leading-[1.12]">{title}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-slate-50 sm:text-[1.75rem] sm:leading-tight">{title}</h1>
       {subtitle && <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{subtitle}</p>}
       {children && <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{children}</p>}
     </header>
@@ -61,5 +60,17 @@ export function CodeBlock({ code, label }: { code: string; label: string }) {
         <code>{code}</code>
       </pre>
     </figure>
+  )
+}
+
+/** One headline figure: a small label, a large number with its label chip, and a comparison line. */
+export function StatTile({ label, value, tag, foot, children }: { label: ReactNode; value?: ReactNode; tag?: ReactNode; foot?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="panel min-w-0 p-4">
+      <p className="text-sm text-slate-400">{label}</p>
+      {value != null && <p className="mt-2 flex flex-wrap items-baseline gap-2 text-[1.75rem] leading-none font-medium tabular-nums text-slate-50">{value}{tag}</p>}
+      {foot && <p className="mt-2 text-xs text-slate-400">{foot}</p>}
+      {children}
+    </div>
   )
 }
