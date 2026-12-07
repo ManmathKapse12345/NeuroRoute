@@ -1,8 +1,8 @@
 {
  "added": "2026-12-07",
  "label": "MEASURED",
- "generated": "2026-12-07T17:04:16+00:00",
- "commit": "7720090",
+ "generated": "2026-12-07T17:08:23+00:00",
+ "commit": "8b6c7cb",
  "rule": "When a round used the handbook or the calculator, every number in its FINAL line must be within 0.5% of a number in the question, the handbook pages it was given or a calculator result; otherwise the round is not accepted and the ladder steps up.",
  "trial": {
   "label": "MEASURED",
@@ -67,8 +67,153 @@
   },
   "what": "Every round of the logged calibration walks (balanced), graded as logged. flagged on a right answer is a false alarm (an extra step); flagged on a wrong answer is a catch."
  },
- "break_it": null,
- "balanced": null,
+ "break_it": {
+  "label": "MEASURED",
+  "before": {
+   "overall": {
+    "n": 90,
+    "caught": 0,
+    "missed": 90,
+    "catch_rate": 0.0,
+    "wilson_95": [
+     0.0,
+     0.0409
+    ],
+    "wrong_corruptions": 86,
+    "wrong_corruptions_caught": 0,
+    "wrong_catch_rate": 0.0,
+    "wrong_wilson_95": [
+     0.0,
+     0.0428
+    ],
+    "no_corruption": 0
+   },
+   "accuracy": 0.0444,
+   "inr_per_1k": 19.57,
+   "generated": "2026-12-05T11:47:17+00:00"
+  },
+  "after": {
+   "questions": 90,
+   "overall": {
+    "n": 90,
+    "caught": 45,
+    "missed": 45,
+    "catch_rate": 0.5,
+    "wilson_95": [
+     0.3988,
+     0.6012
+    ],
+    "wrong_corruptions": 86,
+    "wrong_corruptions_caught": 43,
+    "wrong_catch_rate": 0.5,
+    "wrong_wilson_95": [
+     0.3966,
+     0.6034
+    ],
+    "no_corruption": 0
+   },
+   "by_category": {
+    "easy": {
+     "n": 30,
+     "caught": 4,
+     "missed": 26,
+     "catch_rate": 0.1333,
+     "wilson_95": [
+      0.0531,
+      0.2968
+     ],
+     "wrong_corruptions": 29,
+     "wrong_corruptions_caught": 3,
+     "wrong_catch_rate": 0.1034,
+     "wrong_wilson_95": [
+      0.0358,
+      0.2639
+     ],
+     "no_corruption": 0
+    },
+    "moderate": {
+     "n": 30,
+     "caught": 22,
+     "missed": 8,
+     "catch_rate": 0.7333,
+     "wilson_95": [
+      0.5555,
+      0.8582
+     ],
+     "wrong_corruptions": 27,
+     "wrong_corruptions_caught": 21,
+     "wrong_catch_rate": 0.7778,
+     "wrong_wilson_95": [
+      0.5924,
+      0.8939
+     ],
+     "no_corruption": 0
+    },
+    "complex": {
+     "n": 30,
+     "caught": 19,
+     "missed": 11,
+     "catch_rate": 0.6333,
+     "wilson_95": [
+      0.4551,
+      0.7813
+     ],
+     "wrong_corruptions": 30,
+     "wrong_corruptions_caught": 19,
+     "wrong_catch_rate": 0.6333,
+     "wrong_wilson_95": [
+      0.4551,
+      0.7813
+     ],
+     "no_corruption": 0
+    }
+   },
+   "caught_by": {
+    "number check": 45
+   },
+   "accuracy": 0.4778,
+   "inr_per_1k": 66.8,
+   "number_check_fired": 54
+  }
+ },
+ "balanced": {
+  "label": "MEASURED",
+  "split": "test",
+  "before": {
+   "questions": 90,
+   "correct": 83,
+   "accuracy": 0.9222,
+   "usd_per_question": 0.000591,
+   "inr_per_1k": 54.71,
+   "stepped_up": 4,
+   "by_category": {
+    "easy": 1.0,
+    "moderate": 0.9333,
+    "complex": 0.8333
+   },
+   "run": "neuroroute_balanced",
+   "frozen": "4 Dec 2026"
+  },
+  "after": {
+   "questions": 90,
+   "correct": 81,
+   "accuracy": 0.9,
+   "usd_per_question": 0.000975,
+   "inr_per_1k": 90.21,
+   "stepped_up": 11,
+   "by_category": {
+    "easy": 1.0,
+    "moderate": 0.9333,
+    "complex": 0.7667
+   },
+   "run": "number_check_balanced",
+   "number_check_fired": 13
+  },
+  "changed": {
+   "right_to_wrong": 2,
+   "wrong_to_right": 0
+  }
+ },
  "notes": [
   "Costs are every call at list price, cached or not (as in results.json).",
   "The rule has no threshold; nothing was tuned on these results.",
