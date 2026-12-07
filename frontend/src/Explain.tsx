@@ -29,7 +29,7 @@ export function Basis({ kind }: { kind: keyof typeof BASIS_TIPS }) {
   return (
     <span
       title={BASIS_TIPS[kind]}
-      className="ml-1.5 inline-block cursor-help rounded-full border border-slate-300 px-1.5 align-middle text-[10px] leading-4 font-normal tracking-wide text-slate-500 uppercase dark:border-slate-700 dark:text-slate-400"
+      className="ml-1.5 inline-block cursor-help rounded-full border px-1.5 align-middle text-[10px] leading-4 font-normal tracking-wide uppercase border-slate-700 text-slate-400"
     >
       {kind}
     </span>
@@ -114,7 +114,7 @@ export function RecordedTag({ when }: { when?: string }) {
         'A real earlier run of this example question, replayed because the live service could not ' +
         'answer just now (or the demo is rehearsing its fallback).'
       }
-      className="inline-flex cursor-help items-center rounded-full border border-slate-400 border-dashed px-2 py-0.5 text-xs text-slate-600 dark:border-slate-500 dark:text-slate-300"
+      className="inline-flex cursor-help items-center rounded-full border border-dashed px-2 py-0.5 text-xs border-slate-500 text-slate-300"
     >
       Recorded run{date ? `, ${date}` : ''}
     </span>
@@ -135,10 +135,10 @@ export function ReceiptCard({ trace }: { trace: Trace }) {
   if (!receipt) return null
   const saved = receipt.saved_pct
   return (
-    <section aria-labelledby={`receipt-${trace.id}`} className="receipt-card overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/45">
+    <section aria-labelledby={`receipt-${trace.id}`} className="receipt-card overflow-hidden rounded-xl border p-3 border-slate-800 bg-slate-950/45">
       <div className="flex items-center justify-between gap-3">
         <h3 id={`receipt-${trace.id}`} className="text-sm font-semibold tracking-tight">Your receipt</h3>
-        <span className="rounded-full border border-slate-300 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">Per request</span>
+        <span className="rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide border-slate-700 text-slate-400">Per request</span>
       </div>
       <table className="mt-2 w-full text-sm">
         <thead className="sr-only">
@@ -149,27 +149,27 @@ export function ReceiptCard({ trace }: { trace: Trace }) {
           </tr>
         </thead>
         <tbody className="tabular-nums">
-          <tr className="border-b border-slate-200/80 dark:border-slate-800/80">
-            <th scope="row" className="py-1 pr-3 text-left font-normal text-slate-600 dark:text-slate-300">
+          <tr className="border-b border-slate-800/80">
+            <th scope="row" className="py-1 pr-3 text-left font-normal text-slate-300">
               NeuroRoute
             </th>
             <td className="py-2 pr-3 text-right text-base font-semibold tracking-tight text-accent">{usd(receipt.cost_usd)}</td>
             <td className="py-2 text-right font-medium">
               {inr(receipt.inr_per_1k)}
-              <span className="text-slate-500 dark:text-slate-400"> per 1,000</span>
+              <span className="text-slate-400"> per 1,000</span>
             </td>
           </tr>
           <tr>
-            <th scope="row" className="py-1 pr-3 text-left font-normal text-slate-600 dark:text-slate-300">
+            <th scope="row" className="py-1 pr-3 text-left font-normal text-slate-300">
               <span title="Fixed pipeline (Fixed-L+RAG): one big-model call with the same handbook passages, at its median answer length">
                 Large model + handbook
               </span>
-              <span className="block text-xs text-slate-500 dark:text-slate-400">Priya's pipeline today</span>
+              <span className="block text-xs text-slate-400">Priya's pipeline today</span>
             </th>
             <td className="py-2 pr-3 text-right align-top">{usd(receipt.fixed_cost_usd)}</td>
             <td className="py-2 text-right align-top">
               {inr(receipt.fixed_inr_per_1k)}
-              <span className="text-slate-500 dark:text-slate-400"> per 1,000</span>
+              <span className="text-slate-400"> per 1,000</span>
             </td>
           </tr>
         </tbody>
@@ -187,7 +187,7 @@ export function ReceiptCard({ trace }: { trace: Trace }) {
           )}
           <Basis kind={receipt.basis === 'measured' ? 'measured' : 'estimated'} />
         </span>
-        <span className="text-slate-600 dark:text-slate-300">
+        <span className="text-slate-300">
           Took <span className="tabular-nums">{(trace.totals.latency_ms / 1000).toFixed(1)} s</span>
           <Basis kind="measured" />
         </span>
@@ -215,11 +215,11 @@ export function WhyPanel({ trace }: { trace: Trace }) {
   const cited = [...citedIds(trace.answer)].filter((id) => chunks.has(id))
   if (reasons.length === 0 && cited.length === 0) return null
   return (
-    <section aria-labelledby={`why-${trace.id}`} className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+    <section aria-labelledby={`why-${trace.id}`} className="rounded-lg border p-3 border-slate-800">
       <h3 id={`why-${trace.id}`} className="text-sm font-semibold">
         Why
       </h3>
-      <ul className="mt-1.5 space-y-1 text-sm text-slate-700 dark:text-slate-200">
+      <ul className="mt-1.5 space-y-1 text-sm text-slate-200">
         {reasons.map((reason) => (
           <li key={reason} className="flex gap-2">
             <span aria-hidden="true" className="text-slate-400">
@@ -231,13 +231,13 @@ export function WhyPanel({ trace }: { trace: Trace }) {
       </ul>
       {cited.length > 0 && (
         <>
-          <h4 className="mt-3 text-xs font-medium text-slate-500 uppercase dark:text-slate-400">Handbook passages cited</h4>
+          <h4 className="mt-3 text-xs font-medium uppercase text-slate-400">Handbook passages cited</h4>
           <ul className="mt-1 space-y-0.5 text-sm">
             {cited.map((id) => {
               const chunk = chunks.get(id)!
               return (
                 <li key={id} title={`Similarity to the question: ${chunk.score.toFixed(2)} (measured)`}>
-                  <code className="text-xs text-slate-500 dark:text-slate-400">[{id}]</code> {chunk.heading}
+                  <code className="text-xs text-slate-400">[{id}]</code> {chunk.heading}
                 </li>
               )
             })}

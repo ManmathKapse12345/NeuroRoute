@@ -63,7 +63,7 @@ export default function BenchmarkPage() {
     return (
       <div className="space-y-5">
         <PageHeading title="Benchmark evidence" subtitle="Compare NeuroRoute with fixed model setups on the same held-out questions." />
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-slate-400">
           {slow ? 'Loading the results… (the free server may be waking up, which can take up to a minute)' : 'Loading the results…'}
         </p>
       </div>
@@ -127,7 +127,7 @@ export default function BenchmarkPage() {
         </ChartCard>
         </div>
 
-        <details className="rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+        <details className="rounded-xl border p-4 border-slate-800">
           <summary className="cursor-pointer text-sm font-semibold">Additional comparisons and calibration detail</summary>
           <div className="mt-4 grid items-start gap-4 xl:grid-cols-2"><MediumComparison /><SafetyNetEvidence />
             <div className="xl:col-span-2"><ChartCard
@@ -219,7 +219,7 @@ const ROWS: Row[] = [
 ]
 
 function Small({ children }: { children: ReactNode }) {
-  return <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">{children}</span>
+  return <span className="block text-xs font-normal text-slate-400">{children}</span>
 }
 
 function BeforeAfter({ base, after, questions }: { base: Config; after: Config; questions: number }) {
@@ -242,19 +242,19 @@ function BeforeAfter({ base, after, questions }: { base: Config; after: Config; 
         </article>)}
         <span aria-hidden="true" className="hidden self-center text-sm font-bold text-slate-500 lg:block">VS</span>
       </div>
-      <details className="mt-3 rounded-lg border border-slate-200 px-3 dark:border-slate-800">
+      <details className="mt-3 rounded-lg border px-3 border-slate-800">
       <summary className="cursor-pointer py-2 text-xs font-medium text-slate-500">More metrics: latency, tier mix, and paired result</summary>
       <div className="overflow-x-auto pb-3">
         <table className="w-full table-fixed text-sm break-words">
           <thead>
             <tr className="text-left align-bottom">
-              <th className="w-[34%] py-2 pr-2 font-normal text-slate-500 sm:w-1/3 dark:text-slate-400" />
+              <th className="w-[34%] py-2 pr-2 font-normal sm:w-1/3 text-slate-400" />
               <th className="py-2 pr-2">
-                <span className="block text-xs font-normal text-slate-500 uppercase dark:text-slate-400">Before</span>
+                <span className="block text-xs font-normal uppercase text-slate-400">Before</span>
                 {base.name}
               </th>
               <th className="py-2">
-                <span className="block text-xs font-normal text-slate-500 uppercase dark:text-slate-400">After</span>
+                <span className="block text-xs font-normal uppercase text-slate-400">After</span>
                 {after.name}
               </th>
             </tr>
@@ -264,8 +264,8 @@ function BeforeAfter({ base, after, questions }: { base: Config; after: Config; 
               const before = row.get(base)
               const now = row.get(after)
               return (
-                <tr key={i} className="border-t border-slate-200 align-top dark:border-slate-800">
-                  <th scope="row" className="py-2 pr-3 text-left font-normal text-slate-600 dark:text-slate-300">
+                <tr key={i} className="border-t align-top border-slate-800">
+                  <th scope="row" className="py-2 pr-3 text-left font-normal text-slate-300">
                     {row.what}
                     <LabelTag label={now.label} />
                   </th>
@@ -274,8 +274,8 @@ function BeforeAfter({ base, after, questions }: { base: Config; after: Config; 
                 </tr>
               )
             })}
-            <tr className="border-t border-slate-200 dark:border-slate-800">
-              <th scope="row" className="py-2 pr-3 text-left font-normal text-slate-600 dark:text-slate-300">
+            <tr className="border-t border-slate-800">
+              <th scope="row" className="py-2 pr-3 text-left font-normal text-slate-300">
                 Test questions
               </th>
               <td className="py-2 pr-3">{base.n}</td>
@@ -285,7 +285,7 @@ function BeforeAfter({ base, after, questions }: { base: Config; after: Config; 
         </table>
       </div>
       {vs && (
-        <p className="mt-3 text-sm text-slate-700 dark:text-slate-200">
+        <p className="mt-3 text-sm text-slate-200">
           Question by question (<Term tip="Paired: both setups answered the same questions, and the bootstrap resamples them together">paired</Term>):
           accuracy changed by <strong>{points(vs.accuracy_diff.value)}</strong>
           {rangeText(vs.accuracy_diff)}
@@ -304,8 +304,8 @@ function Method({ results }: { results: BenchmarkResults }) {
   const { frozen, generated, bootstrap } = results
   const calibrationQuestions = results.calibration.cross_validated.questions
   return (
-    <section aria-labelledby="method-heading" className="text-sm text-slate-600 dark:text-slate-300">
-      <h2 id="method-heading" className="font-semibold text-slate-900 dark:text-slate-100">
+    <section aria-labelledby="method-heading" className="text-sm text-slate-300">
+      <h2 id="method-heading" className="font-semibold text-slate-100">
         How these numbers were made
       </h2>
       <ul className="mt-2 list-disc space-y-1 pl-5">

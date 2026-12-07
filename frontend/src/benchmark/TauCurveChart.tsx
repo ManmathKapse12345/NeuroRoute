@@ -43,7 +43,7 @@ function shapeFor(preference: Preference) {
         {frozen && <circle cx={cx} cy={cy} r={9} fill="none" stroke={fill} strokeWidth={2} />}
         <Marker shape="diamond" cx={cx} cy={cy} fill={fill} r={isActive ? 5.5 : 4} />
         {payload.last && (
-          <text x={cx + 10} y={cy + 4} className="fill-slate-700 text-xs dark:fill-slate-200" {...HALO}>
+          <text x={cx + 10} y={cy + 4} className="text-xs fill-slate-200" {...HALO}>
             {NAMES[preference]}
           </text>
         )}
@@ -66,7 +66,7 @@ export default function TauCurveChart({ results }: { results: BenchmarkResults }
 
   return (
     <div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300" aria-hidden="true">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300" aria-hidden="true">
         {PREFERENCES.map((p) => (
           <Key key={p} shape="diamond" line fill={`var(--nr-${p})`}>
             NeuroRoute, {NAMES[p]}
@@ -124,7 +124,7 @@ export default function TauCurveChart({ results }: { results: BenchmarkResults }
                       {pct(entry.escalation.value)} moved up to a bigger step
                       <LabelTag label={entry.escalation.label} />
                     </p>
-                    <p className="mt-1 text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-slate-400">
                       NeuroRoute, {NAMES[entry.preference]}: {shiftText(entry.shift)} (τ shift {entry.shift > 0 ? '+' : ''}
                       {entry.shift.toFixed(2)}) · {entry.questions} calibration questions
                     </p>
@@ -147,10 +147,10 @@ export default function TauCurveChart({ results }: { results: BenchmarkResults }
         </ResponsiveContainer>
       </div>
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-slate-600 dark:text-slate-300">The curve as a table</summary>
+        <summary className="cursor-pointer text-slate-300">The curve as a table</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[560px] text-xs">
-            <thead className="border-b border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-300">
+            <thead className="border-b border-slate-800 text-slate-300">
               <tr>
                 <th className="px-2 py-1.5 text-left font-medium">Preference</th>
                 <th className="px-2 py-1.5 text-left font-medium">Threshold shift (τ)</th>
@@ -168,7 +168,7 @@ export default function TauCurveChart({ results }: { results: BenchmarkResults }
             <tbody>
               {lines.flatMap(({ preference, points }) =>
                 points.map(({ entry }) => (
-                  <tr key={`${preference}${entry.shift}`} className="border-b border-slate-100 tabular-nums dark:border-slate-900">
+                  <tr key={`${preference}${entry.shift}`} className="border-b tabular-nums border-slate-900">
                     <td className="px-2 py-1">{NAMES[preference]}</td>
                     <td className="px-2 py-1">
                       {entry.shift > 0 ? '+' : ''}

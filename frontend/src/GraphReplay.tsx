@@ -54,7 +54,7 @@ function Step({ data }: NodeProps<StepNode>) {
         {title}
         {STATUS_WORDS[record.status]}
       </p>
-      <p className="flex justify-between gap-2 text-[11px] leading-tight text-slate-500 dark:text-slate-400">
+      <p className="flex justify-between gap-2 text-[11px] leading-tight text-slate-400">
         <span className="truncate">{detail}</span>
         <span className={`shrink-0 font-medium ${st.tone}`}>{st.word}</span>
       </p>

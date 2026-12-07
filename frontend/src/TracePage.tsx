@@ -103,7 +103,7 @@ export default function TracePage({ id }: { id: string }) {
         <p className="text-rose-600 dark:text-rose-400">
           Could not load trace {id} ({view.reason}).
         </p>
-        <p className="text-slate-600 dark:text-slate-300">
+        <p className="text-slate-300">
           Live traces last until the server restarts. Ask the question again in the{' '}
           <a href="/playground" className="underline underline-offset-2">
             Playground
@@ -212,8 +212,8 @@ const PREFERENCE_WORDS: Record<Trace['preference'], string> = {
 
 function Row({ name, tip, children }: { name: string; tip?: string; children: ReactNode }) {
   return (
-    <tr className="border-t border-slate-100 first:border-t-0 dark:border-slate-800">
-      <th scope="row" className="py-1.5 pr-4 text-left align-top font-normal text-slate-500 sm:whitespace-nowrap dark:text-slate-400">
+    <tr className="border-t first:border-t-0 border-slate-800">
+      <th scope="row" className="py-1.5 pr-4 text-left align-top font-normal sm:whitespace-nowrap text-slate-400">
         {tip ? (
           <span title={tip} className="cursor-help">
             {name}
@@ -232,13 +232,13 @@ function Inspector({ step, round }: { step: StepData; round: RoundRecord | undef
   const r: NodeRecord = step.record
   const took = (r.t_end_ms - r.t_start_ms) / 1000
   return (
-    <section aria-labelledby="inspector-title" className="min-w-0 space-y-4 rounded-xl border border-slate-200 p-4 dark:border-slate-800">
+    <section aria-labelledby="inspector-title" className="min-w-0 space-y-4 rounded-xl border p-4 border-slate-800">
       <div>
         <h3 id="inspector-title" className="font-semibold">
           {step.title}
           {STATUS_WORDS[r.status]}
         </h3>
-        <p className="text-sm text-slate-500 dark:text-slate-400">{step.detail}</p>
+        <p className="text-sm text-slate-400">{step.detail}</p>
       </div>
       <table className="w-full text-sm">
         <tbody className="tabular-nums">
@@ -254,7 +254,7 @@ function Inspector({ step, round }: { step: StepData; round: RoundRecord | undef
           {r.model && (
             <Row name="Model">
               {modelName(r.model)}
-              <span className="text-slate-500 dark:text-slate-400"> ({r.model})</span>
+              <span className="text-slate-400"> ({r.model})</span>
               {r.fallback_from && <span className="block text-xs">fallback: {r.fallback_from} failed first</span>}
             </Row>
           )}
@@ -287,7 +287,7 @@ function Inspector({ step, round }: { step: StepData; round: RoundRecord | undef
               {r.verdict.verdict}
               {r.verdict.supported !== null && r.verdict.supported !== undefined &&
                 `; backed by the sources: ${r.verdict.supported ? 'yes' : 'no'}`}
-              {r.verdict.issue && <span className="block text-slate-600 dark:text-slate-300">{r.verdict.issue}</span>}
+              {r.verdict.issue && <span className="block text-slate-300">{r.verdict.issue}</span>}
             </Row>
           )}
           {r.chunks && r.chunks.length > 0 && (
@@ -295,8 +295,8 @@ function Inspector({ step, round }: { step: StepData; round: RoundRecord | undef
               <ul className="space-y-0.5">
                 {r.chunks.map((c) => (
                   <li key={c.id}>
-                    <code className="text-xs text-slate-500 dark:text-slate-400">[{c.id}]</code> {c.heading}{' '}
-                    <span className="text-xs text-slate-500 dark:text-slate-400" title="Similarity to the question (measured)">
+                    <code className="text-xs text-slate-400">[{c.id}]</code> {c.heading}{' '}
+                    <span className="text-xs text-slate-400" title="Similarity to the question (measured)">
                       {c.score.toFixed(2)}
                     </span>
                   </li>
@@ -315,12 +315,12 @@ function Inspector({ step, round }: { step: StepData; round: RoundRecord | undef
 function RoundCheck({ round }: { round: RoundRecord }) {
   const signals = Object.entries(round.signals)
   return (
-    <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
+    <div className="border-t pt-3 border-slate-800">
       <h4 className="text-sm font-semibold">
         Round {round.plan.round + 1}
         {round.plan.move && <span className="font-normal"> · {MOVE_WORDS[round.plan.move]}</span>}
       </h4>
-      <p className="text-sm text-slate-600 dark:text-slate-300">{round.plan.reason}</p>
+      <p className="text-sm text-slate-300">{round.plan.reason}</p>
       {round.decision && (
         <p className="mt-1 text-sm">
           {DECISION_WORDS[round.decision]}
@@ -335,7 +335,7 @@ function RoundCheck({ round }: { round: RoundRecord }) {
       )}
       {signals.length > 0 && (
         <table className="mt-2 w-full text-sm">
-          <caption className="text-left text-xs font-medium text-slate-500 uppercase dark:text-slate-400">
+          <caption className="text-left text-xs font-medium uppercase text-slate-400">
             What the confidence model read
           </caption>
           <tbody className="tabular-nums">

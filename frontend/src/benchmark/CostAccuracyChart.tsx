@@ -86,7 +86,7 @@ function PointShape(props: { cx?: number; cy?: number; payload?: Point; isActive
           x={cx + label.dx}
           y={cy + label.dy}
           textAnchor={label.anchor}
-          className="fill-slate-700 text-xs dark:fill-slate-200"
+          className="text-xs fill-slate-200"
           {...HALO}
         >
           {label.text}
@@ -110,7 +110,7 @@ function PointTip({ point }: { point: Point }) {
         {cost.ci95 && <span> (likely {inrRange(cost.ci95)})</span>}
         <LabelTag label={cost.label} />
       </p>
-      <p className="mt-1 text-slate-500 dark:text-slate-400">
+      <p className="mt-1 text-slate-400">
         {point.config.name} · {point.config.n} questions
       </p>
     </TipBox>
@@ -135,7 +135,7 @@ export default function CostAccuracyChart({ results }: { results: BenchmarkResul
 
   return (
     <div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300" aria-hidden="true">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300" aria-hidden="true">
         <Key shape="circle" fill="var(--fixed)">
           One model for every question
         </Key>
@@ -207,7 +207,7 @@ export default function CostAccuracyChart({ results }: { results: BenchmarkResul
       </div>
 
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-slate-600 dark:text-slate-300">Every setup as a table</summary>
+        <summary className="cursor-pointer text-slate-300">Every setup as a table</summary>
         <ResultsTable results={results} />
       </details>
     </div>
@@ -220,7 +220,7 @@ function ResultsTable({ results }: { results: BenchmarkResults }) {
   return (
     <div className="mt-2 overflow-x-auto">
       <table className="w-full min-w-[720px] text-xs">
-        <thead className="border-b border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-300">
+        <thead className="border-b border-slate-800 text-slate-300">
           <tr>
             <th className={head}>Setup</th>
             <th className={head}>
@@ -250,7 +250,7 @@ function ResultsTable({ results }: { results: BenchmarkResults }) {
           {results.order.map((key) => {
             const c = results.configs[key]
             return (
-              <tr key={key} className="border-b border-slate-100 dark:border-slate-900">
+              <tr key={key} className="border-b border-slate-900">
                 <td className="px-2 py-1.5">
                   <Key shape={SHAPE[c.kind]} fill={colourOf(key, c.kind)}>
                     {c.name}

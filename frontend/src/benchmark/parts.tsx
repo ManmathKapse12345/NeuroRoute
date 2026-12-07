@@ -10,7 +10,7 @@ export function LabelTag({ label }: { label: Label }) {
   return (
     <span
       title={labels?.[label]}
-      className="ml-1.5 inline-block rounded-full border border-slate-300 px-1.5 align-middle text-[10px] leading-4 font-normal tracking-wide text-slate-500 uppercase dark:border-slate-700 dark:text-slate-400"
+      className="ml-1.5 inline-block rounded-full border px-1.5 align-middle text-[10px] leading-4 font-normal tracking-wide uppercase border-slate-700 text-slate-400"
     >
       {label}
     </span>
@@ -63,7 +63,7 @@ export function Key({ shape, fill, line, children }: { shape?: Shape; fill: stri
 /** The box a chart's tooltip draws in: values lead, names follow. */
 export function TipBox({ children }: { children: ReactNode }) {
   return (
-    <div className="max-w-72 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md dark:border-slate-700 dark:bg-slate-900">
+    <div className="max-w-72 rounded-lg border bg-white px-3 py-2 text-xs shadow-md border-slate-700 dark:bg-slate-900">
       {children}
     </div>
   )
@@ -88,11 +88,11 @@ class ChartBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
 export function ChartCard({ id, title, children, caption }: { id: string; title: ReactNode; children: ReactNode; caption?: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="chart-card rounded-2xl border border-slate-200 p-4 shadow-sm dark:border-slate-800 sm:p-5">
+    <section aria-labelledby={id} className="chart-card rounded-2xl border p-4 shadow-sm border-slate-800 sm:p-5">
       <h2 id={id} className="text-lg font-semibold tracking-tight">
         {title}
       </h2>
-      {caption && <div className="mt-1 text-sm text-slate-600 dark:text-slate-300">{caption}</div>}
+      {caption && <div className="mt-1 text-sm text-slate-300">{caption}</div>}
       <div className="mt-3">
         <ChartBoundary>{children}</ChartBoundary>
       </div>

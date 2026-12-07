@@ -112,7 +112,7 @@ export function StageList({ trace }: { trace: Trace }) {
     <>{endLine(trace)}</>,
   ]
   return (
-    <section aria-labelledby={`stages-${trace.id}`} className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+    <section aria-labelledby={`stages-${trace.id}`} className="rounded-lg border p-3 border-slate-800">
       <h3 id={`stages-${trace.id}`} className="text-sm font-semibold">
         The five stages
       </h3>
@@ -124,10 +124,10 @@ export function StageList({ trace }: { trace: Trace }) {
             </span>
             <span className="min-w-0">
               <span className="font-medium">{stage.plain}</span>{' '}
-              <span title={stage.tip} className="cursor-help text-xs text-slate-500 dark:text-slate-400">
+              <span title={stage.tip} className="cursor-help text-xs text-slate-400">
                 ({stage.name})
               </span>
-              <span className="block text-slate-700 dark:text-slate-200">{lines[i]}</span>
+              <span className="block text-slate-200">{lines[i]}</span>
             </span>
           </li>
         ))}

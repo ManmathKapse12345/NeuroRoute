@@ -62,7 +62,7 @@ export default function ReliabilityChart({ results }: { results: BenchmarkResult
           ] as const
         ).map(([split, a, ci, ece, rows, questions]) => (
           <div key={split} className="rounded-lg bg-white p-3 dark:bg-slate-900">
-            <dt className="text-xs text-slate-500 dark:text-slate-400">
+            <dt className="text-xs text-slate-400">
               <Key shape={SPLITS[split].shape} fill={SPLITS[split].colour}>
                 {SPLITS[split].name}: {rows} answers from {questions} questions
               </Key>
@@ -82,7 +82,7 @@ export default function ReliabilityChart({ results }: { results: BenchmarkResult
         ))}
       </dl>
 
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300" aria-hidden="true">
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300" aria-hidden="true">
         {(['test', 'calibration'] as const).map((split) => (
           <Key key={split} shape={SPLITS[split].shape} fill={SPLITS[split].colour}>
             {SPLITS[split].name}
@@ -138,7 +138,7 @@ export default function ReliabilityChart({ results }: { results: BenchmarkResult
                       <strong className="text-sm">{pct(bin.accuracy, 0)}</strong> of the time
                       <LabelTag label="measured" />
                     </p>
-                    <p className="mt-1 text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-slate-400">
                       {bin.rows} answers rated {pct(bin.from, 0)}–{pct(bin.to, 0)} · {SPLITS[point.split].name}
                     </p>
                   </TipBox>
@@ -153,10 +153,10 @@ export default function ReliabilityChart({ results }: { results: BenchmarkResult
       </div>
 
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-slate-600 dark:text-slate-300">The diagram as a table</summary>
+        <summary className="cursor-pointer text-slate-300">The diagram as a table</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[520px] text-xs">
-            <thead className="border-b border-slate-200 text-slate-600 dark:border-slate-800 dark:text-slate-300">
+            <thead className="border-b border-slate-800 text-slate-300">
               <tr>
                 <th className="px-2 py-1.5 text-left font-medium">Questions</th>
                 <th className="px-2 py-1.5 text-left font-medium">Rated</th>
@@ -177,7 +177,7 @@ export default function ReliabilityChart({ results }: { results: BenchmarkResult
                 ] as const
               ).flatMap(([split, bins]) =>
                 bins.map((bin) => (
-                  <tr key={`${split}${bin.from}`} className="border-b border-slate-100 tabular-nums dark:border-slate-900">
+                  <tr key={`${split}${bin.from}`} className="border-b tabular-nums border-slate-900">
                     <td className="px-2 py-1">{SPLITS[split].name}</td>
                     <td className="px-2 py-1">
                       {pct(bin.from, 0)}–{pct(bin.to, 0)}

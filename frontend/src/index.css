@@ -141,7 +141,7 @@ body {
   font-weight: 600;
 }
 .answer code {
-  @apply rounded bg-slate-200/70 px-1 text-[0.9em] dark:bg-slate-700/70;
+  @apply rounded bg-slate-800/70 px-1 text-[0.9em] dark:bg-slate-700/70;
 }
 .answer a {
   @apply underline underline-offset-2;
