@@ -32,7 +32,7 @@ Differences approved 3 Dec (M3):
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # The longest question the API accepts (blueprint 7), shared by /v1/route and /v1/estimate.
 MAX_QUERY_CHARS = 4000
@@ -43,7 +43,15 @@ Preference = Literal["cost", "balanced", "quality"]
 Effort = Literal["low", "medium", "high"]
 Mode = Literal["adaptive", "fixed_S_rag", "fixed_M_rag", "fixed_L_rag", "fixed_L_plain"]
 NodeType = Literal[
-    "analyze", "retrieve", "web_search", "generate", "tool_call", "verify", "sample", "finalize"
+    "transcribe",  # spoken questions (added 2026-12-08, app/audio.py)
+    "analyze",
+    "retrieve",
+    "web_search",
+    "generate",
+    "tool_call",
+    "verify",
+    "sample",
+    "finalize",
 ]
 NodeStatus = Literal["ok", "error", "timeout", "skipped_budget"]
 StopReason = Literal[
@@ -66,15 +74,26 @@ class Budget(BaseModel):
 
 
 class RouteRequest(BaseModel):
-    query: str = Field(min_length=1, max_length=MAX_QUERY_CHARS)
+    # Empty only when the question is spoken (audio_b64); the transcript then takes its place.
+    query: str = Field(default="", max_length=MAX_QUERY_CHARS)
     system: str | None = None  # operator note from the client (F1, blueprint 6.8)
     image_b64: str | None = None  # vision path (a Should)
+    audio_b64: str | None = None  # a spoken question (a Could; added 2026-12-08, app/audio.py)
     preference: Preference = "balanced"
     budget: Budget | None = None  # None means the defaults in policy.yaml
     mode: Mode = "adaptive"
     # The break-it demo (blueprint 18, U1): start on tier S and corrupt every tier-S answer.
     # Set from the X-NeuroRoute-Chaos header; fixed runs ignore it.
     chaos: Literal["break-small"] | None = None
+
+    @model_validator(mode="after")
+    def _one_question(self) -> RouteRequest:
+        """A typed question or a recording: exactly one of them."""
+        if self.audio_b64 is None and not self.query.strip():
+            raise ValueError("query must have at least 1 character")
+        if self.audio_b64 is not None and self.query.strip():
+            raise ValueError("send either a typed question (query) or a recording (audio_b64)")
+        return self
 
 
 class Analysis(BaseModel):
@@ -245,6 +264,8 @@ class Trace(BaseModel):
     handoff: bool = False  # no model answered; the request was stopped for human review
     handoff_reason: str | None = None
     pii_masked: int = 0  # email addresses and phone-like numbers replaced before provider use
+    # A spoken question's transcript, masked (added 2026-12-08); it is also `query`. None: typed.
+    transcript: str | None = None
     totals: Totals
     receipt: Receipt | None  # None in fixed runs: the benchmark measures cost itself
     answer_round: int = 0  # the round whose answer was returned
@@ -279,3 +300,4 @@ class RouteResponse(BaseModel):
     handoff: bool = False
     handoff_reason: str | None = None
     pii_masked: int = 0
+    transcript: str | None = None  # a spoken question's transcript, masked (added 2026-12-08)

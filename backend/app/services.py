@@ -11,6 +11,7 @@ run before the confidence model exists, so here they may be None.
 
 from dataclasses import dataclass
 
+from app.audio import Transcriber
 from app.confidence.model import ConfidenceModel
 from app.estimator.embed import TextEmbedder
 from app.estimator.knn import KnnIndex
@@ -33,3 +34,6 @@ class Services:
     # Tavily (added 8 Dec); None without TAVILY_API_KEY, and always None in the benchmark, whose
     # 4 and 5 Dec runs had no web search.
     web: WebSearch | None = None
+    # Whisper on Groq for spoken questions (added 8 Dec); None without GROQ_API_KEY, and always None
+    # in the benchmark, whose questions are all typed.
+    listener: Transcriber | None = None

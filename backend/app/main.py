@@ -31,6 +31,7 @@ from app.api import examples as examples_api
 from app.api import openai_compat
 from app.api import route as route_api
 from app.api.guards import limiter, rate_limit_exceeded
+from app.audio import Transcriber
 from app.confidence.model import ConfidenceModel
 from app.estimator.embed import Embedder, TextEmbedder, embed_query
 from app.estimator.knn import KnnIndex
@@ -116,6 +117,20 @@ def _web_search(settings: Settings, http_client: httpx.AsyncClient | None) -> We
     return WebSearch(key.get_secret_value(), policy, price, http_client=http_client)
 
 
+def _listener(settings: Settings, http_client: httpx.AsyncClient | None) -> Transcriber | None:
+    """Whisper on Groq for spoken questions, when the key is set and policy.yaml turns it on
+    (added 8 Dec)."""
+    key = settings.env.groq_api_key
+    policy = settings.policy.audio
+    if key is None or not policy.enabled:
+        log.info("spoken questions: off (no GROQ_API_KEY or turned off in policy.yaml)")
+        return None
+    price = settings.prices.audio[f"groq/{policy.model}"]
+    base_url = settings.tiers.providers["groq"].base_url
+    log.info("spoken questions: on (Groq %s)", policy.model)
+    return Transcriber(key.get_secret_value(), base_url, policy, price, http_client=http_client)
+
+
 def create_app(
     settings: Settings | None = None,
     http_client: httpx.AsyncClient | None = None,
@@ -151,6 +166,7 @@ def create_app(
         )
         app.state.client = client
         web = _web_search(settings, http_client)
+        listener = _listener(settings, http_client)
         app.state.services = Services(
             settings=settings,
             client=client,
@@ -160,12 +176,15 @@ def create_app(
             knn=knn_index,
             confidence=model,
             web=web,
+            listener=listener,
         )
         try:
             yield
         finally:
             if web is not None:
                 await web.aclose()
+            if listener is not None:
+                await listener.aclose()
             await client.aclose()
             cache.close()
             store.close()

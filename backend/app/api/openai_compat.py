@@ -43,6 +43,7 @@ MODELS: dict[str, Preference] = {
 DEFAULT_MODEL = "neuroroute-balanced"
 _INSTRUCTION_ROLES = ("system", "developer")
 _IMAGE_PARTS = ("image_url", "input_image", "image")
+_AUDIO_PARTS = ("input_audio", "audio")
 
 
 class ChatMessage(BaseModel):
@@ -98,6 +99,10 @@ async def chat_completions(request: Request, body: ChatCompletionRequest) -> JSO
 
     last = users[-1]
     services: Services = request.app.state.services
+    content = body.messages[last].content
+    if isinstance(content, list) and any(p.get("type") in _AUDIO_PARTS for p in content):
+        message = "Spoken questions are answered at POST /v1/route (audio_b64) only, for now."
+        return openai_error(400, message, param="messages")
     try:
         image = _image(body.messages[last].content, services.settings.policy.images.max_bytes)
     except images.ImageError as e:

@@ -26,6 +26,7 @@ from scripts.demo_check import (
     check_receipts,
     check_recorded,
     check_savings,
+    check_spoken,
     check_three_graphs,
     check_web_search,
     cited_ids,
@@ -440,3 +441,29 @@ def test_web_check_wants_links_for_the_fresh_question_and_none_for_acme():
     assert not check_web_search(
         CannedApi({WEB_QUESTION: searched(), HANDBOOK_QUESTION: searched()})
     )[0]
+
+
+def test_spoken_check_wants_a_transcription_first_and_the_transcript_back():
+    def api_for(trace: dict[str, Any], reply: dict[str, Any]) -> Api:
+        class SpokenApi(Api):
+            def request(self, path, body=None, extra=None):
+                if path == "/v1/route":
+                    assert body is not None and "audio_b64" in body and "query" not in body
+                    return {"trace_id": "spoken", **reply}
+                return trace
+
+        return SpokenApi("http://test")
+
+    heard = {"type": "transcribe", "status": "ok", "cost_usd": 0.0001}
+    spoken = trace()
+    spoken["rounds"][0]["nodes"].insert(0, heard)
+    good = {
+        "transcript": "What does SSL stand for?",
+        "answer": "Secure Sockets Layer.",
+        "tier": "S",
+    }
+    assert check_spoken(api_for(spoken, good))[0]
+    ok, detail = check_spoken(api_for(trace(), good))
+    assert not ok and "GROQ_API_KEY" in detail
+    assert not check_spoken(api_for(spoken, {**good, "transcript": "What does it stand for?"}))[0]
+    assert not check_spoken(api_for(spoken, {**good, "handoff": True}))[0]

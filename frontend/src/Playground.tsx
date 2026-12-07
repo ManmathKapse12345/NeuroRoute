@@ -6,6 +6,7 @@ import {
   sendChat,
   fetchTrace,
   askFixedPipeline,
+  askSpoken,
   type Trace,
   type ChatReply,
   type Example,
@@ -19,6 +20,7 @@ import { Answer, Basis, ReceiptCard, WhyPanel } from './Explain.tsx'
 import { BreakItResult } from './BreakIt.tsx'
 import { CompareCard, type FixedView } from './Compare.tsx'
 import { ImageAttach, MAX_IMAGE_BYTES, SAMPLE_INVOICE_QUESTION } from './ImageAttach.tsx'
+import { AudioRecord } from './AudioRecord.tsx'
 import { inr, pct, seconds } from './results.ts'
 import { remember } from './history.ts'
 import { BASELINE, MEDIUM, NEUROROUTE } from './evidence.ts'
@@ -42,6 +44,7 @@ function replyFromTrace(trace: Trace): ChatReply {
     sabotaged: trace.sabotaged,
     handoff: trace.handoff,
     piiMasked: trace.pii_masked,
+    transcript: trace.transcript ?? null,
   }
 }
 
@@ -69,6 +72,8 @@ export default function Playground() {
   const [fixedView, setFixedView] = useState<FixedView>({ kind: 'off' })
   // An image question (added 7 Dec): the picture as a data URL, sent with the next question.
   const [image, setImage] = useState<string | null>(null)
+  // A spoken question (added 8 Dec): the recording as a data URL; it replaces the typed question.
+  const [audio, setAudio] = useState<string | null>(null)
   const [reply, setReply] = useState<ChatReply | null>(null)
   const [trace, setTrace] = useState<Trace | null>(null)
   const [loading, setLoading] = useState(false)
@@ -164,8 +169,8 @@ export default function Playground() {
     }
   }, [trace])
 
-  const handleSubmit = useCallback(async (questionToRun = question, preferenceToRun = preference) => {
-    if (!questionToRun.trim() || loading) return
+  const handleSubmit = useCallback(async (questionToRun = question, preferenceToRun = preference, audioToRun = audio) => {
+    if ((!audioToRun && !questionToRun.trim()) || loading) return
     touchedRef.current = true
     setPreview(false)
     setLoading(true)
@@ -183,7 +188,7 @@ export default function Playground() {
     if (comparing) {
       // Sent next to the normal request, not after it, so neither waits for the other.
       const fixedController = new AbortController()
-      askFixedPipeline(questionToRun, fixedController.signal, image)
+      askFixedPipeline(questionToRun, fixedController.signal, image, audioToRun)
         .then((fixedReply) => fetchTrace(fixedReply.trace_id, fixedController.signal))
         .then((fixedTrace) => setFixedView({ kind: 'ok', trace: fixedTrace }))
         .catch((err: unknown) => setFixedView({ kind: 'error', reason: err instanceof Error ? err.message : 'request failed' }))
@@ -191,8 +196,15 @@ export default function Playground() {
 
     try {
       const controller = new AbortController()
-      const response = await sendChat([{ role: 'user', content: questionToRun }], preferenceToRun, controller.signal, breakIt, image)
+      const response = audioToRun
+        ? await askSpoken(audioToRun, preferenceToRun, controller.signal, breakIt, image)
+        : await sendChat([{ role: 'user', content: questionToRun }], preferenceToRun, controller.signal, breakIt, image)
       setReply(response)
+      if (audioToRun) {
+        // What was heard becomes the question box's text, so it can be checked, edited and re-run.
+        setQuestion(response.transcript ?? '')
+        setAudio(null)
+      }
 
       // Fetch full trace for replay
       if (response.traceId) {
@@ -205,7 +217,7 @@ export default function Playground() {
     } finally {
       setLoading(false)
     }
-  }, [question, preference, breakIt, compare, image, loading])
+  }, [question, preference, breakIt, compare, image, audio, loading])
 
   const handleJudgeQuestion = useCallback(async () => {
     if (loading) return
@@ -242,12 +254,14 @@ export default function Playground() {
 
   const handleExampleClick = (ex: Example) => {
     setQuestion(ex.question)
-    void handleSubmit(ex.question)
+    setAudio(null)
+    void handleSubmit(ex.question, preference, null)
   }
 
   submitExampleRef.current = (ex) => {
     setQuestion(ex.question)
-    void handleSubmit(ex.question)
+    setAudio(null)
+    void handleSubmit(ex.question, preference, null)
   }
 
   const handleGraphNodeClick = (nodeId: string | null) => {
@@ -296,7 +310,7 @@ export default function Playground() {
     hasTrace && trace?.handoff ? (
                     <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-amber-800 dark:text-amber-200">
                       <p className="font-medium">Stopped — contact a person</p>
-                      <p className="max-w-md text-sm text-slate-400">NeuroRoute stopped before a provider call. This demo has no staffed transfer integration.</p>
+                      <p className="max-w-md text-sm text-slate-400">{trace?.transcript ? 'NeuroRoute stopped after turning the recording into text, before any model answered.' : 'NeuroRoute stopped before a provider call.'} This demo has no staffed transfer integration.</p>
                     </div>
                   ) : hasTrace ? (
                     <GraphReplay
@@ -391,8 +405,8 @@ export default function Playground() {
             <span className="hidden rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-1 font-mono text-[10px] tracking-wide text-slate-500 sm:inline">OPENAI-COMPATIBLE</span>
           </div>
           <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
-            <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder="Ask a question about Acme Cloud…" rows={2} disabled={loading} className="min-h-14 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/10 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
-            <button type="submit" disabled={!question.trim() || loading} className="btn-primary min-w-40 self-end rounded-xl px-5 py-3 shadow-lg shadow-cyan-950/25">{loading ? 'Running…' : '▶ Run question'}</button>
+            <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder={audio ? 'Spoken question attached: what was heard will appear here' : 'Ask a question about Acme Cloud…'} rows={2} disabled={loading || audio !== null} className="min-h-14 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/10 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
+            <button type="submit" disabled={(!audio && !question.trim()) || loading} className="btn-primary min-w-40 self-end rounded-xl px-5 py-3 shadow-lg shadow-cyan-950/25">{loading ? 'Running…' : '▶ Run question'}</button>
           </form>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Answer preference">
@@ -403,6 +417,7 @@ export default function Playground() {
             <button type="button" onClick={() => void handleJudgeQuestion()} disabled={loading} className="text-xs text-accent underline underline-offset-4">Try a held-out benchmark question</button>
           </div>
           <ImageAttach image={image} onChange={setImage} disabled={loading} maxBytes={MAX_IMAGE_BYTES} onSample={() => setQuestion(SAMPLE_INVOICE_QUESTION)} />
+          <AudioRecord audio={audio} onChange={(next) => { setAudio(next); if (next) setQuestion('') }} disabled={loading} />
           {examples.length > 0 && <div className="mt-3 flex gap-2 overflow-x-auto pb-1">{examples.slice(0, 4).map((ex) => <button key={ex.id} type="button" onClick={() => handleExampleClick(ex)} disabled={loading} className="max-w-[18rem] shrink-0 truncate rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400 hover:border-accent hover:text-accent">{ex.question}</button>)}</div>}
           {error && <div role="alert" className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</div>}
         </section>
@@ -537,7 +552,7 @@ function AnswerReceiptDisplay({
   const totals = trace?.totals
   return (
     <div className="grid min-w-0 gap-5">
-      <Panel id="answer" title="Answer" subtitle={reply.handoff ? 'Stopped before a provider call.' : 'The final answer from this request.'}>
+      <Panel id="answer" title="Answer" subtitle={reply.handoff ? (reply.transcript ? 'Stopped after speech-to-text, before any model answered.' : 'Stopped before a provider call.') : 'The final answer from this request.'}>
       <div className="space-y-4">
         {judgeResult && (
           <div
@@ -555,9 +570,14 @@ function AnswerReceiptDisplay({
         {reply.handoff && (
           <div role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-100">
             <p className="font-semibold">Stopped — contact a person</p>
-            <p className="mt-1 text-amber-900/80 dark:text-amber-100/80">{trace?.handoff_reason ?? 'This request is outside the support assistant’s scope.'} No model was called, and no staffed human-transfer system is connected.</p>
+            <p className="mt-1 text-amber-900/80 dark:text-amber-100/80">{trace?.handoff_reason ?? 'This request is outside the support assistant’s scope.'} {reply.transcript ? 'Only the recording was turned into text; no model answered' : 'No model was called'}, and no staffed human-transfer system is connected.</p>
             {reply.piiMasked > 0 && <p className="mt-1 text-amber-900/80 dark:text-amber-100/80">Masked {reply.piiMasked} email address or phone-like value before routing <Basis kind="measured" />.</p>}
           </div>
+        )}
+        {reply.transcript && (
+          <p className="text-sm text-slate-400">
+            Heard: <span className="text-slate-200">“{reply.transcript}”</span>
+          </p>
         )}
         {/* Answer text */}
         <div className="max-w-none text-slate-100"><Answer text={reply.answer} /></div>
@@ -567,6 +587,11 @@ function AnswerReceiptDisplay({
           <div className="flex flex-wrap items-center gap-3 text-sm">
             {/* Confidence / Safety badge */}
             {!reply.handoff && <ConfidenceSafetyBadge breakIt={breakIt} trace={trace} />}
+            {reply.transcript && !reply.handoff && (
+              <span title="Whisper turned the recording into text, and a mis-heard word changes the question. The benchmark has no spoken questions, so speech-to-text accuracy is not measured." className="rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-700 dark:text-amber-300">
+                Spoken question: check what was heard
+              </span>
+            )}
             {trace?.analysis.modality === 'image' && (
               <span title="The confidence model learned from text questions only, so this score is less reliable for a picture; the second model's check looked at the picture too." className="rounded border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-700 dark:text-amber-300">
                 Image question: confidence not tuned for pictures

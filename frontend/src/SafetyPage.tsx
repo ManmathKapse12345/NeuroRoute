@@ -193,5 +193,6 @@ function Privacy() {
   return <Panel id="privacy" title={<>Contact details are masked before a model call <Tag>built</Tag></>}>
     <p className="max-w-2xl text-sm text-slate-300">Email addresses and phone-like values recognized by the current masking rules are replaced before routing and trace storage. This is pattern-based masking, not a guarantee that every kind of personal information is detected.</p>
     <p className="mt-2 max-w-2xl text-sm text-slate-300"><strong className="text-slate-100">Not inside pictures.</strong> An attached image goes to the large model and the second-model check as it is: masking reads text only. Image calls are never cached and the picture is not saved in the trace.</p>
+    <p className="mt-2 max-w-2xl text-sm text-slate-300"><strong className="text-slate-100">Not inside recordings.</strong> A spoken question goes to Groq's speech-to-text as it is, because a recording can't be masked; the transcript is masked before any other model sees it. The recording is never cached or saved.</p>
   </Panel>
 }

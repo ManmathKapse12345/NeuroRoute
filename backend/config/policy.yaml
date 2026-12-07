@@ -56,6 +56,12 @@ images: {max_bytes: 2000000, tokens_estimate: 1500}
 # own limit, inside node_timeout_s.web_search.
 web_search: {enabled: true, search_depth: basic, max_results: 3, max_chars_per_result: 600, timeout_s: 8}
 
+# Spoken questions (strategy row 24, a Could; added 2026-12-08, app/audio.py). Whisper on Groq
+# turns the recording into text, which then goes through every step a typed question does. 1 MB
+# holds 30 s of 16 kHz mono WAV (960 KB) and minutes of the Opus audio browsers record; the
+# Playground stops recording at max_seconds. Needs GROQ_API_KEY.
+audio: {enabled: true, model: whisper-large-v3-turbo, language: en, max_bytes: 1000000, max_seconds: 30, timeout_s: 20}
+
 # Activity page and savings estimate (added 2026-12-07; no model calls). Activity totals cover the
 # newest `window` saved traces; the feed lists `feed` of them. The estimate accepts at most
 # `max_questions` past questions per request.

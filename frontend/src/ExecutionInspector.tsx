@@ -415,6 +415,8 @@ function InspectorSection({ title, children }: { title: string; children: React.
 function describeStep(record: NodeRecord, round: RoundRecord): { title: string; detail: string } {
   const model = modelName(record.model) + (record.fallback_from ? ' (fallback)' : '')
   switch (record.type) {
+    case 'transcribe':
+      return { title: 'Listened to the question', detail: [record.summary, model].filter(Boolean).join(' · ') }
     case 'analyze':
       return { title: 'Read the question', detail: model || 'rules only' }
     case 'retrieve':

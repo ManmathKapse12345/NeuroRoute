@@ -589,7 +589,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "analyze" | "retrieve" | "web_search" | "generate" | "tool_call" | "verify" | "sample" | "finalize";
+            type: "transcribe" | "analyze" | "retrieve" | "web_search" | "generate" | "tool_call" | "verify" | "sample" | "finalize";
             /** Round */
             round: number;
             /** Deps */
@@ -780,12 +780,17 @@ export interface components {
         };
         /** RouteRequest */
         RouteRequest: {
-            /** Query */
+            /**
+             * Query
+             * @default
+             */
             query: string;
             /** System */
             system?: string | null;
             /** Image B64 */
             image_b64?: string | null;
+            /** Audio B64 */
+            audio_b64?: string | null;
             /**
              * Preference
              * @default balanced
@@ -848,6 +853,8 @@ export interface components {
              * @default 0
              */
             pii_masked: number;
+            /** Transcript */
+            transcript?: string | null;
         };
         /** Side */
         Side: {
@@ -936,6 +943,8 @@ export interface components {
              * @default 0
              */
             pii_masked: number;
+            /** Transcript */
+            transcript?: string | null;
             totals: components["schemas"]["Totals"];
             receipt: components["schemas"]["Receipt"] | null;
             /**

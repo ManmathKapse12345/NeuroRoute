@@ -112,7 +112,7 @@ def test_a_live_run_without_any_answer_falls_back(make_api, recordings, monkeypa
     """Every model call failed: the example's recording is returned instead of "Sorry, ..."."""
     recorded = recordings.get(recorded_id(tmp_path))
 
-    async def failed_route(request, services):
+    async def failed_route(request, services, **_):
         rounds = [r.model_copy(update={"answer": None}) for r in recorded.rounds]
         return recorded.model_copy(update={"id": "live0000live0000", "rounds": rounds})
 

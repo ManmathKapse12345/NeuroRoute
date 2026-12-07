@@ -405,9 +405,7 @@ def check_number_check(api: Api) -> tuple[bool, str]:
     MEASURED. It ships off (policy.yaml, decided 7 Dec after the measurement), so the break-it
     answer normally shows it ran in no round; either way passes, since it is never tuned."""
     served = api.request("/v1/number_check")
-    same = NUMBER_CHECK_FILE.exists() and served == json.loads(
-        NUMBER_CHECK_FILE.read_text("utf-8")
-    )
+    same = NUMBER_CHECK_FILE.exists() and served == json.loads(NUMBER_CHECK_FILE.read_text("utf-8"))
     rounds = api.broken_trace(BREAK_IT_QUESTION).get("rounds", [])
     fired = [i for i, r in enumerate(rounds) if (r.get("number_check") or {}).get("untraced")]
     ran = [i for i, r in enumerate(rounds) if r.get("number_check") is not None]
@@ -529,6 +527,40 @@ def check_web_search(api: Api) -> tuple[bool, str]:
     return ok, detail
 
 
+# The spoken moment (added 8 Dec): demo moment 2's question, spoken by the Windows voice
+# (scripts/make_demo_audio.py). Only "SSL" is looked for in the transcript, not its exact wording.
+AUDIO_FILE = REPO / "frontend" / "public" / "demo" / "spoken-question.wav"
+
+
+def check_spoken(api: Api) -> tuple[bool, str]:
+    """Spoken question (strategy row 24): Whisper turns the recording into text first, the
+    transcript comes back to be checked, the question is answered, and no recording is saved."""
+    recording = base64.b64encode(AUDIO_FILE.read_bytes()).decode("ascii")
+    reply = api.request("/v1/route", {"audio_b64": recording})
+    trace = api.request(f"/v1/traces/{reply['trace_id']}")
+    heard = nodes(trace, "transcribe")
+    first = trace["rounds"][0]["nodes"][0] if trace.get("rounds") else {}
+    transcript = str(reply.get("transcript") or "")
+    stored = recording[:200] in json.dumps(trace)
+    ok = (
+        bool(heard)
+        and heard[0].get("status") == "ok"
+        and first.get("type") == "transcribe"
+        and "SSL" in transcript.upper()
+        and bool(reply.get("answer"))
+        and not reply.get("handoff")
+        and not stored
+    )
+    cost = heard[0].get("cost_usd") if heard else None
+    detail = (
+        f"heard {transcript!r}, transcription ${cost} (estimated), answered by tier "
+        f"{reply.get('tier')}; recording in the saved trace: {'yes' if stored else 'no'}"
+    )
+    if not heard:
+        detail = "no transcription ran (is GROQ_API_KEY set on this server?); " + detail
+    return ok, detail
+
+
 def check_savings(api: Api) -> tuple[bool, str]:
     """Your savings (added 7 Dec): /v1/estimate sorts the example questions and prices a month,
     labelled projected, beside the committed sorting check (measured)."""
@@ -579,6 +611,7 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("C", "Side by side: the fixed run is large-model only and kept out of totals", check_compare),
     ("I", "Image question: large model answers, double-checked, picture not saved", check_image),
     ("W", "Web search for a fresh general question, never for Acme Cloud's", check_web_search),
+    ("V", "Spoken question: transcribed first, transcript shown, answered", check_spoken),
 ]
 
 

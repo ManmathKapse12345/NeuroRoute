@@ -8,7 +8,7 @@ Playground's engineer pane does. For an example question the answer may be its r
 
 from fastapi import APIRouter, HTTPException, Request
 
-from app import images
+from app import audio, images
 from app.api.guards import SPEND_CAP_MESSAGE, limiter, rate_limit
 from app.chaos import CHAOS_HEADER, chaos_from_header
 from app.recorded import Recordings, answer
@@ -26,7 +26,13 @@ async def route_question(request: Request, body: RouteRequest) -> RouteResponse:
     if body.image_b64 is not None:
         body.image_b64 = checked_image(body, services)
     body.chaos = body.chaos or chaos_from_header(request.headers.get(CHAOS_HEADER))
-    trace = await answer(body, services, request.app.state.recordings)
+    try:
+        trace = await answer(body, services, request.app.state.recordings)
+    except audio.AudioError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except audio.TranscriptionError as e:
+        detail = f"The recording couldn't be turned into text ({e}). Please try again or type it."
+        raise HTTPException(status_code=502, detail=detail) from e
     if trace is None:
         raise HTTPException(status_code=429, detail=SPEND_CAP_MESSAGE)
     return RouteResponse(
@@ -45,6 +51,7 @@ async def route_question(request: Request, body: RouteRequest) -> RouteResponse:
         handoff=trace.handoff,
         handoff_reason=trace.handoff_reason,
         pii_masked=trace.pii_masked,
+        transcript=trace.transcript,
     )
 
 

@@ -27,6 +27,12 @@ HANDOFF_MESSAGE = (
     "I can’t handle this request in the support assistant. Please contact a qualified person "
     "through your organisation’s support channel. No model was called."
 )
+# A spoken question has to be transcribed before it can be checked (added 2026-12-08).
+HANDOFF_MESSAGE_SPOKEN = (
+    "I can’t handle this request in the support assistant. Please contact a qualified person "
+    "through your organisation’s support channel. Only the recording was turned into text; no "
+    "model answered."
+)
 
 
 @dataclass(frozen=True)

@@ -108,6 +108,8 @@ function placesWords(sources: (keyof typeof PLACE_WORDS)[]): string {
 function describe(record: NodeRecord, round: RoundRecord, image = false): Omit<StepData, 'record' | 'tip' | 'phase'> {
   const model = modelName(record.model) + (record.fallback_from ? ' (fallback)' : '')
   switch (record.type) {
+    case 'transcribe':
+      return { title: 'Listened to the question', detail: [record.summary, model].filter(Boolean).join(' · '), tier: null }
     case 'analyze':
       return { title: 'Read the question', detail: model || 'rules only', tier: null }
     case 'retrieve':

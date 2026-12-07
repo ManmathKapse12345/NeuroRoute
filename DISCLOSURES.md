@@ -80,6 +80,11 @@ datasets and services. This file is updated in the same commit that adds each on
   from the plan I approved on 8 Dec 2026. Tavily's API, credits and limits were checked in its docs
   that day. I created the Tavily key and put it in `backend/.env` and on Render myself.
 
+- Spoken questions (8 Dec 2026: `app/audio.py`, the transcribe step, `AudioRecord.tsx`, the
+  spoken sample, demo check V) were written by Claude Code from the plan I approved on 8 Dec 2026,
+  including that the recording reaches Groq before masking. Groq's speech-to-text model, price and
+  limits were checked in its docs that day. It uses the Groq key I already had.
+
 - A judge-style review of the project (5 Dec 2026) was run by Claude Code at my request. The two
   fixes I approved from it were written by Claude Code: the added comparisons in `results.json`
   (`bench/analyze.py --add-checks`, no new model calls), the medium-model and second-model sections
@@ -141,6 +146,8 @@ datasets and services. This file is updated in the same commit that adds each on
 | OpenAI GPT-6.2 Sol, via OpenRouter | Tier L: the frontier model in the fixed baseline | https://openrouter.ai/openai/gpt-6.2-sol |
 | Google Gemini API: Gemini 3.8 Flash | Double-checks answers (the verifier); the same model is also reached through OpenRouter when Google's API is overloaded or rate-limited, in the live app and, since 3 Dec (approved by me), in benchmark runs. Each trace records which route answered | https://ai.google.dev/gemini-api/docs |
 | BAAI bge-small-en-v1.5 (MIT), as Qdrant's quantized ONNX export, run locally | Embeds questions and handbook chunks for handbook search and for the similar-question estimate of the starting model size (M3); no API calls | https://huggingface.co/BAAI/bge-small-en-v1.5 |
+| Groq speech-to-text: Whisper large-v3-turbo (OpenAI's open-weights model, served by Groq; added 8 Dec) | Turns a spoken question into text; the recording is sent as it is, before any masking | https://console.groq.com/docs/speech-to-text |
+| Windows speech synthesis (System.Speech, built into Windows) | Spoke the Playground's sample question into `frontend/public/demo/spoken-question.wav` (scripts/make_demo_audio.py); no API call | https://learn.microsoft.com/dotnet/api/system.speech.synthesis |
 | Tavily Search API (free Researcher plan, added 8 Dec) | Web search for a question that needs fresh information and isn't about Acme Cloud; the masked question is sent, three results come back | https://docs.tavily.com |
 | European Central Bank euro reference rates | USD to INR rate for "₹ per 1,000 questions" | https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml |
 

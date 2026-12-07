@@ -24,10 +24,12 @@ from typing import get_args
 import yaml
 from pydantic import BaseModel
 
+from app import audio
 from app.api.guards import spend_cap_reached
-from app.handoff import HANDOFF_MESSAGE, prepare
+from app.executor.graph import Clock
+from app.handoff import HANDOFF_MESSAGE, HANDOFF_MESSAGE_SPOKEN, prepare
 from app.pipeline import route
-from app.schemas import Analysis, Preference, RouteRequest, Totals, Trace
+from app.schemas import Analysis, NodeRecord, Preference, RouteRequest, Totals, Trace
 from app.services import Services
 from app.settings import BACKEND_DIR, CONFIG_DIR
 
@@ -87,6 +89,7 @@ class Recordings:
             and request.system is None
             and request.budget is None
             and request.image_b64 is None
+            and request.audio_b64 is None
         )
         return self._by_request.get((request.query.strip(), request.preference)) if plain else None
 
@@ -110,22 +113,36 @@ class Recordings:
 async def answer(request: RouteRequest, services: Services, recordings: Recordings) -> Trace | None:
     """The trace to return for a request: the live one, or its recording where the fallback
     applies. None means today's spend cap is reached and there is no recording (the caller
-    answers 429)."""
+    answers 429).
+
+    A spoken question is transcribed first (app/audio.py); its transcript then goes through the
+    same masking, hand-off check and route as a typed question. A recording that can't be used
+    raises audio.AudioError, and a failed transcription audio.TranscriptionError."""
     started = time.perf_counter()
+    clock = Clock()
+    heard: NodeRecord | None = None
+    if request.audio_b64 is not None:
+        if services.listener is None:
+            raise audio.AudioError("Spoken questions are off on this server (no GROQ_API_KEY).")
+        if await spend_cap_reached(services):
+            return None
+        transcript, heard = await audio.listen(services.listener, request.audio_b64, clock)
+        request = request.model_copy(update={"query": transcript.text, "audio_b64": None})
     request, pii_masked, reason = prepare(request, services.settings.policy.rules)
     if reason is not None:
         latency_ms = round((time.perf_counter() - started) * 1000, 1)
-        trace = _handoff_trace(request, reason, pii_masked, latency_ms)
+        trace = _handoff_trace(request, reason, pii_masked, latency_ms, heard)
         if services.store is not None:
             await services.store.save(trace)
         return trace
 
-    recorded = recordings.find(request)
+    # A recording is of a typed question: a spoken one always runs live.
+    recorded = recordings.find(request) if heard is None else None
     if recorded is not None and services.settings.env.demo_force_recorded:
         return recorded
     if await spend_cap_reached(services):
         return recorded
-    trace = await route(request, services)
+    trace = await route(request, services, heard=heard, clock=clock)
     trace = trace.model_copy(update={"pii_masked": pii_masked})
     if pii_masked and services.store is not None:
         # route() saved before this metadata was attached; persist the complete sanitized trace.
@@ -135,8 +152,15 @@ async def answer(request: RouteRequest, services: Services, recordings: Recordin
     return trace
 
 
-def _handoff_trace(request: RouteRequest, reason: str, pii_masked: int, latency_ms: float) -> Trace:
-    """Build a zero-model-call trace for a deterministic refusal before normal routing."""
+def _handoff_trace(
+    request: RouteRequest,
+    reason: str,
+    pii_masked: int,
+    latency_ms: float,
+    heard: NodeRecord | None = None,
+) -> Trace:
+    """Build the trace of a deterministic refusal before normal routing: no model call, except a
+    spoken question's transcription, whose cost it keeps."""
     return Trace(
         id=secrets.token_hex(8),
         created_at=datetime.now(UTC),
@@ -156,15 +180,16 @@ def _handoff_trace(request: RouteRequest, reason: str, pii_masked: int, latency_
         ),
         estimate=None,
         rounds=[],
-        answer=HANDOFF_MESSAGE,
+        answer=HANDOFF_MESSAGE if heard is None else HANDOFF_MESSAGE_SPOKEN,
         confidence=None,
         low_confidence=True,
+        transcript=request.query if heard is not None else None,
         totals=Totals(
-            cost_usd=0,
+            cost_usd=heard.cost_usd if heard is not None else 0,
             tokens_in=0,
             tokens_out=0,
             latency_ms=latency_ms,
-            model_calls=0,
+            model_calls=heard.model_calls if heard is not None else 0,
             router_overhead_ms=0,
             router_overhead_usd=0,
         ),

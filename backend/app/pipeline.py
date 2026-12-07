@@ -54,7 +54,7 @@ from app.services import Services
 
 NO_ANSWER = "Sorry, I couldn't answer that just now. Please try again in a minute."
 # Nodes whose time is answering the question; everything else is the router's own overhead.
-ANSWERING_NODES = {"retrieve", "web_search", "generate", "verify", "sample"}
+ANSWERING_NODES = {"transcribe", "retrieve", "web_search", "generate", "verify", "sample"}
 
 
 @dataclass(frozen=True)
@@ -75,17 +75,31 @@ class _Rounds:
 
 
 async def route(
-    request: RouteRequest, services: Services, *, benchmark: bool = False, walk: Walk | None = None
+    request: RouteRequest,
+    services: Services,
+    *,
+    benchmark: bool = False,
+    walk: Walk | None = None,
+    heard: NodeRecord | None = None,
+    clock: Clock | None = None,
 ) -> Trace:
-    """Answer one request and return its trace. `benchmark` calls never use live-only fallbacks."""
-    clock = Clock()
+    """Answer one request and return its trace. `benchmark` calls never use live-only fallbacks.
+
+    For a spoken question (app/audio.py), `request.query` is already its masked transcript,
+    `heard` is the transcription's record, which becomes the first node, and `clock` is the one
+    the transcription was timed on.
+    """
+    clock = clock or Clock()
     policy = services.settings.policy
     features = rules.extract(
         request.query, has_image=request.image_b64 is not None, limits=policy.rules
     )
-    records: list[NodeRecord] = []
+    records: list[NodeRecord] = [heard] if heard is not None else []
     if request.mode == "adaptive" and not features.certain:
-        analysis, analyze_record = await _analyze(request, features, services, clock, benchmark)
+        deps = [heard.id] if heard is not None else []
+        analysis, analyze_record = await _analyze(
+            request, features, services, clock, benchmark, deps
+        )
         records.append(analyze_record)
     else:
         analysis = features.analysis
@@ -103,7 +117,7 @@ async def route(
     if request.mode == "adaptive":
         done = await _adaptive(request, services, analysis, probe, ctx, clock, records, walk)
     else:
-        done = await _fixed(request, services, analysis, probe, ctx, clock)
+        done = await _fixed(request, services, analysis, probe, ctx, clock, records)
 
     rounds = done.rounds
     chosen = _choose(rounds)
@@ -126,6 +140,7 @@ async def route(
         answer_round=chosen,
         handbook_match=round(probe, 4),
         sabotaged=any(n.sabotaged for r in rounds for n in r.nodes),
+        transcript=request.query if heard is not None else None,
     )
     if done.projector is not None and walk is None:
         start_bar = policy.start_tier[request.preference]
@@ -138,6 +153,10 @@ async def route(
             done.projector,
             request.image_b64,
         )
+        if heard is not None:
+            # Priya's pipeline would need the same transcription before it could answer.
+            fixed_usd += heard.cost_usd
+            reasons.insert(0, f"It was spoken, so it was turned into text first ({heard.summary}).")
         rate = services.settings.prices.usd_inr.rate
         trace.receipt = build_receipt(trace.totals.cost_usd, fixed_usd, rate, reasons)
     if services.store is not None:
@@ -165,7 +184,11 @@ async def _adaptive(
     projector = Projector(services.settings, model.medians if model is not None else None)
     guard = BudgetGuard(request.budget or policy.budget, clock)
     for record in records:
-        guard.charge(record)  # the analyzer's call counts against the caps too
+        # The analyzer's call counts against the caps too. A transcription doesn't: it happened
+        # before there was a question to budget for, so a spoken question gets the same caps as a
+        # typed one (its time still counts, because the clock started before it).
+        if record.type != "transcribe":
+            guard.charge(record)
     verify_all = walk is not None
     plan = compiler.initial_plan(
         analysis,
@@ -257,14 +280,16 @@ async def _fixed(
     probe: float,
     ctx: Context,
     clock: Clock,
+    records: list[NodeRecord],
 ) -> _Rounds:
-    """A benchmark fixed run: one round with a fixed plan, nothing judged (blueprint 9)."""
+    """A benchmark fixed run: one round with a fixed plan, nothing judged (blueprint 9).
+    `records` holds a spoken question's transcription, if any; benchmark runs have none."""
     plan = compiler.initial_plan(analysis, probe, request, services.settings.policy)
-    graph = compiler.build_graph(plan, ctx, services, clock, after=[])
+    graph = compiler.build_graph(plan, ctx, services, clock, after=[r.id for r in records])
     nodes = await runner.run(graph, clock)
     only = RoundRecord(
         plan=plan,
-        nodes=nodes,
+        nodes=[*records, *nodes],
         answer=ctx.answer,
         final=ctx.final,
         signals={},
@@ -308,6 +333,7 @@ async def _analyze(
     services: Services,
     clock: Clock,
     benchmark: bool,
+    deps: list[str],
 ) -> tuple[Analysis, NodeRecord]:
     """Run the analyzer model under its node timeout and record it as the round's first node."""
     timeout_s = services.settings.policy.node_timeout_s.analyze
@@ -329,7 +355,7 @@ async def _analyze(
         node_id="r0.analyze",
         node_type="analyze",
         round_=0,
-        deps=[],
+        deps=deps,
         tier=None,
         started_ms=started,
         ended_ms=clock.ms(),

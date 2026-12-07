@@ -120,6 +120,16 @@ class ToolPrice(_Config):
     note: str = ""
 
 
+class AudioPrice(_Config):
+    """Speech-to-text, billed by the length of the recording (added 2026-12-08)."""
+
+    usd_per_hour: float = Field(ge=0)
+    min_billed_s: float = Field(ge=0)  # a shorter recording is billed as this long
+    source: str
+    checked: date
+    note: str = ""
+
+
 class UsdInr(_Config):
     rate: float = Field(gt=0)
     method: str
@@ -130,6 +140,7 @@ class UsdInr(_Config):
 class PricesConfig(_Config):
     usd_inr: UsdInr
     tools: dict[str, ToolPrice] = Field(default_factory=dict)  # added 2026-12-08: web search
+    audio: dict[str, AudioPrice] = Field(default_factory=dict)  # added 2026-12-08: speech
     models: dict[str, ModelPrice]
 
 
@@ -179,6 +190,17 @@ class ApiPolicy(_Config):
 class ImagesPolicy(_Config):
     max_bytes: int = Field(ge=1)  # the largest picture accepted (blueprint 13: 2 MB)
     tokens_estimate: int = Field(ge=0)  # assumed prompt tokens per picture, for budgets only
+
+
+class AudioPolicy(_Config):
+    """Spoken questions (added 2026-12-08, app/audio.py)."""
+
+    enabled: bool
+    model: str  # a Groq speech-to-text model id
+    language: str  # ISO-639-1; Groq says naming it improves accuracy and speed
+    max_bytes: int = Field(ge=1)  # the largest recording accepted
+    max_seconds: int = Field(ge=1)  # the Playground stops recording here
+    timeout_s: float = Field(gt=0)
 
 
 class ActivityPolicy(_Config):
@@ -291,6 +313,7 @@ class PolicyConfig(_Config):
     api: ApiPolicy
     images: ImagesPolicy
     web_search: WebSearchPolicy
+    audio: AudioPolicy
     activity: ActivityPolicy
     savings: SavingsPolicy
     node_timeout_s: NodeTimeouts

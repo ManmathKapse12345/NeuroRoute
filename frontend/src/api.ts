@@ -38,6 +38,7 @@ export type ChatReply = {
   sabotaged: boolean // the break-it demo corrupted a small-model answer (X-NeuroRoute-Sabotaged)
   handoff: boolean // stopped for a person without calling a model
   piiMasked: number // email addresses and phone-like values replaced before routing
+  transcript?: string | null // a spoken question: what was heard, masked (added 8 Dec)
 }
 
 /**
@@ -239,14 +240,53 @@ export type RouteResponse = components['schemas']['RouteResponse']
  * time, which is Priya's pipeline today. The Playground's side-by-side compare (added 7 Dec) sends
  * it next to the normal request; the API keeps these runs out of the Activity totals.
  */
-export async function askFixedPipeline(question: string, signal: AbortSignal, image: string | null = null): Promise<RouteResponse> {
+export async function askFixedPipeline(question: string, signal: AbortSignal, image: string | null = null, audio: string | null = null): Promise<RouteResponse> {
+  // A spoken question is sent as the recording: today's pipeline would need it transcribed too.
+  const asked = audio ? { audio_b64: audio } : { query: question }
   const response = await fetch(`${API_URL}/v1/route`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query: question, mode: 'fixed_L_rag', ...(image ? { image_b64: image } : {}) }),
+    body: JSON.stringify({ ...asked, mode: 'fixed_L_rag', ...(image ? { image_b64: image } : {}) }),
     signal,
   })
   const body: unknown = await response.json().catch(() => null)
   if (!response.ok) throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
   return body as RouteResponse
+}
+
+/**
+ * A spoken question (added 8 Dec): POST /v1/route with the recording, because the OpenAI-compatible
+ * endpoint takes typed questions only. The reply carries the transcript, masked.
+ */
+export async function askSpoken(
+  audio: string,
+  preference: Preference,
+  signal: AbortSignal,
+  breakSmall = false,
+  image: string | null = null,
+): Promise<ChatReply> {
+  const response = await fetch(`${API_URL}/v1/route`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(breakSmall ? { 'X-NeuroRoute-Chaos': 'break-small' } : {}),
+    },
+    body: JSON.stringify({ audio_b64: audio, preference, ...(image ? { image_b64: image } : {}) }),
+    signal,
+  })
+  const body: unknown = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
+  const reply = body as RouteResponse
+  return {
+    answer: reply.answer,
+    traceId: reply.trace_id,
+    tier: reply.tier ?? null,
+    costUsd: reply.cost_usd,
+    singleTurn: false,
+    recorded: reply.recorded ?? false,
+    sabotaged: reply.sabotaged ?? false,
+    handoff: reply.handoff ?? false,
+    piiMasked: reply.pii_masked ?? 0,
+    transcript: reply.transcript ?? null,
+  }
 }

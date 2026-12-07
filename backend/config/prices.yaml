@@ -19,6 +19,14 @@ tools:
     checked: 2026-12-08
     note: A basic search costs 1 credit; pay-as-you-go is $0.008 per credit.
 
+audio:
+  groq/whisper-large-v3-turbo:
+    usd_per_hour: 0.04
+    min_billed_s: 10
+    source: https://console.groq.com/docs/speech-to-text
+    checked: 2026-12-08
+    note: Groq bills at least 10 seconds a request. groq.com/pricing listed no speech prices that day.
+
 models:
   groq/openai/gpt-oss-20b:
     input: 0.17
