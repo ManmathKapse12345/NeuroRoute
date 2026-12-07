@@ -24,7 +24,7 @@ function stateOf(failed: boolean, skipped: boolean, phase: StepNode['data']['pha
 }
 
 function Step({ data }: NodeProps<StepNode>) {
-  const { record, title, detail, tip, tier, phase, selected, escalated } = data
+  const { record, title, detail, tip, tier, phase, selected, escalated, untraced } = data
   const failed = record.status === 'error' || record.status === 'timeout'
   const skipped = record.status === 'skipped_budget'
   const border = failed || record.sabotaged
@@ -64,6 +64,14 @@ function Step({ data }: NodeProps<StepNode>) {
           title="The break-it demo corrupted this answer before the checks ran"
         >
           broken on purpose
+        </p>
+      )}
+      {untraced && phase === 'done' && (
+        <p
+          className="mt-0.5 w-fit max-w-full truncate rounded bg-amber-500 px-1 text-[10px] leading-tight font-semibold text-slate-950"
+          title={`Number check: ${untraced}, so this answer was not accepted`}
+        >
+          number from no source
         </p>
       )}
       <Handle type="source" position={Position.Bottom} id="bottom" isConnectable={false} className="opacity-0!" />

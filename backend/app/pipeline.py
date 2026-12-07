@@ -7,7 +7,9 @@ For every request:
 4. The kNN estimate picks the start tier (estimator/knn.py), and the compiler turns it and the
    analysis into round 0's plan (planner/compiler.py).
 5. Each round's graph runs under the budget guard (planner/budget.py). The confidence model then
-   reads the round's signals (confidence/): p̂ ≥ τ accepts the answer. Otherwise the ladder picks
+   reads the round's signals (confidence/): p̂ ≥ τ accepts the answer, unless the number
+   check (confidence/number_check.py, added 7 Dec) found a figure from no source. Otherwise the
+   ladder picks
    the next round's plan (planner/ladder.py), or the request stops: no step left, or the budget
    refuses the next one.
 6. On a stop, the most confident answer of all rounds is returned, flagged low-confidence (6.11).
@@ -28,7 +30,7 @@ from datetime import UTC, datetime
 from app.analyzer import llm as analyzer
 from app.analyzer import rules
 from app.analyzer.llm import AnalyzerOutcome
-from app.confidence import signals
+from app.confidence import number_check, signals
 from app.estimator.embed import embed_query
 from app.executor import runner
 from app.executor.graph import Clock, Context, NodeResult, make_record
@@ -193,11 +195,20 @@ async def _adaptive(
             chunk_text=services.retriever.chunk_text,
             policy=policy.signals,
         )
+        if policy.number_check.enabled and walk is None:
+            current.number_check = number_check.check(
+                rounds,
+                len(rounds) - 1,
+                query=request.query,
+                chunk_text=services.retriever.chunk_text,
+                tolerance=policy.signals.agree_tolerance,
+            )
         if model is not None and walk is None:
             # A round without an answer has p̂ = 0, so the ladder moves on (blueprint 6.5).
             current.p_correct = model.predict(current.signals) if ctx.answer else 0.0
             current.threshold = model.threshold(plan.tier, request.preference)
-            if current.p_correct >= current.threshold:
+            # A number from no source blocks acceptance whatever p̂ says (added 2026-12-07).
+            if current.p_correct >= current.threshold and not _untraced(current):
                 current.decision = "accept"
                 break
         candidates = ladder.moves(
@@ -250,7 +261,8 @@ async def _fixed(
 
 
 def _choose(rounds: list[RoundRecord]) -> int:
-    """The round whose answer is returned: the accepted one, else the most confident answer.
+    """The round whose answer is returned: the accepted one, else the most confident answer,
+    preferring one that passed the number check.
 
     Ties go to the later round (the bigger model). Without any p̂ (fixed runs, walks), the last
     round that has an answer.
@@ -261,11 +273,18 @@ def _choose(rounds: list[RoundRecord]) -> int:
     if not answered:
         return len(rounds) - 1
 
-    def rank(i: int) -> tuple[float, int]:
+    def rank(i: int) -> tuple[bool, float, int]:
+        # An answer whose numbers all trace beats one that has a number from no source
+        # (added 2026-12-07); without the number check every round ties on the first key.
         p = rounds[i].p_correct
-        return (p if p is not None else -1.0, i)
+        return (not _untraced(rounds[i]), p if p is not None else -1.0, i)
 
     return max(answered, key=rank)
+
+
+def _untraced(record: RoundRecord) -> bool:
+    """Whether the number check found a number in this round's answer that no source has."""
+    return record.number_check is not None and bool(record.number_check.untraced)
 
 
 async def _analyze(

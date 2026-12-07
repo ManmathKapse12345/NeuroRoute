@@ -1,4 +1,5 @@
 import type { Trace } from './api.ts'
+import { untracedWords } from './traceGraph.ts'
 import { Answer } from './Explain.tsx'
 import { BREAK_IT } from './evidence.ts'
 import { pct } from './results.ts'
@@ -109,6 +110,12 @@ export function BreakItResult({ trace }: { trace: Trace }) {
                   </>
                 )}
                 {round.decision === 'escalate' && <span className="text-violet-accent">. Stepped up.</span>}
+              </p>
+              <p className="mt-1 text-slate-400">
+                Number check:{' '}
+                {!round.number_check
+                  ? 'not run (no handbook or calculator)'
+                  : untracedWords(round) ?? 'every number found in a source'}
               </p>
             </li>
           )

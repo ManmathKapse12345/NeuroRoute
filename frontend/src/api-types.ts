@@ -639,6 +639,16 @@ export interface components {
             /** Cache Keys */
             cache_keys?: string[];
         };
+        /**
+         * NumberCheck
+         * @description The number check on one round (added 2026-12-07; app/confidence/number_check.py).
+         */
+        NumberCheck: {
+            /** Untraced */
+            untraced: number[];
+            /** Sources */
+            sources: ("question" | "handbook" | "calculator")[];
+        };
         /** Plan */
         Plan: {
             /** Round */
@@ -737,6 +747,7 @@ export interface components {
             stop_reason: ("budget_cost" | "budget_time" | "max_calls" | "max_escalations" | "ladder_exhausted") | null;
             /** Threshold */
             threshold?: number | null;
+            number_check?: components["schemas"]["NumberCheck"] | null;
         };
         /** RouteRequest */
         RouteRequest: {

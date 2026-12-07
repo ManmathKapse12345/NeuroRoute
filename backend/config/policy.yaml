@@ -49,6 +49,14 @@ api: {rate_limit: "10/minute"}
 activity: {window: 1000, feed: 50}
 savings: {max_questions: 100, max_per_day: 10000000}
 
+# Number check (added 2026-12-07; app/confidence/number_check.py). When a round used the handbook or
+# the calculator, every number in its FINAL line must appear in the question, the handbook pages it
+# was given or a calculator result (within signals.agree_tolerance); otherwise the round is not
+# accepted and the ladder moves on. It has no threshold of its own. The frozen benchmark scripts
+# turn it off (bench/run.py build_services), so the 4 and 5 Dec runs replay as they ran; its own
+# measurements are in bench/results/number_check.json.
+number_check: {enabled: true}
+
 # Executor (blueprint 6.5): a node that runs longer than this is stopped and marked "timeout".
 # Each model call also has its own timeout in tiers.yaml; these are backstops for a whole node,
 # which can make several calls (the calculator loop, or a verifier retry and its fallback).

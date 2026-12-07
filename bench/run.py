@@ -808,9 +808,23 @@ def replay_settings(settings: Settings) -> Settings:
 
 
 def build_services(
-    settings: Settings, cache_mode: CacheMode, http: httpx.AsyncClient | None
+    settings: Settings,
+    cache_mode: CacheMode,
+    http: httpx.AsyncClient | None,
+    *,
+    number_check: bool = False,
 ) -> tuple[Services, ResponseCache]:
-    """The pipeline's services, as the API builds them, but without a trace store."""
+    """The pipeline's services, as the API builds them, but without a trace store.
+
+    The number check (added 7 Dec) is off unless asked for: the 4 and 5 Dec runs ran without it,
+    so their replays must too. Only bench/number_check.py turns it on.
+    """
+    policy = settings.policy.model_copy(
+        update={"number_check": settings.policy.number_check.model_copy(
+            update={"enabled": number_check}
+        )}
+    )  # fmt: skip
+    settings = settings.model_copy(update={"policy": policy})
     cache = ResponseCache(settings.env.sqlite_path, cache_mode)
     if http is not None:  # a replay: nothing is sent, so there's nothing to wait for either
         client = ProviderClient(settings, cache, http_client=http, sleep=_no_wait)

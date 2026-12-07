@@ -120,6 +120,12 @@ def _why_not(round_: RoundRecord, weak_support: float) -> str:
         return f"{model} gave no answer"
     if round_.p_correct is None or round_.threshold is None:
         return f"{model} wasn't checked"
+    check = round_.number_check
+    if check is not None and check.untraced:
+        # Added 7 Dec: the number check blocks acceptance whatever p̂ says, so it leads.
+        figures = ", ".join(f"{v:,.10g}" for v in check.untraced)
+        places = _places(check.sources)
+        return f"{model}'s answer has a number ({figures}) that isn't in {places}"
     text = f"{model} was unsure ({round_.p_correct:.2f}, needs {round_.threshold:.2f})"
     s = round_.signals
     if not s.get("format_ok"):
@@ -133,6 +139,17 @@ def _why_not(round_: RoundRecord, weak_support: float) -> str:
     if s.get("agree_ran") and not s.get("agree"):
         return text + ": it disagreed with the previous answer"
     return text
+
+
+def _places(sources: list[str]) -> str:
+    """Where the number check looked, in words: "the question or the calculator's result"."""
+    words = {
+        "question": "the question",
+        "handbook": "the handbook pages",
+        "calculator": "the calculator's result",
+    }
+    names = [words[s] for s in sources]
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} or {names[-1]}"
 
 
 def _verdict(trace: Trace) -> str | None:

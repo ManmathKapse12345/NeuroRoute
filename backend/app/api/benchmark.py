@@ -47,6 +47,22 @@ async def break_it() -> dict[str, Any]:
     return await asyncio.to_thread(_read, BREAK_IT_PATH)
 
 
+NUMBER_CHECK_PATH = BACKEND_DIR / "data" / "number_check.json"
+
+
+@router.get("/v1/number_check")
+async def number_check() -> dict[str, Any]:
+    """The number check's measurements (added 7 Dec): false alarms on the calibration split, and,
+    once run, break-it and the balanced test run with the check on, as bench/number_check.py
+    measured them (copied from bench/results/number_check.json)."""
+    if not NUMBER_CHECK_PATH.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="No number-check results yet: run `python bench/number_check.py summary`.",
+        )
+    return await asyncio.to_thread(_read, NUMBER_CHECK_PATH)
+
+
 PROOF_PATH = BACKEND_DIR / "data" / "proof.json"
 
 

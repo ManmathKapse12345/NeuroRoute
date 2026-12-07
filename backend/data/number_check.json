@@ -1,0 +1,77 @@
+{
+ "added": "2026-12-07",
+ "label": "MEASURED",
+ "generated": "2026-12-07T17:04:16+00:00",
+ "commit": "7720090",
+ "rule": "When a round used the handbook or the calculator, every number in its FINAL line must be within 0.5% of a number in the question, the handbook pages it was given or a calculator result; otherwise the round is not accepted and the ladder steps up.",
+ "trial": {
+  "label": "MEASURED",
+  "split": "calibration",
+  "preference": "balanced",
+  "rounds": 253,
+  "right": {
+   "passed": 181,
+   "flagged": 23,
+   "not_checked": 23,
+   "checked": 204
+  },
+  "wrong": {
+   "passed": 20,
+   "flagged": 2,
+   "not_checked": 4,
+   "checked": 22
+  },
+  "by_tier": {
+   "S": {
+    "right": {
+     "passed": 30,
+     "flagged": 6,
+     "not_checked": 8,
+     "checked": 36
+    },
+    "wrong": {
+     "passed": 10,
+     "flagged": 2,
+     "not_checked": 4,
+     "checked": 12
+    }
+   },
+   "M": {
+    "right": {
+     "passed": 94,
+     "flagged": 16,
+     "not_checked": 11,
+     "checked": 110
+    },
+    "wrong": {
+     "passed": 7,
+     "flagged": 0,
+     "not_checked": 0,
+     "checked": 7
+    }
+   },
+   "L": {
+    "right": {
+     "passed": 57,
+     "flagged": 1,
+     "not_checked": 4,
+     "checked": 58
+    },
+    "wrong": {
+     "passed": 3,
+     "flagged": 0,
+     "not_checked": 0,
+     "checked": 3
+    }
+   }
+  },
+  "what": "Every round of the logged calibration walks (balanced), graded as logged. flagged on a right answer is a false alarm (an extra step); flagged on a wrong answer is a catch."
+ },
+ "break_it": null,
+ "balanced": null,
+ "notes": [
+  "Costs are every call at list price, cached or not (as in results.json).",
+  "The rule has no threshold; nothing was tuned on these results.",
+  "The 4 Dec results and the 5 Dec break-it result are unchanged; these are added beside them."
+ ]
+}

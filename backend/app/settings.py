@@ -187,6 +187,12 @@ class NodeTimeouts(_Config):
     sample: float = Field(gt=0)
 
 
+class NumberCheckPolicy(_Config):
+    """The number check (added 2026-12-07, app/confidence/number_check.py)."""
+
+    enabled: bool
+
+
 class SignalsPolicy(_Config):
     """Thresholds the confidence signals use (blueprint 6.10)."""
 
@@ -265,6 +271,7 @@ class PolicyConfig(_Config):
     rules: RulesPolicy
     benchmark: BenchmarkPolicy
     signals: SignalsPolicy
+    number_check: NumberCheckPolicy
     calibration: CalibrationPolicy
     projection: ProjectionPolicy
     analysis: AnalysisPolicy

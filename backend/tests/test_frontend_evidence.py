@@ -8,6 +8,8 @@ from app.settings import BACKEND_DIR
 UI_DATA = BACKEND_DIR.parent / "frontend" / "src" / "data"
 
 
-@pytest.mark.parametrize("name", ["results.json", "break_it.json", "proof.json"])
+@pytest.mark.parametrize(
+    "name", ["results.json", "break_it.json", "proof.json", "number_check.json"]
+)
 def test_ui_copy_is_byte_identical(name: str) -> None:
     assert (UI_DATA / name).read_bytes() == (BACKEND_DIR / "data" / name).read_bytes()

@@ -177,6 +177,13 @@ class NodeRecord(BaseModel):
     cache_keys: list[str] = Field(default_factory=list)
 
 
+class NumberCheck(BaseModel):
+    """The number check on one round (added 2026-12-07; app/confidence/number_check.py)."""
+
+    untraced: list[float]  # FINAL-line numbers found in no source; empty means it passed
+    sources: list[Literal["question", "handbook", "calculator"]]  # where it looked
+
+
 class RoundRecord(BaseModel):
     plan: Plan
     nodes: list[NodeRecord]
@@ -187,6 +194,7 @@ class RoundRecord(BaseModel):
     decision: Literal["accept", "escalate", "stop"] | None  # None in fixed runs
     stop_reason: StopReason | None
     threshold: float | None = None  # τ for this round's tier and the preference (blueprint 6.10)
+    number_check: NumberCheck | None = None  # None: off, or no handbook or calculator this round
 
 
 class Receipt(BaseModel):

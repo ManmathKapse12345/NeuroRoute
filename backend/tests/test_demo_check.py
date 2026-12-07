@@ -10,6 +10,7 @@ from scripts.demo_check import (
     EXAMPLES,
     GENERAL_QUESTION,
     HANDBOOK_QUESTION,
+    NUMBER_CHECK_FILE,
     PREFERENCES,
     Api,
     check_activity,
@@ -19,6 +20,7 @@ from scripts.demo_check import (
     check_handbook,
     check_handoff,
     check_heldout_judge,
+    check_number_check,
     check_receipts,
     check_recorded,
     check_savings,
@@ -347,3 +349,25 @@ def test_savings_check_wants_a_projection_and_the_committed_check():
     assert check_savings(SavingsApi(committed))[0]
     assert not check_savings(SavingsApi(committed, label="measured"))[0]
     assert not check_savings(SavingsApi({**committed, "agreed": 90}))[0]
+
+
+def test_number_check_wants_the_committed_file_and_reports_the_break_it_rounds():
+    import json
+
+    committed = json.loads(NUMBER_CHECK_FILE.read_text("utf-8"))
+
+    class NumberApi(Api):
+        def __init__(self, served: dict[str, Any]) -> None:
+            super().__init__("http://test")
+            self.served = served
+
+        def request(self, path, body=None, extra=None):
+            if path == "/v1/number_check":
+                return self.served
+            if path == "/v1/route":
+                return {"trace_id": "b"}
+            return {"rounds": [{"number_check": {"untraced": [37.5]}}, {"number_check": None}]}
+
+    ok, detail = check_number_check(NumberApi(committed))
+    assert ok and "checked in 1 of 2 round(s), fired in 1" in detail
+    assert not check_number_check(NumberApi({**committed, "label": "estimated"}))[0]

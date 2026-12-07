@@ -29,6 +29,7 @@ export type StepData = {
   tip: string // the technical details, for the tooltip
   tier: Tier | null // set on the steps where a model answered
   escalated?: boolean // a round's closing check that sent the request on
+  untraced?: string // the number check's finding on this round, in words (added 7 Dec)
   phase: Phase // where the replay's clock is
   selected?: boolean // the step the Trace page's inspector shows
 }
@@ -90,6 +91,20 @@ function judged(round: RoundRecord): { title: string; detail: string } {
   }
 }
 
+/** The number check's finding, when it found a figure in no source (added 7 Dec). */
+export function untracedWords(round: RoundRecord): string | null {
+  const values = round.number_check?.untraced ?? []
+  if (values.length === 0) return null
+  return `${values.map((v) => v.toLocaleString('en-IN')).join(', ')} isn't in ${placesWords(round.number_check?.sources ?? [])}`
+}
+
+const PLACE_WORDS = { question: 'the question', handbook: 'the handbook pages', calculator: "the calculator's result" } as const
+
+function placesWords(sources: (keyof typeof PLACE_WORDS)[]): string {
+  const names = sources.map((s) => PLACE_WORDS[s])
+  return names.length <= 1 ? (names[0] ?? 'any source') : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`
+}
+
 function describe(record: NodeRecord, round: RoundRecord): Omit<StepData, 'record' | 'tip' | 'phase'> {
   const model = modelName(record.model) + (record.fallback_from ? ' (fallback)' : '')
   switch (record.type) {
@@ -112,8 +127,10 @@ function describe(record: NodeRecord, round: RoundRecord): Omit<StepData, 'recor
       return record.status === 'ok'
         ? { title: `Second model said: ${record.summary}`, detail: model, tier: null }
         : { title: 'Second-model check', detail: record.summary, tier: null }
-    case 'finalize':
-      return { ...judged(round), tier: null, escalated: round.decision === 'escalate' }
+    case 'finalize': {
+      const untraced = untracedWords(round)
+      return { ...judged(round), tier: null, escalated: round.decision === 'escalate', ...(untraced ? { untraced } : {}) }
+    }
   }
 }
 

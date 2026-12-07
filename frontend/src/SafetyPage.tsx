@@ -1,6 +1,6 @@
 import { WrongList } from './benchmark/ProofPanel.tsx'
 import { SafetyNetEvidence } from './Checks.tsx'
-import { BREAK_IT, NEUROROUTE, PROOF, RESULTS } from './evidence.ts'
+import { BREAK_IT, NEUROROUTE, NUMBER_CHECK, PROOF, RESULTS } from './evidence.ts'
 import { pct } from './results.ts'
 import { PageHeading, Panel, Tag } from './ui.tsx'
 
@@ -16,6 +16,7 @@ export default function SafetyPage() {
       <div className="grid gap-5 xl:grid-cols-2">
         <SafetyNetEvidence />
         <BreakItTable />
+        <NumberCheckPanel />
         <Confidence />
         {/* Two short panels share one column, so neither is stretched to the chart's height. */}
         <div className="grid content-start gap-5">
@@ -101,6 +102,52 @@ function BreakItTable() {
           Try the switch in the playground
         </a>
       </p>
+    </Panel>
+  )
+}
+
+/** The number check (added 7 Dec): what it caught and what its false alarms cost, as measured. */
+function NumberCheckPanel() {
+  const { trial, break_it: broken, balanced } = NUMBER_CHECK
+  const inr = (v: number) => `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+  return (
+    <Panel
+      id="number-check"
+      title={<>Number check <Tag>built</Tag></>}
+      note="Added 7 Dec after the result above. When an answer used the handbook or the calculator, every number in it must appear in the question, the handbook pages or a calculator result; if one doesn't, the answer isn't accepted and a bigger step runs. It has no setting to tune."
+    >
+      <dl className="grid gap-4 text-sm sm:grid-cols-3">
+        <div>
+          <dt className="text-slate-400">Broken answers caught</dt>
+          <dd className="mt-1 text-lg font-semibold tabular-nums">
+            {broken ? `${broken.after.overall.caught} of ${broken.after.overall.n}` : 'not run yet'}
+          </dd>
+          <dd className="text-slate-400">
+            {broken ? `was ${broken.before.overall.caught} of ${broken.before.overall.n} without it` : 'break-it run with the check on'}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-slate-400">Right answers flagged anyway</dt>
+          <dd className="mt-1 text-lg font-semibold tabular-nums">
+            {trial.right.flagged} of {trial.right.checked}
+          </dd>
+          <dd className="text-slate-400">
+            practice questions; each costs an extra step. Real mistakes it flagged: {trial.wrong.flagged} of {trial.wrong.checked}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-slate-400">Test questions, balanced</dt>
+          <dd className="mt-1 text-lg font-semibold tabular-nums">
+            {balanced ? `${pct(balanced.after.accuracy, 1)} right` : 'not run yet'}
+          </dd>
+          <dd className="text-slate-400">
+            {balanced
+              ? `was ${pct(balanced.before.accuracy, 1)}; ${inr(balanced.after.inr_per_1k)} vs ${inr(balanced.before.inr_per_1k)} per 1,000 questions`
+              : 'accuracy and cost with the check on'}
+          </dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-sm"><Tag>{NUMBER_CHECK.label}</Tag></p>
     </Panel>
   )
 }
