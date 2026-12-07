@@ -14,11 +14,11 @@
   --color-slate-500: #64748b;
   --color-slate-600: #475569;
   --color-slate-700: #cbd5e1;
-  --color-slate-800: #e2e8f0;
-  --color-slate-900: #f8fafc;
-  --color-slate-950: #f4f7fc;
-  --color-accent: #0e7490;
-  --color-accent-strong: #155e75;
+  --color-slate-800: #dce3ee;
+  --color-slate-900: #ffffff;
+  --color-slate-950: #f4f6f9;
+  --color-accent: #1d4ed8;
+  --color-accent-strong: #1e40af;
   --color-accent-ink: #ffffff;
   --color-violet-accent: #6d4bd1;
 }
@@ -44,9 +44,9 @@
   --color-amber-400: #a16207;
   --color-amber-800: #92400e;
   --color-amber-900: #78350f;
-  --surface: #f4f7fc;
+  --surface: #f4f6f9;
   --ink-2: #475569;
-  --grid: #dbe3ef;
+  --grid: #dce3ee;
   --axis: #64748b;
   --fixed: #7c8798;
   --nr-cost: #1d4ed8;
@@ -94,9 +94,9 @@
   --color-slate-800: #1c2740;
   --color-slate-900: #111a2e;
   --color-slate-950: #090e1a;
-  --color-accent: #22d3ee;
-  --color-accent-strong: #67e8f9;
-  --color-accent-ink: #05222b;
+  --color-accent: #60a5fa;
+  --color-accent-strong: #93c5fd;
+  --color-accent-ink: #081321;
   --color-violet-accent: #a78bfa;
   --surface: #090e1a;
   --ink-2: #b4c1da;
@@ -118,9 +118,15 @@
 body {
   @apply bg-slate-950 text-slate-100 antialiased;
   background-image:
+    radial-gradient(ellipse at 76% 0%, color-mix(in srgb, var(--color-accent) 3%, transparent), transparent 34rem),
+    radial-gradient(ellipse at 8% 18%, color-mix(in srgb, var(--color-violet-accent) 2%, transparent), transparent 30rem);
+  background-attachment: fixed;
+}
+
+.dark body {
+  background-image:
     radial-gradient(ellipse at 76% 0%, color-mix(in srgb, var(--color-accent) 7%, transparent), transparent 34rem),
     radial-gradient(ellipse at 8% 18%, color-mix(in srgb, var(--color-violet-accent) 5%, transparent), transparent 30rem);
-  background-attachment: fixed;
 }
 
 /* Answers rendered from Markdown (Explain.tsx): Tailwind's reset removes list markers and
@@ -161,14 +167,22 @@ body {
   @apply inline-flex items-center justify-center rounded-lg border border-slate-700 px-3 py-1.5 text-sm hover:border-slate-500 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50;
 }
 .panel {
-  @apply rounded-2xl border border-slate-800 bg-slate-900/80 shadow-sm;
-  border-color: color-mix(in srgb, var(--color-slate-800) 82%, var(--color-accent) 18%);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), 0 12px 34px -28px color-mix(in srgb, var(--color-accent) 30%, transparent);
+  @apply rounded-xl border border-slate-800 bg-slate-900 shadow-sm;
+  border-color: var(--color-slate-800);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 12px 30px -26px rgb(15 23 42 / 0.18);
   backdrop-filter: blur(12px);
 }
 
+.dark .panel {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16), 0 16px 36px -32px color-mix(in srgb, var(--color-accent) 24%, transparent);
+}
+
 .question-composer {
-  background-image: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 4%, transparent), transparent 48%);
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 6%, var(--color-slate-900)), var(--color-slate-900) 62%);
+}
+
+.page-heading h1 {
+  text-wrap: balance;
 }
 
 .trace-panel {

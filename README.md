@@ -120,19 +120,23 @@ cache.
 
 | Page | What it shows |
 |---|---|
-| Overview (`/`) | Who it is for, the cost and accuracy comparison from the frozen results, example questions, the limits, and your own recent answers (kept in the browser only) |
-| Playground (`/playground`) | A focused support question composer above the answer, execution graph, step inspector, confidence badge and receipt. The dark workspace uses subtle blue highlights to make the active route and per-answer cost easier to scan. The break-it control is in Configuration; its result appears below the panes. “Try a question we didn't choose” runs one held-out test question and shows the rubric verdict beside its actual trace. |
+| Playground (`/`) | Ask support questions and inspect the answer, execution graph, step inspector, confidence badge and receipt. The break-it control is in Configuration; its result appears below the panes. “Try a question we didn't choose” runs one held-out test question and shows the rubric verdict beside its actual trace. |
 | Benchmark (`/benchmark`) | The benchmark and the proof panel with every wrong answer |
+| Traces (`/traces`) | Recent answer receipts saved in this browser, with links to each full trace |
 | Safety (`/safety`) | How often a second model checks and it steps up, what that fixed and missed, the break-it result, confidence against accuracy, every miss, and the rule-based refusal path |
 | Developers (`/developers`) | Python, JavaScript and curl examples, response headers, limits |
 | Receipt (`/trace/<id>`) | One answer, step by step |
 
-The graph is replayed from the trace after the answer arrives; nothing is streamed. The Overview,
-Safety page and break-it switch read copies of the frozen files in `frontend/src/data/`, so they show
+The graph is replayed from the trace after the answer arrives; nothing is streamed. The Safety page
+and break-it switch read copies of the frozen files in `frontend/src/data/`, so they show
 while the free API instance wakes up. If a file in `backend/data/` changes, copy it there too
 (`backend/tests/test_frontend_evidence.py` fails until the copies match).
+The workspace uses a shared left navigation and compact project header on all pages. Its light theme
+uses a cool-gray canvas, white cards and deep-blue actions; the dark theme keeps the navy palette.
+The header menu button opens or collapses the left navigation on desktop and opens it as a drawer on
+mobile. The route-mark logo is shared with the browser favicon.
 Use the Light/Dark control in the top bar to switch themes; the choice is remembered in this browser.
-Overview cards and Playground buttons load the examples returned by `/v1/examples`; the API reads
+Playground buttons load the examples returned by `/v1/examples`; the API reads
 them from `backend/config/examples.yaml`, and each link uses an ID from that list.
 The held-out check uses `GET /v1/examples/random` followed by
 `POST /v1/examples/{id}/grade`. Its answer and rubric stay on the server; the UI receives only the

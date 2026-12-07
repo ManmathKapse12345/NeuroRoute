@@ -65,6 +65,19 @@ datasets and services. This file is updated in the same commit that adds each on
   sized container on desktop and mobile. The break-it badge now reflects whether the corrupted answer
   was returned, and its explanation states the measured 0 of 90 result. No backend behavior,
   benchmark result, prompt or threshold changed.
+- The Stitch-inspired workspace redesign (6 Dec 2026) was implemented by Codex from my approved
+  plan in the existing React and Tailwind app: all pages now share the workspace sidebar and project
+  header, and the page hierarchy and blue-accented palette were refined. It uses the existing API,
+  trace history and benchmark results; no standalone HTML, CDN dependency, benchmark result,
+  threshold or backend behavior was added or changed.
+- The Stitch light-mode direction (6 Dec 2026) was applied by Codex to the existing theme tokens and
+  page components: cool-gray canvas, white cards, deep-blue actions, and readable graph and chart
+  surfaces. The saved theme is applied before the first paint. The existing dark palette, data, API,
+  benchmark results and dependencies remain unchanged.
+- The navigation and logo refinement (6 Dec 2026) was implemented by Codex from the Stitch layout:
+  the header control now opens and collapses the left navigation at desktop and mobile sizes, and a
+  shared route-mark SVG replaces the previous letter-like favicon and app mark. No product behavior,
+  benchmark data or dependency changed.
 - The U4 refusal and masking path (6 Dec 2026) was implemented by Codex from my approved plan:
   visible regexes mask email addresses and phone-like values before routing and trace storage, while
   recognized high-risk and account-takeover requests stop before provider calls. The UI and docs

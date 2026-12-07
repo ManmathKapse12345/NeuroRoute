@@ -61,7 +61,7 @@ export default function ReliabilityChart({ results }: { results: BenchmarkResult
             ['calibration', cv.auroc, cv.auroc_95, cv.ece, cv.rows, cv.questions],
           ] as const
         ).map(([split, a, ci, ece, rows, questions]) => (
-          <div key={split} className="rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
+          <div key={split} className="rounded-lg bg-white p-3 dark:bg-slate-900">
             <dt className="text-xs text-slate-500 dark:text-slate-400">
               <Key shape={SPLITS[split].shape} fill={SPLITS[split].colour}>
                 {SPLITS[split].name}: {rows} answers from {questions} questions

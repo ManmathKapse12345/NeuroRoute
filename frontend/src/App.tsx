@@ -31,7 +31,7 @@ function currentRoute(): { path: Path } | { path: 'trace'; id: string } {
 export default function App() {
   const route = currentRoute()
   const name = PAGES.find((p) => p.path === route.path)?.name ?? 'Receipt'
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
       return localStorage.getItem('neuroroute-theme') === 'light' ? 'light' : 'dark'
@@ -47,7 +47,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
     document.documentElement.style.colorScheme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#090e1a' : '#f4f7fc')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#090e1a' : '#f4f6f9')
     try {
       localStorage.setItem('neuroroute-theme', theme)
     } catch {
@@ -60,58 +60,53 @@ export default function App() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded focus:bg-slate-900 focus:px-3 focus:py-2">
         Skip to content
       </a>
-      <div className="min-h-screen bg-slate-950 text-slate-100">
-      {route.path === '/' ? (
-        <div className="min-h-screen md:flex">
-          <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-800 bg-slate-950 md:flex">
-            <BrandLink />
-            <PageLinks route={route} vertical />
-          </aside>
-          <div className="min-w-0 flex-1">
-            <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
-              <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-                <button type="button" className="btn-quiet gap-2 md:hidden" aria-expanded={mobileNavOpen} aria-controls="mobile-pages" onClick={() => setMobileNavOpen((open) => !open)}>
-                  <span aria-hidden="true">☰</span> Menu
-                </button>
-                <a className="flex items-center gap-2 font-semibold md:hidden" href="/"><img src="/favicon.svg" alt="" width="20" height="20" />NeuroRoute</a>
-                <span className="hidden text-sm text-slate-400 md:inline">Acme Cloud <span className="text-slate-500">workspace · mock</span></span>
-                <div className="ml-auto flex items-center gap-2"><ApiStatus /><ThemeButton theme={theme} setTheme={setTheme} /></div>
-              </div>
-            </header>
-            {mobileNavOpen && <PageLinks route={route} id="mobile-pages" />}
-            <main id="main" className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-              <Suspense fallback={<LoadingPage />}><Playground /></Suspense>
-            </main>
-          </div>
-        </div>
-      ) : (
-        <>
+      <div className="min-h-screen bg-slate-950 text-slate-100 md:flex">
+        {sidebarOpen && <button type="button" aria-label="Close navigation" className="fixed inset-0 z-40 cursor-default bg-slate-950/50 md:hidden" onClick={() => setSidebarOpen(false)} />}
+        <aside
+          id="workspace-nav"
+          aria-label="Workspace navigation"
+          aria-hidden={!sidebarOpen}
+          inert={!sidebarOpen}
+          className={`fixed inset-y-0 left-0 z-50 flex w-60 shrink-0 flex-col border-r border-slate-800 bg-slate-950 transition-[transform,width] duration-200 motion-reduce:transition-none md:sticky md:top-0 md:z-30 md:h-screen md:translate-x-0 md:overflow-hidden ${sidebarOpen ? 'translate-x-0 md:w-60' : '-translate-x-full border-r-0 md:w-0'}`}
+        >
+          <BrandLink />
+          <p className="px-6 pt-6 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">Workspace</p>
+          <PageLinks route={route} vertical />
+          <div className="mt-auto border-t border-slate-800 p-4"><div className="rounded-xl bg-slate-900 px-3 py-3"><p className="text-sm font-medium">Acme Cloud</p><p className="mt-0.5 text-xs text-slate-400">Demo workspace · SIMULATED</p></div></div>
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
-            <div className="mx-auto flex min-h-[68px] max-w-[1600px] flex-wrap items-center gap-x-5 gap-y-0 px-4 sm:px-6">
-              <BrandLink compact />
-              <PageLinks route={route} horizontal />
-              <div className="ml-auto flex shrink-0 items-center gap-2"><span className="hidden rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-300 xl:inline">Engineering Preview</span><ThemeButton theme={theme} setTheme={setTheme} /></div>
+            <div className="mx-auto flex min-h-[64px] max-w-[1600px] flex-wrap items-center gap-3 px-4 sm:px-6">
+              <button
+                type="button"
+                className="btn-quiet size-9 shrink-0 p-0"
+                aria-label={sidebarOpen ? 'Hide navigation sidebar' : 'Show navigation sidebar'}
+                aria-expanded={sidebarOpen}
+                aria-controls="workspace-nav"
+                title={sidebarOpen ? 'Hide navigation' : 'Show navigation'}
+                onClick={() => setSidebarOpen((open) => !open)}
+              >
+                <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+              </button>
+              <a className="flex items-center gap-2 font-semibold md:hidden" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />NeuroRoute</a>
+              <div className="hidden items-center gap-2 text-sm text-slate-400 md:flex"><span className="text-slate-600">◇</span> Acme Cloud <span className="text-slate-600">›</span><span className="text-slate-200">{name}</span></div>
+              <span className="ml-auto hidden text-[10px] font-semibold tracking-[0.14em] text-slate-500 sm:inline">SNH’26 / AI TRACK / SNH-AI-02</span>
+              <ApiStatus />
+              <ThemeButton theme={theme} setTheme={setTheme} />
             </div>
-            <div className="flex items-center justify-end border-t border-slate-800/70 px-4 py-1.5 sm:hidden"><ApiStatus /></div>
           </header>
           <main id="main" className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-        <Suspense fallback={<p className="text-sm text-slate-400">Loading…</p>}>
-            {route.path === '/traces' && <TracesPage />}
-            {route.path === '/benchmark' && <BenchmarkPage />}
-            {route.path === '/safety' && <SafetyPage />}
-            {route.path === '/developers' && <DevelopersPage />}
-            {route.path === 'trace' && <TracePage id={route.id} />}
-          </Suspense>
+            <Suspense fallback={route.path === '/' ? <LoadingPage /> : <p className="text-sm text-slate-400">Loading…</p>}>
+              {route.path === '/' && <Playground />}
+              {route.path === '/traces' && <TracesPage />}
+              {route.path === '/benchmark' && <BenchmarkPage />}
+              {route.path === '/safety' && <SafetyPage />}
+              {route.path === '/developers' && <DevelopersPage />}
+              {route.path === 'trace' && <TracePage id={route.id} />}
+            </Suspense>
           </main>
-        </>
-      )}
-
-      <footer className="mt-8 border-t border-slate-800 bg-slate-950/60">
-        <p className="mx-auto max-w-[1600px] px-4 py-4 text-sm text-slate-400 sm:px-6">
-          SNH'26 entry, problem SNH-AI-02. Acme Cloud and Priya are made up for the demo. Every number says
-          whether it was measured, estimated or projected.
-        </p>
-      </footer>
+          <footer className="border-t border-slate-800 bg-slate-950/60"><p className="mx-auto max-w-[1600px] px-4 py-4 text-xs text-slate-500 sm:px-6">SNH’26 · Illustrative demo data. Labels identify measured, estimated, simulated, or planned values.</p></footer>
+        </div>
       </div>
     </div>
   )
@@ -119,8 +114,8 @@ export default function App() {
 
 function BrandLink({ compact = false }: { compact?: boolean }) {
   return <a href="/" className={`flex h-[68px] shrink-0 items-center gap-2 border-b border-slate-800 font-semibold tracking-tight text-slate-100 ${compact ? 'border-0 px-0' : 'px-6'}`}>
-    <span className="flex size-8 items-center justify-center rounded-lg bg-accent/15 ring-1 ring-accent/25"><img src="/favicon.svg" alt="" width="20" height="20" /></span>
-    <span className="text-lg">NeuroRoute</span>
+    <img className="size-8 rounded-lg" src="/favicon.svg" alt="" width="32" height="32" />
+    <span><span className="block text-lg leading-5">NeuroRoute</span><span className="mt-0.5 block text-[8px] font-semibold uppercase tracking-[0.14em] text-slate-500">Inference planner</span></span>
   </a>
 }
 

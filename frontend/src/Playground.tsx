@@ -222,8 +222,8 @@ export default function Playground() {
       <div className="mx-auto max-w-full py-2">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <PageHeading
-          title="Try a support question"
-          subtitle="Right-sized answers, with a receipt for every run."
+          title="Right-sized answers. A receipt every time."
+          subtitle="Ask Acme Cloud a support question, then see how NeuroRoute chose a plan, checked the answer, and recorded the request."
         />
           <span className="mb-1 inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-300 shadow-sm">
             <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_var(--color-emerald-400)]" aria-hidden="true" />

@@ -4,11 +4,11 @@ import { useState, type ReactNode } from 'react'
 
 export function PageHeading({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="max-w-3xl">
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent">NeuroRoute</p>
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">{title}</h1>
-      {subtitle && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-300">{subtitle}</p>}
-      {children && <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-300">{children}</p>}
+    <header className="page-heading max-w-4xl">
+      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">NeuroRoute <span className="mx-1 text-slate-600">/</span> inference planner</p>
+      <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-[2.5rem] sm:leading-[1.12]">{title}</h1>
+      {subtitle && <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{subtitle}</p>}
+      {children && <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{children}</p>}
     </header>
   )
 }
