@@ -120,7 +120,7 @@ cache.
 
 | Page | What it shows |
 |---|---|
-| Playground (`/`) | Ask support questions and inspect the answer, execution graph, step inspector, confidence badge and receipt. The break-it control is in Configuration; its result appears below the panes. “Try a question we didn't choose” runs one held-out test question and shows the rubric verdict beside its actual trace. |
+| Playground (`/`) | Opens with the headline from the frozen results (accuracy and ₹ per 1,000 questions against the large model + handbook, and the medium-model comparison where routing doesn't pay) and, until you ask something, the billing example's recorded run, marked "Recorded run" (no model call). Ask support questions and inspect the answer, execution graph, step inspector, confidence badge and receipt. The break-it control is in Configuration; its result appears below the panes. “Try a question we didn't choose” runs one held-out test question and shows the rubric verdict beside its actual trace. |
 | Benchmark (`/benchmark`) | The benchmark and the proof panel with every wrong answer |
 | Traces (`/traces`) | Recent answer receipts saved in this browser, with links to each full trace |
 | Safety (`/safety`) | How often a second model checks and it steps up, what that fixed and missed, the break-it result, confidence against accuracy, every miss, and the rule-based refusal path |

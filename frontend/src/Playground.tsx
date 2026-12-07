@@ -16,9 +16,31 @@ import { Panel, PageHeading, Tag } from './ui.tsx'
 import { CostSplit } from './Receipt.tsx'
 import { Answer, Basis, ReceiptCard, WhyPanel } from './Explain.tsx'
 import { BreakItResult } from './BreakIt.tsx'
-import { inr, seconds } from './results.ts'
+import { inr, pct, seconds } from './results.ts'
 import { remember } from './history.ts'
-import { BASELINE, NEUROROUTE } from './evidence.ts'
+import { BASELINE, MEDIUM, NEUROROUTE } from './evidence.ts'
+
+/**
+ * The example whose recorded run fills the first screen before anyone asks a question. Chosen
+ * because it shows the most: a handbook search, the calculator, a step up and a second-model check.
+ * This only picks which existing recording to display; it changes no answer, route or threshold.
+ */
+const PREVIEW_EXAMPLE_ID = 'billing'
+
+/** A trace shown as an answer: used for the judge's question and the recorded preview. */
+function replyFromTrace(trace: Trace): ChatReply {
+  return {
+    answer: trace.answer,
+    traceId: trace.id,
+    tier: trace.rounds[trace.answer_round]?.plan.tier ?? null,
+    costUsd: trace.totals.cost_usd,
+    singleTurn: true,
+    recorded: trace.recorded,
+    sabotaged: trace.sabotaged,
+    handoff: trace.handoff,
+    piiMasked: trace.pii_masked,
+  }
+}
 
 /**
  * The Playground: a three-panel experience (responsive).
@@ -37,6 +59,8 @@ export default function Playground() {
   const [showInspector, setShowInspector] = useState(true)
   const [examples, setExamples] = useState<Example[]>([])
   const [judgeResult, setJudgeResult] = useState<GradeResponse | null>(null)
+  const [preview, setPreview] = useState(false) // showing the recorded example run, not a live answer
+  const touchedRef = useRef(false) // the visitor has run something, so the preview must not appear
   const submitExampleRef = useRef<(example: Example) => void>(() => {})
 
   // Replay clock state
@@ -62,7 +86,17 @@ export default function Playground() {
           setQuestion(example.question)
           submitExampleRef.current(example)
         }
+        return
       }
+      // No question asked yet: show a recorded run (no model call) instead of an empty graph.
+      const recordedId = ex.find((e) => e.id === PREVIEW_EXAMPLE_ID)?.recorded.balanced
+      if (!recordedId) return
+      fetchTrace(recordedId, controller.signal).then((recordedTrace) => {
+        if (touchedRef.current || !recordedTrace.recorded) return
+        setReply(replyFromTrace(recordedTrace))
+        setTrace(recordedTrace)
+        setPreview(true)
+      }).catch(() => { /* The preview is optional; the empty state stays. */ })
     }).catch(() => { /* Examples are optional; users can still ask their own question. */ })
     return () => controller.abort()
   }, [])
@@ -111,6 +145,8 @@ export default function Playground() {
 
   const handleSubmit = useCallback(async (questionToRun = question, preferenceToRun = preference) => {
     if (!questionToRun.trim() || loading) return
+    touchedRef.current = true
+    setPreview(false)
     setLoading(true)
     setError(null)
     setReply(null)
@@ -141,6 +177,8 @@ export default function Playground() {
 
   const handleJudgeQuestion = useCallback(async () => {
     if (loading) return
+    touchedRef.current = true
+    setPreview(false)
     setLoading(true)
     setError(null)
     setReply(null)
@@ -161,17 +199,7 @@ export default function Playground() {
       remember(fullTrace)
       setTrace(fullTrace)
       setJudgeResult(result)
-      setReply({
-        answer: fullTrace.answer,
-        traceId: fullTrace.id,
-        tier: fullTrace.rounds[fullTrace.answer_round]?.plan.tier ?? null,
-        costUsd: fullTrace.totals.cost_usd,
-        singleTurn: true,
-        recorded: fullTrace.recorded,
-        sabotaged: fullTrace.sabotaged,
-        handoff: fullTrace.handoff,
-        piiMasked: fullTrace.pii_masked,
-      })
+      setReply(replyFromTrace(fullTrace))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The held-out question could not be graded')
     } finally {
@@ -232,6 +260,8 @@ export default function Playground() {
           </span>
         </div>
 
+        <HeadlineStrip />
+
         {/* Keep the customer request and the engineer's trace in two clear work areas. */}
         <section id="question" aria-label="Question" className="question-composer rounded-2xl border border-slate-700/80 bg-slate-900/80 p-4 shadow-xl shadow-black/10 sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-3">
@@ -255,6 +285,7 @@ export default function Playground() {
           {examples.length > 0 && <div className="mt-3 flex gap-2 overflow-x-auto pb-1">{examples.slice(0, 4).map((ex) => <button key={ex.id} type="button" onClick={() => handleExampleClick(ex)} disabled={loading} className="max-w-[18rem] shrink-0 truncate rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400 hover:border-accent hover:text-accent">{ex.question}</button>)}</div>}
           {error && <div role="alert" className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</div>}
         </section>
+        {reply && preview && <PreviewBanner />}
         {reply && <AnswerReceiptDisplay reply={reply} trace={trace} breakIt={breakIt} judgeResult={judgeResult} />}
 
         <div className="grid min-w-0 content-start gap-4 lg:grid-cols-[minmax(0,1.8fr)_minmax(18rem,0.82fr)]">
@@ -496,6 +527,63 @@ function AnswerReceiptDisplay({
         {trace && <p className="mt-3 break-all font-mono text-[10px] text-slate-500">Trace ID: {trace.id}</p>}
       </Panel>
     </div>
+  )
+}
+
+/**
+ * The headline from the frozen benchmark, read from the bundled results.json (each value is a row of
+ * bench/results/pitch_numbers.md). The medium-model note is the comparison where routing doesn't pay.
+ */
+function HeadlineStrip() {
+  const vs = NEUROROUTE.vs_baseline
+  const ratio = vs?.cost_ratio
+  return (
+    <section aria-labelledby="headline" className="panel mb-5 p-4 sm:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="headline" className="text-lg font-semibold tracking-tight text-slate-50 sm:text-xl">
+          Same accuracy as the large model + handbook, at {pct(ratio?.value, 0)} of the cost
+        </h2>
+        <a href="/benchmark" className="text-sm text-accent underline underline-offset-4">See the benchmark →</a>
+      </div>
+      <p className="mt-1 text-xs text-slate-400">{NEUROROUTE.n} held-out test questions, frozen 4 Dec 2026 · NeuroRoute, balanced, against {BASELINE.name}</p>
+      <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="rounded-lg border border-slate-800 px-3 py-2.5">
+          <dt className="text-xs text-slate-400">Answered correctly</dt>
+          <dd className="mt-1 text-2xl font-medium tabular-nums text-slate-50">{pct(NEUROROUTE.accuracy.value)} <span className="text-sm text-slate-400">vs {pct(BASELINE.accuracy.value)}</span><Label kind={NEUROROUTE.accuracy.label} /></dd>
+        </div>
+        <div className="rounded-lg border border-slate-800 px-3 py-2.5">
+          <dt className="text-xs text-slate-400">Cost per 1,000 questions</dt>
+          <dd className="mt-1 text-2xl font-medium tabular-nums text-slate-50">{inr(NEUROROUTE.inr_per_1k.value)} <span className="text-sm text-slate-400">vs {inr(BASELINE.inr_per_1k.value)}</span><Label kind={NEUROROUTE.inr_per_1k.label} /></dd>
+        </div>
+        <div className="rounded-lg border border-slate-800 px-3 py-2.5">
+          <dt className="text-xs text-slate-400">Cost, question by question (paired)</dt>
+          <dd className="mt-1 text-2xl font-medium tabular-nums text-slate-50">{ratio?.value?.toFixed(2) ?? 'n/a'}× <span className="text-sm text-slate-400">{ratio?.ci95 ? `likely ${ratio.ci95[0].toFixed(2)} to ${ratio.ci95[1].toFixed(2)}` : ''}</span>{ratio && <Label kind={ratio.label} />}</dd>
+        </div>
+      </dl>
+      <p className="mt-3 text-xs text-slate-400">
+        Where routing doesn't pay: a fixed medium model + handbook also scored {pct(MEDIUM.accuracy.value)}, for {inr(MEDIUM.inr_per_1k.value)} per 1,000 questions.
+      </p>
+    </section>
+  )
+}
+
+const LABEL_TIPS = {
+  measured: 'Counted on the frozen benchmark run.',
+  estimated: "Tokens used × the provider's list price, from the frozen benchmark run.",
+  projected: 'Projected, not measured.',
+} as const
+
+/** A benchmark number's label, with what it means on hover. */
+function Label({ kind }: { kind: keyof typeof LABEL_TIPS }) {
+  return <span className="ml-2 align-middle"><Tag tip={LABEL_TIPS[kind]}>{kind}</Tag></span>
+}
+
+/** Says plainly that the answer below is a saved recording, not a live answer. */
+function PreviewBanner() {
+  return (
+    <p role="status" className="mt-4 rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-sm text-amber-300">
+      <strong className="font-semibold">Recorded run of an example question.</strong> Nothing was sent to a model just now. Ask your own question above to run it live.
+    </p>
   )
 }
 

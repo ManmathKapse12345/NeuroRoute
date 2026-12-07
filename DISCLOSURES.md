@@ -85,6 +85,11 @@ datasets and services. This file is updated in the same commit that adds each on
   a row of headline tiles and thin share bars. No artwork, name, logo or numbers from it were copied.
   The tiles, the tier split and the per-step cost bars read existing values from results.json and
   each trace; no benchmark result, threshold, API or dependency changed.
+- The first-impression changes (7 Dec 2026) were implemented by Claude Code (model: Claude Opus 5.5)
+  from my approved plan: a headline strip on the Playground read from the bundled results.json, a
+  recorded run of the billing example shown before the first question (labelled, no model call,
+  not saved to history), a sticky graph on the Trace page and shorter Benchmark captions. No
+  benchmark result, threshold, prompt, API or dependency changed.
 - The U4 refusal and masking path (6 Dec 2026) was implemented by Codex from my approved plan:
   visible regexes mask email addresses and phone-like values before routing and trace storage, while
   recognized high-risk and account-takeover requests stop before provider calls. The UI and docs

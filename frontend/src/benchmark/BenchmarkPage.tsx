@@ -104,9 +104,13 @@ export default function BenchmarkPage() {
           caption={
             <>
               Each point is one setup answering the same {results.questions} test questions; the whiskers show
-              the likely range (<Term tip="95% interval from a paired bootstrap">95%</Term>). A shuffled control
-              gives the questions NeuroRoute's mix of models at random: NeuroRoute, balanced, scored{' '}
-              <strong>{points(results.neuroroute_vs_shuffled.value)}</strong> against its shuffled control
+              the likely range (<Term tip="95% interval from a paired bootstrap">95%</Term>).
+            </>
+          }
+          more={
+            <>
+              A shuffled control gives the questions NeuroRoute's mix of models at random: NeuroRoute, balanced,
+              scored <strong>{points(results.neuroroute_vs_shuffled.value)}</strong> against its shuffled control
               {rangeText(results.neuroroute_vs_shuffled)}
               <LabelTag label={results.neuroroute_vs_shuffled.label} />. The oracle picks, for each question, the
               cheapest single model that got it right: a small or medium model was right on{' '}
