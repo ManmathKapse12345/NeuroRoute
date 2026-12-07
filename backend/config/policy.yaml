@@ -52,10 +52,12 @@ savings: {max_questions: 100, max_per_day: 10000000}
 # Number check (added 2026-12-07; app/confidence/number_check.py). When a round used the handbook or
 # the calculator, every number in its FINAL line must appear in the question, the handbook pages it
 # was given or a calculator result (within signals.agree_tolerance); otherwise the round is not
-# accepted and the ladder moves on. It has no threshold of its own. The frozen benchmark scripts
-# turn it off (bench/run.py build_services), so the 4 and 5 Dec runs replay as they ran; its own
-# measurements are in bench/results/number_check.json.
-number_check: {enabled: true}
+# accepted and the ladder moves on. It has no threshold of its own. Measured 7 Dec
+# (bench/results/number_check.json): it caught 45 of 90 break-it corruptions (0 of 90 without it),
+# but on the 90 real test questions it fired 13 times, all on right answers, and took accuracy from
+# 92.2% to 90.0% and the cost from Rs 54.71 to Rs 90.21 per 1,000 questions. So it ships OFF
+# (decided 7 Dec); bench/number_check.py turns it on for its own runs.
+number_check: {enabled: false}
 
 # Executor (blueprint 6.5): a node that runs longer than this is stopped and marked "timeout".
 # Each model call also has its own timeout in tiers.yaml; these are backstops for a whole node,

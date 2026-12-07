@@ -401,8 +401,8 @@ NUMBER_CHECK_FILE = REPO / "bench" / "results" / "number_check.json"
 
 def check_number_check(api: Api) -> tuple[bool, str]:
     """Number check (added 7 Dec): /v1/number_check is the committed measurement, labelled
-    MEASURED, and the break-it answer's trace records the check on every round it ran. Whether it
-    fired on this question passes either way: the result is shown as measured, never tuned."""
+    MEASURED. It ships off (policy.yaml, decided 7 Dec after the measurement), so the break-it
+    answer normally shows it ran in no round; either way passes, since it is never tuned."""
     served = api.request("/v1/number_check")
     same = NUMBER_CHECK_FILE.exists() and served == json.loads(
         NUMBER_CHECK_FILE.read_text("utf-8")
@@ -489,7 +489,7 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("6", "The before/after card's numbers come from results.json, labelled", check_benchmark),
     ("7", "Recorded fallback runs for every example, labelled recorded", check_recorded),
     ("U3", "Proof panel: wrong answers and each claim with its test", check_proof),
-    ("N", "Number check: measured, and recorded on the break-it answer", check_number_check),
+    ("N", "Number check: measured, and off in the live service", check_number_check),
     ("A", "Activity totals labelled; the public run list has no question text", check_activity),
     ("S", "Savings estimate from pasted questions, projected, beside its check", check_savings),
 ]

@@ -114,7 +114,7 @@ export function BreakItResult({ trace }: { trace: Trace }) {
               <p className="mt-1 text-slate-400">
                 Number check:{' '}
                 {!round.number_check
-                  ? 'not run (no handbook or calculator)'
+                  ? 'not run'
                   : untracedWords(round) ?? 'every number found in a source'}
               </p>
             </li>

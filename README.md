@@ -23,8 +23,11 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
   benchmark questions and prices a month both ways from the frozen costs, labelled projected.
   The sorting itself is measured: it put 76 of 90 test questions in their real category
   (`bench/results/estimate_check.json`).
-> - **Next:** a second-model check that catches wrong numbers (the break-it test caught 0 of 90
->   corrupted answers), and measuring the endpoint and the UI on real traffic.
+>   Also added 7 Dec, **built and measured, then switched off:** a number check that steps up
+>   when an answer's figure appears in no source (see [Limitations](#limitations)).
+> - **Next:** a check that catches wrong numbers without stopping right answers (the break-it
+>   test caught 0 of 90 corrupted answers; the number check caught 45 but cost more on real
+>   questions), and measuring the endpoint and the UI on real traffic.
 
 ## Live
 
@@ -259,6 +262,9 @@ python bench/analyze.py --add-checks                       # 5 Dec: the same rec
 python bench/break_it.py estimate                          # break-it run: cache misses (no calls)
 python bench/break_it.py run                               # live, spends credit: break-it over the 90 test questions
 python bench/proof.py                                      # the proof panel's data (no model calls)
+python bench/number_check.py trial                         # 7 Dec: number check on the calibration walks (no model calls)
+python bench/number_check.py estimate                      # its two runs: cache misses and projected spend (no calls)
+python bench/number_check.py run break_it                  # live, spends credit: break-it with the check on (also: run balanced)
 python bench/estimate_check.py                             # 7 Dec: how well the savings estimate sorts the 90 test questions (no model calls)
 ```
 
@@ -328,6 +334,18 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
   days do annual-plan customers have to request a refund?", one of the 90 test questions, picked on
   5 Dec because corrupting it changes the number of days. On the refund example question the
   changed number was the customer's own "20 days", which left the advice right.
+- **Number check: it caught broken answers but only stopped right ones on real questions, so it
+  is off** (MEASURED, 7 Dec, `bench/results/number_check.json` from `python bench/number_check.py`).
+  Built after the break-it result: when an answer used the handbook or the calculator, every
+  number in it must appear in the question, the handbook pages or a calculator result, or a
+  bigger step runs. It has no threshold to tune. With it on, break-it caught 45 of 90 corrupted
+  answers (easy 4/30, moderate 22/30, complex 19/30; 0 of 90 without it). On the 90 real test
+  questions at balanced it fired 13 times, every time on an answer the frozen run got right
+  (sums the model worked out without the calculator); two of those became wrong after stepping
+  up, so accuracy went from 92.2% to 90.0% and the cost from ₹54.71 to ₹90.21 per 1,000
+  questions. On the calibration walks it flagged 23 of 204 right answers and 2 of 22 wrong ones.
+  So the live service ships with it off (`policy.yaml` `number_check.enabled: false`), and the
+  headline numbers are the system without it. The Safety page shows all three results.
 - **The recorded fallback covers only the three example questions;** any other question needs the
   live service.
 - **Answers render basic Markdown** (lists, bold, code, links) but not tables.

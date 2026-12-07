@@ -113,8 +113,8 @@ function NumberCheckPanel() {
   return (
     <Panel
       id="number-check"
-      title={<>Number check <Tag>built</Tag></>}
-      note="Added 7 Dec after the result above. When an answer used the handbook or the calculator, every number in it must appear in the question, the handbook pages or a calculator result; if one doesn't, the answer isn't accepted and a bigger step runs. It has no setting to tune."
+      title={<>Number check <Tag>built, off</Tag></>}
+      note="Built 7 Dec after the result above, measured, and switched off. When an answer used the handbook or the calculator, every number in it had to appear in the question, the handbook pages or a calculator result, or a bigger step ran. It caught broken answers, but on real questions it only stopped right ones and cost more, so the live service runs without it."
     >
       <dl className="grid gap-4 text-sm sm:grid-cols-3">
         <div>
