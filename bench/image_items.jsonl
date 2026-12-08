@@ -1,0 +1,8 @@
+{"id": "img-01", "category": "image", "query": "What is the total due on this invoice, in rupees?", "image": "bench/images/invoice-01.png", "grader": "numeric", "gold": "19465.28", "kind": "total"}
+{"id": "img-02", "category": "image", "query": "How much GST is charged on this invoice, in rupees?", "image": "bench/images/invoice-02.png", "grader": "numeric", "gold": "3130.74", "kind": "gst"}
+{"id": "img-03", "category": "image", "query": "What is the taxable amount on this invoice, in rupees?", "image": "bench/images/invoice-03.png", "grader": "numeric", "gold": "16641.00", "kind": "taxable"}
+{"id": "img-04", "category": "image", "query": "How many extra users are billed on this invoice?", "image": "bench/images/invoice-04.png", "grader": "numeric", "gold": "9", "kind": "users"}
+{"id": "img-05", "category": "image", "query": "What is the total due on this invoice, in rupees?", "image": "bench/images/invoice-05.png", "grader": "numeric", "gold": "10019.38", "kind": "total"}
+{"id": "img-06", "category": "image", "query": "How much GST is charged on this invoice, in rupees?", "image": "bench/images/invoice-06.png", "grader": "numeric", "gold": "872.46", "kind": "gst"}
+{"id": "img-07", "category": "image", "query": "What is the taxable amount on this invoice, in rupees?", "image": "bench/images/invoice-07.png", "grader": "numeric", "gold": "3641.00", "kind": "taxable"}
+{"id": "img-08", "category": "image", "query": "How many extra users are billed on this invoice?", "image": "bench/images/invoice-08.png", "grader": "numeric", "gold": "2", "kind": "users"}
