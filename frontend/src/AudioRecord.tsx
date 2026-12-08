@@ -45,13 +45,13 @@ export function AudioRecord({
   async function start() {
     setError(null)
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      return setError("This browser can't record here (it needs HTTPS or localhost). Try the spoken sample.")
+      return setError("This browser can't record here (it needs HTTPS or localhost). Try the spoken sample below.")
     }
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
-      return setError('No microphone access. Allow it in the browser, or try the spoken sample.')
+      return setError('No microphone access. Allow it in the browser, or try the spoken sample below.')
     }
     const chunks: Blob[] = []
     const media = new MediaRecorder(stream)
@@ -79,45 +79,30 @@ export function AudioRecord({
     if (recorder.current?.state === 'recording') recorder.current.stop()
   }
 
-  async function sample() {
-    setError(null)
-    try {
-      const response = await fetch(SAMPLE_AUDIO)
-      keep(await response.blob())
-    } catch {
-      setError('Could not load the spoken sample.')
-    }
-  }
-
   const clock = (s: number) => `0:${String(s).padStart(2, '0')}`
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+    <div className="relative shrink-0">
       {recording ? (
-        <button type="button" onClick={stop} className="flex items-center gap-2 rounded-full border border-rose-500/50 px-3 py-1.5 text-rose-600 dark:text-rose-300" aria-label="Stop recording">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" aria-hidden="true" />
-          Stop · {clock(elapsed)} / {clock(MAX_AUDIO_SECONDS)}
+        <button type="button" onClick={stop} className="flex h-11 items-center gap-2 rounded-lg border border-rose-500/50 px-3 font-mono text-xs text-rose-600 dark:text-rose-300" aria-label="Stop recording">
+          <span className="h-2.5 w-2.5 animate-pulse rounded-sm bg-rose-500" aria-hidden="true" />
+          {clock(elapsed)}/{clock(MAX_AUDIO_SECONDS)}
         </button>
       ) : audio ? (
-        <span className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-700 p-1 pr-2">
-          <audio src={audio} controls className="h-8 max-w-56" aria-label="The recorded question" />
-          <span>Spoken question ready: it is turned into text first</span>
-          <button type="button" className="text-accent underline underline-offset-4" onClick={() => onChange(null)} disabled={disabled}>Remove</button>
-        </span>
+        <button type="button" onClick={() => onChange(null)} disabled={disabled} aria-label="Remove the spoken question" title="Spoken question ready: it is turned into text first. Click to remove." className="icon-btn relative border-accent text-accent">
+          <MicIcon />
+          <span aria-hidden="true" className="absolute top-0 right-0 rounded-bl bg-slate-950/80 px-1 text-[10px] leading-4 text-slate-100">×</span>
+        </button>
       ) : (
-        <>
-          <button type="button" className="rounded-full border border-slate-700 px-3 py-1.5 hover:border-accent hover:text-accent" onClick={() => void start()} disabled={disabled}>
-            🎤 Ask out loud
-          </button>
-          <button type="button" className="text-accent underline underline-offset-4" onClick={() => void sample()} disabled={disabled}>
-            Use a spoken sample
-          </button>
-        </>
+        <button type="button" onClick={() => void start()} disabled={disabled} aria-label="Ask out loud" title={`Ask out loud: up to ${MAX_AUDIO_SECONDS} s, in English. The recording goes to Groq for speech-to-text before anything is masked; the transcript is masked before any other model sees it.`} className="icon-btn">
+          <MicIcon />
+        </button>
       )}
-      <span className="text-slate-500" title="Speech-to-text runs before masking can: a spoken email address or phone number reaches Groq. The transcript is masked before any other model sees it, and the recording is never stored.">
-        Up to {MAX_AUDIO_SECONDS} s, in English. The recording goes to Groq for speech-to-text before anything is masked.
-      </span>
-      {error && <span role="alert" className="text-rose-600 dark:text-rose-300">{error}</span>}
+      {error && <p role="alert" className="absolute bottom-full left-0 mb-2 w-56 rounded-lg border border-rose-500/30 bg-slate-900 p-2 text-xs text-rose-600 shadow dark:text-rose-300">{error}</p>}
     </div>
   )
+}
+
+function MicIcon() {
+  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4" /></svg>
 }

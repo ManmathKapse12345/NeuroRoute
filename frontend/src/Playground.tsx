@@ -22,8 +22,8 @@ import { CostSplit } from './Receipt.tsx'
 import { Answer, Basis, ReceiptCard, WhyPanel } from './Explain.tsx'
 import { BreakItResult } from './BreakIt.tsx'
 import { CompareCard, type FixedView } from './Compare.tsx'
-import { ImageAttach, MAX_IMAGE_BYTES, SAMPLE_INVOICE_QUESTION } from './ImageAttach.tsx'
-import { AudioRecord } from './AudioRecord.tsx'
+import { ImageAttach, MAX_IMAGE_BYTES, SAMPLE_INVOICE, SAMPLE_INVOICE_QUESTION, loadSample } from './ImageAttach.tsx'
+import { AudioRecord, SAMPLE_AUDIO } from './AudioRecord.tsx'
 import { applyEvent, startLive, type Live } from './liveTrace.ts'
 import { inr, seconds } from './results.ts'
 import { remember } from './history.ts'
@@ -452,7 +452,7 @@ export default function Playground() {
         {/* Layout from the Stitch Playground (8 Dec): the support chat on the left, the live graph
             and the receipt on the right; stacked below xl. */}
         <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start">
-        <section id="question" aria-labelledby="chat-title" className="panel question-composer flex h-[calc(100dvh-6rem)] min-h-[36rem] min-w-0 flex-col xl:sticky xl:top-[4.5rem]">
+        <section id="question" aria-labelledby="chat-title" className="panel question-composer flex h-[calc(100dvh-13rem)] min-h-[34rem] min-w-0 flex-col xl:sticky xl:top-[4.5rem]">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
               <h2 id="chat-title" className="card-title">Acme Cloud support</h2>
@@ -487,14 +487,18 @@ export default function Playground() {
             </div>
             {thread.length > 0 && <ConversationSoFar thread={thread} disabled={loading} onReset={() => { setThread([]); setQuestion('') }} />}
             {examples.length > 0 && <div className="flex gap-2 overflow-x-auto [scrollbar-width:thin]">{examples.slice(0, 4).map((ex) => <button key={ex.id} type="button" onClick={() => handleExampleClick(ex)} disabled={loading} className="max-w-[18rem] shrink-0 truncate rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-accent hover:text-accent">{ex.question}</button>)}</div>}
-            <div className="grid gap-x-4 sm:grid-cols-2 [&>*]:mt-0 [&_p]:text-[11px] [&_p]:leading-4">
-              <ImageAttach image={image} onChange={setImage} disabled={loading} maxBytes={MAX_IMAGE_BYTES} onSample={() => setQuestion(SAMPLE_INVOICE_QUESTION)} />
-              <AudioRecord audio={audio} onChange={(next) => { setAudio(next); if (next) setQuestion('') }} disabled={loading} />
-            </div>
             <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
-              <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder={audio ? 'Spoken question attached: what was heard will appear here' : thread.length > 0 ? 'Ask a follow-up, or start a new conversation…' : 'Ask a question or upload an invoice…'} rows={1} disabled={loading || audio !== null} className="min-h-11 flex-1 resize-y rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
+              <ImageAttach image={image} onChange={setImage} disabled={loading} maxBytes={MAX_IMAGE_BYTES} />
+              <AudioRecord audio={audio} onChange={(next) => { setAudio(next); if (next) setQuestion('') }} disabled={loading} />
+              <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder={audio ? 'Spoken question attached: what was heard will appear here' : thread.length > 0 ? 'Ask a follow-up, or start a new conversation…' : 'Ask a question or upload an invoice…'} rows={1} disabled={loading || audio !== null} className="min-h-11 min-w-0 flex-1 resize-y rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
               <button type="submit" disabled={(!audio && !question.trim()) || loading} className="btn-primary min-h-11 rounded-lg px-5">{loading ? 'Running…' : 'Send'}</button>
             </form>
+            {/* What the icons can't say: what an attachment does, and the samples for a judge without a mic. */}
+            <p className="text-[11px] leading-4 text-slate-500">
+              {image ? 'Image attached: the large model reads it. Emails and phone numbers inside a picture are not masked.'
+                : audio ? 'Spoken question attached: the recording goes to Groq for speech-to-text before anything is masked.'
+                : <>Try a sample: <button type="button" disabled={loading} className="text-accent underline underline-offset-2" onClick={() => void loadSample(SAMPLE_INVOICE).then((url) => { setImage(url); setQuestion(SAMPLE_INVOICE_QUESTION) }).catch(() => setError('Could not load the sample invoice.'))}>an invoice</button> · <button type="button" disabled={loading} className="text-accent underline underline-offset-2" onClick={() => void loadSample(SAMPLE_AUDIO).then((url) => { setAudio(url); setQuestion('') }).catch(() => setError('Could not load the spoken sample.'))}>a spoken question</button></>}
+            </p>
             {error && <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</div>}
           </div>
         </section>

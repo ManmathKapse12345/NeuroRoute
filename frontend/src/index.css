@@ -250,3 +250,19 @@ body {
 ::selection {
   background: color-mix(in srgb, var(--color-accent) 24%, transparent);
 }
+
+/* Square icon button beside the question box (Stitch Playground, 8 Dec). */
+.icon-btn {
+  display: inline-flex;
+  height: 2.75rem;
+  width: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-slate-700);
+  background: var(--color-slate-950);
+  color: var(--color-slate-300);
+  transition: border-color 0.15s, color 0.15s;
+}
+.icon-btn:hover:not(:disabled) { border-color: var(--color-accent); color: var(--color-accent); }
+.icon-btn:disabled { opacity: 0.5; }

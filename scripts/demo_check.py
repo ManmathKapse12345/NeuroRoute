@@ -489,7 +489,7 @@ def check_compare(api: Api) -> tuple[bool, str]:
 
 
 # The image moment (added 7 Dec): a made-up invoice drawn by scripts/make_demo_invoice.py, and the
-# question the Playground's "Use a sample invoice" button fills in.
+# question the Playground's "Try a sample: an invoice" link fills in.
 INVOICE_FILE = REPO / "frontend" / "public" / "demo" / "acme-invoice.png"
 IMAGE_QUESTION = "Why is this invoice more than the Pro price?"
 

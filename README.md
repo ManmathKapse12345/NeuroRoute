@@ -54,8 +54,8 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   where "price" reads as an Acme Cloud word) and held back on 8 of 8 that didn't; 5 of the 8
 >   answers that searched cite a result as [wN] (two more cite in the wrong format). Whether the
 >   answers are true is not checked.
->   Added 8 Dec, **built, not yet measured:** spoken questions. In the Playground, "Ask out loud"
->   records up to 30 seconds (or "Use a spoken sample"); Whisper on Groq turns it into text, and
+>   Added 8 Dec, **built, not yet measured:** spoken questions. In the Playground, the microphone button ("Ask out loud")
+>   records up to 30 seconds (or "Try a sample: a spoken question"); Whisper on Groq turns it into text, and
 >   the transcript then goes through every step a typed question does. The transcript is shown
 >   above the answer, and the graph starts with "Listened to the question". `POST /v1/route` takes
 >   `audio_b64`; the OpenAI-compatible endpoint takes typed questions only.

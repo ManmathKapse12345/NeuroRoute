@@ -12,18 +12,28 @@ export const SAMPLE_INVOICE = '/demo/acme-invoice.png'
 export const SAMPLE_INVOICE_QUESTION = 'Why is this invoice more than the Pro price?'
 const TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
+/** Reads a bundled sample file as a data URL, as if it had been picked or recorded. */
+export async function loadSample(url: string): Promise<string> {
+  const blob = await (await fetch(url)).blob()
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => (typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('unreadable')))
+    reader.onerror = () => reject(new Error('unreadable'))
+    reader.readAsDataURL(blob)
+  })
+}
+
+/** Square icon button beside the question box (Stitch Playground, 8 Dec); a thumbnail once attached. */
 export function ImageAttach({
   image,
   onChange,
   disabled,
   maxBytes,
-  onSample,
 }: {
   image: string | null
   onChange: (image: string | null) => void
   disabled: boolean
   maxBytes: number
-  onSample?: () => void // also fills in the sample's question
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -39,49 +49,31 @@ export function ImageAttach({
     reader.readAsDataURL(file)
   }
 
-  async function sample() {
-    setError(null)
-    try {
-      const response = await fetch(SAMPLE_INVOICE)
-      const blob = await response.blob()
-      pick(new File([blob], 'acme-invoice.png', { type: blob.type }))
-      onSample?.()
-    } catch {
-      setError('Could not load the sample invoice.')
-    }
-  }
-
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+    <div className="relative shrink-0">
       <input
         ref={input}
         type="file"
         accept={TYPES.join(',')}
         className="sr-only"
-        aria-label="Attach an image to the question"
+        tabIndex={-1}
+        aria-hidden="true"
         onChange={(event) => {
           pick(event.target.files?.[0])
           event.target.value = '' // the same file can be picked again after removing it
         }}
       />
       {image ? (
-        <span className="flex items-center gap-2 rounded-lg border border-slate-700 p-1 pr-2">
-          <img src={image} alt="The attached image" className="h-10 w-10 rounded object-cover" />
-          <span>Image attached: the large model reads it</span>
-          <button type="button" className="text-accent underline underline-offset-4" onClick={() => onChange(null)} disabled={disabled}>Remove</button>
-        </span>
+        <button type="button" onClick={() => onChange(null)} disabled={disabled} aria-label="Remove the attached image" title="Image attached: the large model reads it. Click to remove." className="relative block h-11 w-11 overflow-hidden rounded-lg border border-accent">
+          <img src={image} alt="" className="h-full w-full object-cover" />
+          <span aria-hidden="true" className="absolute top-0 right-0 rounded-bl bg-slate-950/80 px-1 text-[10px] leading-4 text-slate-100">×</span>
+        </button>
       ) : (
-        <button type="button" className="rounded-full border border-slate-700 px-3 py-1.5 hover:border-accent hover:text-accent" onClick={() => input.current?.click()} disabled={disabled}>
-          + Attach image
+        <button type="button" onClick={() => input.current?.click()} disabled={disabled} aria-label="Attach an image to the question" title={`Attach an image: PNG, JPEG or WebP, up to ${maxBytes / 1_000_000} MB. Emails and phone numbers inside a picture are not masked.`} className="icon-btn">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></svg>
         </button>
       )}
-      {!image && (
-        <button type="button" className="text-accent underline underline-offset-4" onClick={() => void sample()} disabled={disabled}>
-          Use a sample invoice
-        </button>
-      )}
-      <span className="text-slate-500">PNG, JPEG or WebP, up to 2 MB. Emails and phone numbers inside a picture are not masked.</span>
-      {error && <span role="alert" className="text-rose-600 dark:text-rose-300">{error}</span>}
+      {error && <p role="alert" className="absolute bottom-full left-0 mb-2 w-56 rounded-lg border border-rose-500/30 bg-slate-900 p-2 text-xs text-rose-600 shadow dark:text-rose-300">{error}</p>}
     </div>
   )
 }
