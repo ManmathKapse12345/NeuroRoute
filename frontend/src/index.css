@@ -5,22 +5,26 @@
 
 /* Shared slate roles keep existing components readable in both themes. */
 @theme {
-  --font-sans: 'Geist Variable', Inter, ui-sans-serif, system-ui, sans-serif;
-  --color-slate-50: #0f172a;
-  --color-slate-100: #1e293b;
-  --color-slate-200: #334155;
-  --color-slate-300: #475569;
-  --color-slate-400: #556377; /* 4.7:1 or better on every light surface (was #64748b, 3.7-4.4) */
-  --color-slate-500: #556377;
-  --color-slate-600: #475569;
-  --color-slate-700: #cbd5e1;
-  --color-slate-800: #dce3ee;
+  /* Type from the Stitch design system (8 Dec): Lato for text, Archivo for headings, Source Code
+     Pro for code and numbers in tables. */
+  --font-sans: Lato, ui-sans-serif, system-ui, sans-serif;
+  --font-display: Archivo, Lato, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Source Code Pro', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-slate-50: #0f1312;
+  --color-slate-100: #181c1c;
+  --color-slate-200: #2d3130;
+  --color-slate-300: #3e4947;
+  --color-slate-400: #525d5b; /* 4.7:1 or better on every light surface (was #64748b, 3.7-4.4) */
+  --color-slate-500: #525d5b;
+  --color-slate-600: #6e7977;
+  --color-slate-700: #bdc9c6;
+  --color-slate-800: #dfe4e2;
   --color-slate-900: #ffffff;
-  --color-slate-950: #f4f6f9;
-  --color-accent: #1d4ed8;
-  --color-accent-strong: #1e40af;
+  --color-slate-950: #f7faf8;
+  --color-accent: #005c55;
+  --color-accent-strong: #00433e;
   --color-accent-ink: #ffffff;
-  --color-violet-accent: #6d4bd1;
+  --color-violet-accent: #7f4025;
 }
 
 :root {
@@ -44,24 +48,25 @@
   --color-amber-400: #a16207;
   --color-amber-800: #92400e;
   --color-amber-900: #78350f;
-  --surface: #f4f6f9;
-  --ink-2: #475569;
-  --grid: #dce3ee;
-  --axis: #64748b;
-  --fixed: #7c8798;
-  --nr-cost: #1d4ed8;
-  --nr-balanced: #2563eb;
-  --nr-quality: #60a5fa;
+  --surface: #f7faf8;
+  --ink-2: #3e4947;
+  --grid: #dfe4e2;
+  --axis: #6e7977;
+  --fixed: #889391;
+  --nr-cost: #80d5cb;
+  --nr-balanced: #0f766e;
+  --nr-quality: #003733;
   --shuffled: #c2410c;
   --oracle: #047857;
-  --split-test: #2563eb;
-  --split-cal: #047857;
-  --tier-s: #1d4ed8;
-  --tier-m: #2563eb;
-  --tier-l: #60a5fa;
+  --split-test: #0f766e;
+  --split-cal: #7f4025;
+  --tier-s: #005c55;
+  --tier-m: #7f4025;
+  --tier-l: #3e4947;
 }
 
-/* Dark-mode palette: neutral near-black surfaces and the blue ordinal chart ramp. */
+/* Dark-mode palette from the Stitch design system (8 Dec): green-grey surfaces, teal primary;
+   tiers are teal (S), clay (M) and grey (L), each with its own lightness. */
 .dark {
   color-scheme: dark;
   --color-emerald-100: #d1fae5;
@@ -85,40 +90,47 @@
   --color-amber-900: #78350f;
   /* Stealth-inspired neutral near-black ramp (6 Dec redesign): no navy tint, so the blue tier
      ramp and the signal colours are the only colour on the page. */
-  --color-slate-50: #f5f5f6;
-  --color-slate-100: #ececee;
-  --color-slate-200: #d4d4d8;
-  --color-slate-300: #b4b4bb;
-  --color-slate-400: #8e8e96;
-  --color-slate-500: #75757d;
-  --color-slate-600: #52525a;
-  --color-slate-700: #34343a;
-  --color-slate-800: #232327;
-  --color-slate-900: #141416;
-  --color-slate-950: #0b0b0c;
-  --color-accent: #60a5fa;
-  --color-accent-strong: #93c5fd;
-  --color-accent-ink: #081321;
-  --color-violet-accent: #a78bfa;
-  --surface: #0b0b0c;
-  --ink-2: #b4b4bb;
-  --grid: #2a2a2f;
-  --axis: #75757d;
-  --fixed: #8a8a8a;
-  --nr-cost: #1b64be;
-  --nr-balanced: #338ced;
-  --nr-quality: #9dc8f7;
+  --color-slate-50: #f4f7f6;
+  --color-slate-100: #e0e3e1;
+  --color-slate-200: #cdd4d2;
+  --color-slate-300: #bdc9c6;
+  --color-slate-400: #97a29f;
+  --color-slate-500: #889391;
+  --color-slate-600: #5a6563;
+  --color-slate-700: #3e4947;
+  --color-slate-800: #262b2a;
+  --color-slate-900: #181c1c;
+  --color-slate-950: #101414;
+  --color-accent: #80d5cb;
+  --color-accent-strong: #a3faef;
+  --color-accent-ink: #003733;
+  --color-violet-accent: #ffb598;
+  --surface: #101414;
+  --ink-2: #bdc9c6;
+  --grid: #262b2a;
+  --axis: #889391;
+  --fixed: #889391;
+  --nr-cost: #a3faef;
+  --nr-balanced: #80d5cb;
+  --nr-quality: #0f766e;
   --shuffled: #e76624;
   --oracle: #00a888;
-  --split-test: #338ced;
-  --split-cal: #00a888;
-  --tier-s: #1b64be;
-  --tier-m: #338ced;
-  --tier-l: #9dc8f7;
+  --split-test: #80d5cb;
+  --split-cal: #ffb598;
+  --tier-s: #80d5cb;
+  --tier-m: #ffb598;
+  --tier-l: #bdc9c6;
 }
 
 body {
   @apply bg-slate-950 text-slate-100 antialiased;
+}
+
+h1,
+h2,
+h3,
+.card-title {
+  font-family: var(--font-display);
 }
 
 /* Answers rendered from Markdown (Explain.tsx): Tailwind's reset removes list markers and

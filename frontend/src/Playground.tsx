@@ -443,7 +443,10 @@ export default function Playground() {
 
         <HeadlineStrip />
 
-        {/* Keep the customer request and the engineer's trace in two clear work areas. */}
+        {/* Two work areas, as in the Stitch Playground (8 Dec): the customer's question and answer on
+            the left, the engineer's live graph and step inspector on the right; stacked below xl. */}
+        <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
+        <div className="grid min-w-0 grid-cols-1 gap-5">
         <section id="question" aria-label="Question" className="panel question-composer">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div>
@@ -454,7 +457,7 @@ export default function Playground() {
           </div>
           <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
             <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder={audio ? 'Spoken question attached: what was heard will appear here' : thread.length > 0 ? 'Ask a follow-up, or start a new conversation…' : 'Ask a question about Acme Cloud…'} rows={2} disabled={loading || audio !== null} className="min-h-14 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/10 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
-            <button type="submit" disabled={(!audio && !question.trim()) || loading} className="btn-primary min-w-40 self-end rounded-xl px-5 py-3 shadow-lg shadow-cyan-950/25">{loading ? 'Running…' : '▶ Run question'}</button>
+            <button type="submit" disabled={(!audio && !question.trim()) || loading} className="btn-primary min-w-40 self-end rounded-xl px-5 py-3 shadow-lg shadow-black/20">{loading ? 'Running…' : '▶ Run question'}</button>
           </form>
           {thread.length > 0 && <ConversationSoFar thread={thread} disabled={loading} onReset={() => { setThread([]); setQuestion('') }} />}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -473,8 +476,9 @@ export default function Playground() {
         {reply && preview && <PreviewBanner />}
         {reply && <AnswerReceiptDisplay reply={reply} trace={trace} breakIt={breakIt} judgeResult={judgeResult} />}
         {!preview && <CompareCard mine={trace} fixed={fixedView} />}
+        </div>
 
-        <div className="grid min-w-0 gap-5">
+        <div className="grid min-w-0 grid-cols-1 gap-5 xl:sticky xl:top-20">
           {/* CENTER PANEL: Execution Graph Replay */}
           {(layoutMode === 'desktop' || layoutMode === 'tablet' || layoutMode === 'mobile') && (
             <section className="flex flex-col min-h-0" style={{ minWidth: 0 }}>
@@ -531,6 +535,7 @@ export default function Playground() {
               </Panel>
             </aside>
           )}
+        </div>
         </div>
 
         {/* Break-It Result Banner (if break-it mode and we have a reply and a trace) */}
@@ -743,7 +748,7 @@ function AnswerReceiptDisplay({
       </div>
       </Panel>
       <Panel id="answer-receipt" title="Receipt" subtitle="The plan and its cost, taken from the saved trace.">
-        {trace?.receipt ? <div className="grid items-stretch gap-4 lg:grid-cols-3 [&>*]:h-full [&>*]:mt-0"><ReceiptCard trace={trace} /><CostSplit trace={trace} /><WhyPanel trace={trace} /></div> : trace?.handoff ? <p className="text-sm text-slate-300">No provider was called, so this request has no model cost.</p> : trace ? <p className="text-sm text-slate-300">This fixed run has no adaptive routing receipt.</p> : <p className="text-sm text-slate-400">Loading the request receipt…</p>}
+        {trace?.receipt ? <div className="grid items-stretch gap-4 lg:grid-cols-3 xl:grid-cols-1 [&>*]:h-full [&>*]:mt-0"><ReceiptCard trace={trace} /><CostSplit trace={trace} /><WhyPanel trace={trace} /></div> : trace?.handoff ? <p className="text-sm text-slate-300">No provider was called, so this request has no model cost.</p> : trace ? <p className="text-sm text-slate-300">This fixed run has no adaptive routing receipt.</p> : <p className="text-sm text-slate-400">Loading the request receipt…</p>}
       </Panel>
     </div>
   )

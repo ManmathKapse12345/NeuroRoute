@@ -97,9 +97,11 @@ datasets and services. This file is updated in the same commit that adds each on
 
 - Google Stitch (AI interface design, 8 Dec 2026): I designed screen mock-ups there (project
   "NeuroRoute: technical blueprint v3"). Claude Code fetched them through the Composio connector
-  and built one part, the Benchmark page's "Claims and test evidence" table
-  (`frontend/src/benchmark/EvidenceTable.tsx`), from its layout. The mock-ups' numbers were not
-  used: every number in the table is read from a `bench/results/` file.
+  and built them into the UI: the design system's colours and type (`frontend/src/index.css`), the
+  flat navigation and page tags (`App.tsx`), the two-column Playground and the Benchmark page's
+  "Claims and test evidence" table (`frontend/src/benchmark/EvidenceTable.tsx`). The mock-ups'
+  example data (questions, trace ids, confidence scores, costs, an API address) was not used: the
+  pages show only the API's answers and numbers read from `bench/results/` files.
 
 - The image and web search checks (8 Dec 2026: `bench/image_check.py`, `bench/images/`,
   `bench/image_items.jsonl`, `bench/web_check.py`, `bench/web_items.jsonl`) were written and run by
@@ -231,4 +233,5 @@ datasets and services. This file is updated in the same commit that adds each on
 | dagre (@dagrejs/dagre, with @dagrejs/graphlib) | MIT | Lays out the replay graph |
 | openapi-typescript, run through npx with TypeScript 5.9 (not an installed dependency) | MIT; Apache-2.0 | Generates the UI's API types from FastAPI's OpenAPI schema (`npm run api-types`) |
 | react-markdown 10.1.0, with the unified, remark and rehype packages it pulls in (81 packages: 80 MIT, 1 ISC) | MIT; ISC | Shows answers as Markdown in the Playground and the Trace page; raw HTML in an answer is dropped, never rendered |
-| Geist typeface, via @fontsource-variable/geist 5.3.0 (added 5 Dec) | OFL-1.1 | The UI's font, bundled with the build; nothing is fetched from a font service |
+| Geist typeface, via @fontsource-variable/geist 5.3.0 (added 5 Dec) | OFL-1.1 | The UI's font until 8 Dec; still installed, no longer loaded |
+| Archivo, Lato and Source Code Pro typefaces, from Google Fonts (added 8 Dec) | OFL-1.1 | The UI's fonts since the Stitch design; each visitor's browser fetches them from fonts.googleapis.com |

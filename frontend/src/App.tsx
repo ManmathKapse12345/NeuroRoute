@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import ApiStatus from './ApiStatus.tsx'
 import { readHistory } from './history.ts'
+import breakIt from './data/break_it.json'
+import estimate from './data/estimate_check.json'
 
 // Loaded only when opened: their chart and graph libraries are most of their weight.
 const Playground = lazy(() => import('./Playground.tsx'))
@@ -14,18 +16,18 @@ const SavingsPage = lazy(() => import('./SavingsPage.tsx'))
 
 // Pages, chosen by the path (vercel.json sends every path to index.html). Plain links, no router:
 // a page change is a page load, which is all these pages need. /trace/<id> opens from an answer.
+// One flat list in the order of the Stitch design (8 Dec). A receipt opens from an answer or from
+// Traces, so it has no entry of its own. `tag` is the small label the header shows for the page:
+// facts only, the one number read from its result file.
 const PAGES = [
-  { path: '/', name: 'Playground', group: 'Try it' },
-  { path: '/traces', name: 'Traces', group: 'Try it' },
-  { path: '/activity', name: 'Activity', group: 'Try it' },
-  { path: '/benchmark', name: 'Benchmark', group: 'Evidence' },
-  { path: '/savings', name: 'Your savings', group: 'Evidence' },
-  { path: '/safety', name: 'Safety', group: 'Trust' },
-  { path: '/developers', name: 'Developers', group: 'Trust' },
+  { path: '/', name: 'Playground', tag: 'Live answers' },
+  { path: '/benchmark', name: 'Benchmark', tag: `Frozen 4 Dec · n=${breakIt.questions}` },
+  { path: '/activity', name: 'Activity', tag: 'GET /v1/metrics' },
+  { path: '/savings', name: 'Your savings', tag: `Sorting check: ${estimate.agreed} of ${estimate.questions} · measured` },
+  { path: '/traces', name: 'Traces', tag: 'Saved in this browser' },
+  { path: '/safety', name: 'Safety', tag: 'Honest limits' },
+  { path: '/developers', name: 'Developers', tag: 'OpenAI-compatible' },
 ] as const
-
-// Sidebar sections, in order (layout after the "Stealth" observability shot; see DISCLOSURES).
-const GROUPS = ['Try it', 'Evidence', 'Trust'] as const
 
 type Path = (typeof PAGES)[number]['path']
 
@@ -39,6 +41,7 @@ function currentRoute(): { path: Path } | { path: 'trace'; id: string } {
 export default function App() {
   const route = currentRoute()
   const name = PAGES.find((p) => p.path === route.path)?.name ?? 'Receipt'
+  const tag = route.path === 'trace' ? `trace ${route.id}` : PAGES.find((p) => p.path === route.path)?.tag
   const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches)
   const desktop = useDesktop()
   // On a computer a closed sidebar stays as a strip of icons with the toggle on top; on a phone
@@ -95,7 +98,8 @@ export default function App() {
               {/* Phones only: the sidebar slides away there, so this is how it comes back. */}
               <span className="md:hidden"><NavToggle open={sidebarOpen} onToggle={toggle} /></span>
               <a className="flex items-center gap-2 font-semibold md:hidden" href="/"><img src="/favicon.svg" alt="" width="28" height="28" />NeuroRoute</a>
-              <p className="hidden text-base font-medium text-slate-100 md:block">{name}</p>
+              <p className="hidden font-display text-base font-semibold text-slate-100 md:block">{name}</p>
+              {tag && <span className="hidden rounded-md border border-slate-700 px-2 py-0.5 font-mono text-[11px] text-slate-400 sm:inline">{tag}</span>}
               <span className="ml-auto hidden text-xs text-slate-500 lg:inline">SNH’26 · AI track · SNH-AI-02</span>
               <ApiStatus />
               <ThemeButton theme={theme} setTheme={setTheme} />
@@ -162,11 +166,8 @@ function PageLinks({ route, rail }: { route: ReturnType<typeof currentRoute>; ra
   // Receipts saved in this browser (history.ts); the API has no public trace listing.
   const [saved] = useState(() => readHistory().length)
   return <nav aria-label="Pages" className={`flex flex-1 flex-col gap-5 py-5 text-sm ${rail ? 'px-2' : 'px-3'}`}>
-    {GROUPS.map((group) => <div key={group}>
-      {rail
-        ? <p className="mx-auto mb-1.5 h-px w-6 bg-slate-800" aria-hidden="true" />
-        : <p className="px-3 pb-1.5 text-xs text-slate-500">{group}</p>}
-      <div className="flex flex-col gap-0.5">{PAGES.filter((page) => page.group === group).map((page) => <a key={page.path} href={page.path} title={rail ? page.name : undefined} aria-current={active(page) ? 'page' : undefined} className={`flex items-center gap-3 rounded-lg py-2 text-slate-400 transition-colors hover:bg-slate-900 hover:text-slate-100 aria-[current=page]:bg-slate-800 aria-[current=page]:font-medium aria-[current=page]:text-slate-50 ${rail ? 'justify-center px-0' : 'px-3'}`}>
+    {[0].map((group) => <div key={group}>
+      <div className="flex flex-col gap-0.5">{PAGES.map((page) => <a key={page.path} href={page.path} title={rail ? page.name : undefined} aria-current={active(page) ? 'page' : undefined} className={`flex items-center gap-3 rounded-lg py-2 text-slate-400 transition-colors hover:bg-slate-900 hover:text-slate-100 aria-[current=page]:bg-accent/15 aria-[current=page]:font-medium aria-[current=page]:text-accent ${rail ? 'justify-center px-0' : 'px-3'}`}>
         <NavIcon name={page.name} />
         <span className={rail ? 'sr-only' : undefined}>{page.name}</span>
         {!rail && page.name === 'Traces' && saved > 0 && <span className="ml-auto text-xs tabular-nums text-slate-500" title="Receipts saved in this browser">{saved}</span>}
