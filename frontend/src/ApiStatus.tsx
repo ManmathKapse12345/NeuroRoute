@@ -82,7 +82,7 @@ export default function ApiStatus() {
           <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${view.dot}`} />
           {view.label}
         </p>
-        <button
+        {status.kind !== 'ok' && <button
           type="button"
           onClick={() => void check()}
           disabled={busy}
@@ -90,7 +90,7 @@ export default function ApiStatus() {
           className="btn-quiet px-2 py-0.5 text-xs"
         >
           Check again
-        </button>
+        </button>}
       </div>
       {text && status.kind !== 'ok' && <p className="mt-1 max-w-xs text-slate-400">{text}</p>}
     </section>

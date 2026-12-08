@@ -204,11 +204,14 @@ The graph is replayed from the trace after the answer arrives; nothing is stream
 and break-it switch read copies of the frozen files in `frontend/src/data/`, so they show
 while the free API instance wakes up. If a file in `backend/data/` changes, copy it there too
 (`backend/tests/test_frontend_evidence.py` fails until the copies match).
-The look follows my Google Stitch design (8 Dec, credited in DISCLOSURES.md): one flat left
-navigation, a header that names the page with a small tag (for example "Frozen 4 Dec · n=90"),
+The look follows my Google Stitch design (8 Dec, credited in DISCLOSURES.md): a top navigation
+bar with each page's tag (for example "Frozen 4 Dec · n=90") and, on the Playground, the preference
+switch; large page titles;
 green-grey surfaces with a teal primary in both themes, tiers in teal (small), clay (medium) and
-grey (large), and Archivo, Lato and Source Code Pro type. On wide screens the Playground puts the
-question and answer on the left and the live graph and step inspector on the right. The Benchmark page opens with headline tiles read from the frozen results, and each receipt
+grey (large), and Archivo, Lato and Source Code Pro type. The Playground opens with the one-line switch, then
+the support chat (question box at the bottom) beside the live graph, step inspector and receipt; the
+Benchmark page opens with today's pipeline beside NeuroRoute, then the charts, the proof panel and
+"Claims and test evidence". The Benchmark page opens with headline tiles read from the frozen results, and each receipt
 shows where its cost went, step by step, from the trace's own cost estimates.
 The header menu button opens or collapses the left navigation on desktop and opens it as a drawer on
 mobile. The route-mark logo is shared with the browser favicon.

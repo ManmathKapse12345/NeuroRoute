@@ -98,8 +98,8 @@ datasets and services. This file is updated in the same commit that adds each on
 - Google Stitch (AI interface design, 8 Dec 2026): I designed screen mock-ups there (project
   "NeuroRoute: technical blueprint v3"). Claude Code fetched them through the Composio connector
   and built them into the UI: the design system's colours and type (`frontend/src/index.css`), the
-  flat navigation and page tags (`App.tsx`), the two-column Playground and the Benchmark page's
-  "Claims and test evidence" table (`frontend/src/benchmark/EvidenceTable.tsx`). The mock-ups'
+  top navigation bar and page tags (`App.tsx`), the chat-and-graph Playground, the Benchmark &
+  Proof layout and its "Claims and test evidence" table (`frontend/src/benchmark/EvidenceTable.tsx`). The mock-ups'
   example data (questions, trace ids, confidence scores, costs, an API address) was not used: the
   pages show only the API's answers and numbers read from `bench/results/` files.
 

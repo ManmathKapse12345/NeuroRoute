@@ -1,5 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import streamCheck from './data/stream_check.json'
 import {
+  API_URL,
   fetchExamples,
   fetchRandomQuestion,
   gradeQuestion,
@@ -14,7 +17,7 @@ import {
 } from './api.ts'
 import GraphReplay from './GraphReplay.tsx'
 import { ExecutionInspector } from './ExecutionInspector.tsx'
-import { Panel, PageHeading, Tag } from './ui.tsx'
+import { Panel, Tag } from './ui.tsx'
 import { CostSplit } from './Receipt.tsx'
 import { Answer, Basis, ReceiptCard, WhyPanel } from './Explain.tsx'
 import { BreakItResult } from './BreakIt.tsx'
@@ -22,9 +25,9 @@ import { CompareCard, type FixedView } from './Compare.tsx'
 import { ImageAttach, MAX_IMAGE_BYTES, SAMPLE_INVOICE_QUESTION } from './ImageAttach.tsx'
 import { AudioRecord } from './AudioRecord.tsx'
 import { applyEvent, startLive, type Live } from './liveTrace.ts'
-import { inr, pct, seconds } from './results.ts'
+import { inr, seconds } from './results.ts'
 import { remember } from './history.ts'
-import { BASELINE, MEDIUM, NEUROROUTE } from './evidence.ts'
+import { BASELINE, NEUROROUTE } from './evidence.ts'
 
 /**
  * The example whose recorded run fills the first screen before anyone asks a question. Chosen
@@ -427,64 +430,73 @@ export default function Playground() {
                   </div>
                 )
 
+  const headerSlot = document.getElementById('header-slot')
+  // The thread holds the answered turns, the newest pair last: earlier ones are drawn as bubbles,
+  // the newest question beside its answer.
+  const earlier = reply && thread.length >= 2 ? thread.slice(0, -2) : thread
+  const asked = reply ? (thread.length >= 2 ? thread[thread.length - 2].content : reply.question ?? trace?.query) : null
+
   return (
     <div className="workspace-page min-w-0">
-      <div className="mx-auto flex max-w-full flex-col gap-5 py-2">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-        <PageHeading
-          title="Right-sized answers. A receipt every time."
-          subtitle="Ask Acme Cloud a support question, then see how NeuroRoute chose a plan, checked the answer, and recorded the request."
-        />
-          <span className="mb-1 inline-flex items-center gap-2 rounded-full border border-slate-700/80 bg-slate-900/70 px-3 py-1.5 text-xs text-slate-300 shadow-sm">
-            <span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_var(--color-emerald-400)]" aria-hidden="true" />
-            Acme Cloud · support workspace
-          </span>
-        </div>
+      {headerSlot && createPortal(<PreferenceSwitch value={preference} onChange={setPreference} />, headerSlot)}
+      <div className="mx-auto flex max-w-full flex-col gap-5">
+        <SdkBanner />
 
-        <HeadlineStrip />
-
-        {/* Two work areas, as in the Stitch Playground (8 Dec): the customer's question and answer on
-            the left, the engineer's live graph and step inspector on the right; stacked below xl. */}
-        <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
-        <div className="grid min-w-0 grid-cols-1 gap-5">
-        <section id="question" aria-label="Question" className="panel question-composer">
-          <div className="mb-3 flex items-center justify-between gap-3">
+        {/* Layout from the Stitch Playground (8 Dec): the support chat on the left, the live graph
+            and the receipt on the right; stacked below xl. */}
+        <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start">
+        <section id="question" aria-labelledby="chat-title" className="panel question-composer flex min-w-0 flex-col">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
-              <h2 className="card-title">Ask Acme Cloud</h2>
-              <p className="card-note">Try a support question or choose a sample below.</p>
+              <h2 id="chat-title" className="card-title">Acme Cloud support</h2>
+              <p className="card-note" title="The Playground streams each step from POST /v1/route/stream, so the graph is drawn while the question is answered.">Live streaming · side-by-side compare</p>
             </div>
-            <span title="The Playground streams each step from POST /v1/route/stream, so the graph is drawn while the question is answered. Priya's app uses the OpenAI-compatible endpoint, with or without stream=true." className="hidden rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-1 font-mono text-[10px] tracking-wide text-slate-500 sm:inline">LIVE</span>
+            <label title={thread.length > 0 ? 'Compare works on single questions: start a new conversation to use it.' : "Also asks the large model + handbook, Priya's pipeline today, and shows both answers side by side. Costs one more large-model call."} className={`flex min-h-10 items-center gap-2 rounded-full border border-slate-700 px-3 text-xs font-medium text-slate-200 ${breakIt || thread.length > 0 ? 'opacity-50' : ''}`}><input type="checkbox" checked={compare && !breakIt && thread.length === 0} disabled={breakIt || thread.length > 0} onChange={(e) => setCompare(e.target.checked)} className="accent-accent" /> Compare with large model + handbook</label>
           </div>
-          <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
-            <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder={audio ? 'Spoken question attached: what was heard will appear here' : thread.length > 0 ? 'Ask a follow-up, or start a new conversation…' : 'Ask a question about Acme Cloud…'} rows={2} disabled={loading || audio !== null} className="min-h-14 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/10 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
-            <button type="submit" disabled={(!audio && !question.trim()) || loading} className="btn-primary min-w-40 self-end rounded-xl px-5 py-3 shadow-lg shadow-black/20">{loading ? 'Running…' : '▶ Run question'}</button>
-          </form>
-          {thread.length > 0 && <ConversationSoFar thread={thread} disabled={loading} onReset={() => { setThread([]); setQuestion('') }} />}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Answer preference">
-              {(['cost', 'balanced', 'quality'] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={preference === p} onClick={() => setPreference(p)} className={`rounded-full border px-3 py-1.5 text-xs capitalize transition ${preference === p ? 'border-accent/70 bg-accent/10 text-accent shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_12%,transparent)]' : 'border-slate-700/80 text-slate-400 hover:border-slate-500 hover:text-slate-200'}`}>{p}</button>)}
-              <label className="flex items-center gap-2 rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400"><input type="checkbox" checked={breakIt} onChange={(e) => setBreakIt(e.target.checked)} className="accent-accent" /> Break-it demo</label>
-              <label title={thread.length > 0 ? 'Compare works on single questions: start a new conversation to use it.' : "Also asks the large model + handbook, Priya's pipeline today, and shows both answers side by side. Costs one more large-model call."} className={`flex items-center gap-2 rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400 ${breakIt || thread.length > 0 ? 'opacity-50' : ''}`}><input type="checkbox" checked={compare && !breakIt && thread.length === 0} disabled={breakIt || thread.length > 0} onChange={(e) => setCompare(e.target.checked)} className="accent-accent" /> Compare with today's pipeline</label>
-            </div>
-            <button type="button" onClick={() => void handleJudgeQuestion()} disabled={loading} className="text-xs text-accent underline underline-offset-4">Try a held-out benchmark question</button>
-          </div>
-          <ImageAttach image={image} onChange={setImage} disabled={loading} maxBytes={MAX_IMAGE_BYTES} onSample={() => setQuestion(SAMPLE_INVOICE_QUESTION)} />
-          <AudioRecord audio={audio} onChange={(next) => { setAudio(next); if (next) setQuestion('') }} disabled={loading} />
-          {examples.length > 0 && <div className="mt-3 flex gap-2 overflow-x-auto pb-1">{examples.slice(0, 4).map((ex) => <button key={ex.id} type="button" onClick={() => handleExampleClick(ex)} disabled={loading} className="max-w-[18rem] shrink-0 truncate rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400 hover:border-accent hover:text-accent">{ex.question}</button>)}</div>}
-          {error && <div role="alert" className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</div>}
-        </section>
-        {reply && preview && <PreviewBanner />}
-        {reply && <AnswerReceiptDisplay reply={reply} trace={trace} breakIt={breakIt} judgeResult={judgeResult} />}
-        {!preview && <CompareCard mine={trace} fixed={fixedView} />}
-        </div>
 
-        <div className="grid min-w-0 grid-cols-1 gap-5 xl:sticky xl:top-20">
+          <div className="flex min-h-[18rem] flex-col gap-4 py-5" aria-live="polite">
+            {earlier.map((turn, i) => turn.role === 'user'
+              ? <CustomerBubble key={i} text={turn.content} />
+              : <p key={i} className="max-w-[90%] rounded-xl border border-slate-800 px-4 py-3 text-sm text-slate-300">{turn.content}</p>)}
+            {asked && <CustomerBubble text={asked} />}
+            {reply && preview && <PreviewBanner />}
+            {reply && <div className="min-w-0"><p className="mb-1.5 text-xs font-semibold text-slate-400">Acme Cloud Assistant (NeuroRoute)</p><AnswerReceiptDisplay part="answer" reply={reply} trace={trace} breakIt={breakIt} judgeResult={judgeResult} /></div>}
+            {loading && !reply && question.trim() && <CustomerBubble text={question} />}
+            {loading && <p role="status" className="text-sm text-slate-400">Answering… each step appears in the graph as it runs.</p>}
+            {!reply && !loading && <p className="text-sm text-slate-400">Ask a support question below, or pick an example.</p>}
+            {!preview && <CompareCard mine={trace} fixed={fixedView} />}
+          </div>
+
+          <div className="flex flex-col gap-3 border-t border-slate-800 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onClick={() => void handleJudgeQuestion()} disabled={loading} className="flex min-h-10 items-center gap-2 rounded-lg bg-accent/15 px-3 text-xs font-semibold text-accent hover:bg-accent/25">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg>
+                Try a question we didn't choose
+              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {thread.length > 0 && <button type="button" onClick={() => { setThread([]); setQuestion('') }} disabled={loading} className="min-h-10 text-xs text-accent underline underline-offset-4">New conversation</button>}
+                <label className="flex min-h-10 items-center gap-2 rounded-full border border-slate-700 px-3 text-xs font-medium text-slate-200"><input type="checkbox" checked={breakIt} onChange={(e) => setBreakIt(e.target.checked)} className="accent-accent" /> Break it: make the small model wrong</label>
+              </div>
+            </div>
+            {thread.length > 0 && <ConversationSoFar thread={thread} disabled={loading} onReset={() => { setThread([]); setQuestion('') }} />}
+            {examples.length > 0 && <div className="flex gap-2 overflow-x-auto pb-1">{examples.slice(0, 4).map((ex) => <button key={ex.id} type="button" onClick={() => handleExampleClick(ex)} disabled={loading} className="max-w-[18rem] shrink-0 truncate rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-accent hover:text-accent">{ex.question}</button>)}</div>}
+            <ImageAttach image={image} onChange={setImage} disabled={loading} maxBytes={MAX_IMAGE_BYTES} onSample={() => setQuestion(SAMPLE_INVOICE_QUESTION)} />
+            <AudioRecord audio={audio} onChange={(next) => { setAudio(next); if (next) setQuestion('') }} disabled={loading} />
+            <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
+              <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder={audio ? 'Spoken question attached: what was heard will appear here' : thread.length > 0 ? 'Ask a follow-up, or start a new conversation…' : 'Ask a question or upload an invoice…'} rows={1} disabled={loading || audio !== null} className="min-h-11 flex-1 resize-y rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
+              <button type="submit" disabled={(!audio && !question.trim()) || loading} className="btn-primary min-h-11 rounded-lg px-5">{loading ? 'Running…' : 'Send'}</button>
+            </form>
+            {error && <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</div>}
+          </div>
+        </section>
+
+        <div className="grid min-w-0 grid-cols-1 gap-5">
           {/* CENTER PANEL: Execution Graph Replay */}
           {(layoutMode === 'desktop' || layoutMode === 'tablet' || layoutMode === 'mobile') && (
             <section className="flex flex-col min-h-0" style={{ minWidth: 0 }}>
               <Panel
                 id="graph"
-                title="How this ran"
+                title={<span className="flex flex-wrap items-center gap-2">Live graph &amp; receipt{trace && <span className="rounded border border-slate-700 px-2 py-0.5 font-mono text-[11px] font-normal text-slate-300">{trace.id.slice(0, 12)}</span>}</span>}
                 note={hasTrace
                   ? traceEnded
                     ? 'Replay complete. Drag the scrubber or click a step to inspect.'
@@ -535,6 +547,7 @@ export default function Playground() {
               </Panel>
             </aside>
           )}
+          {reply && <AnswerReceiptDisplay part="receipt" reply={reply} trace={trace} breakIt={breakIt} judgeResult={judgeResult} />}
         </div>
         </div>
 
@@ -613,11 +626,13 @@ function ConversationSoFar({ thread, disabled, onReset }: { thread: Turn[]; disa
 }
 
 function AnswerReceiptDisplay({
+  part,
   reply,
   trace,
   breakIt,
   judgeResult,
 }: {
+  part: 'answer' | 'receipt'
   reply: ChatReply
   trace: Trace | null
   breakIt: boolean
@@ -626,7 +641,7 @@ function AnswerReceiptDisplay({
   const totals = trace?.totals
   return (
     <div className="grid min-w-0 gap-5">
-      <Panel id="answer" title="Answer" subtitle={reply.handoff ? (reply.askedAs ? 'Stopped after reading the conversation, before any model answered.' : reply.transcript ? 'Stopped after speech-to-text, before any model answered.' : 'Stopped before a provider call.') : 'The final answer from this request.'}>
+      {part === 'answer' && <Panel id="answer" title="Answer" subtitle={reply.handoff ? (reply.askedAs ? 'Stopped after reading the conversation, before any model answered.' : reply.transcript ? 'Stopped after speech-to-text, before any model answered.' : 'Stopped before a provider call.') : 'The final answer from this request.'}>
       <div className="space-y-4">
         {judgeResult && (
           <div
@@ -746,67 +761,19 @@ function AnswerReceiptDisplay({
           </p>
         </div>
       </div>
-      </Panel>
-      <Panel id="answer-receipt" title="Receipt" subtitle="The plan and its cost, taken from the saved trace.">
-        {trace?.receipt ? <div className="grid items-stretch gap-4 lg:grid-cols-3 xl:grid-cols-1 [&>*]:h-full [&>*]:mt-0"><ReceiptCard trace={trace} /><CostSplit trace={trace} /><WhyPanel trace={trace} /></div> : trace?.handoff ? <p className="text-sm text-slate-300">No provider was called, so this request has no model cost.</p> : trace ? <p className="text-sm text-slate-300">This fixed run has no adaptive routing receipt.</p> : <p className="text-sm text-slate-400">Loading the request receipt…</p>}
-      </Panel>
+      </Panel>}
+      {part === 'receipt' && <Panel id="answer-receipt" title="Receipt" subtitle="The plan and its cost, taken from the saved trace.">
+        {trace?.receipt ? <div className="grid items-stretch gap-4 lg:grid-cols-3 xl:grid-cols-2 [&>*]:h-full [&>*]:mt-0"><ReceiptCard trace={trace} /><CostSplit trace={trace} /><WhyPanel trace={trace} /></div> : trace?.handoff ? <p className="text-sm text-slate-300">No provider was called, so this request has no model cost.</p> : trace ? <p className="text-sm text-slate-300">This fixed run has no adaptive routing receipt.</p> : <p className="text-sm text-slate-400">Loading the request receipt…</p>}
+      </Panel>}
     </div>
   )
-}
-
-/**
- * The headline from the frozen benchmark, read from the bundled results.json (each value is a row of
- * bench/results/pitch_numbers.md). The medium-model note is the comparison where routing doesn't pay.
- */
-function HeadlineStrip() {
-  const vs = NEUROROUTE.vs_baseline
-  const ratio = vs?.cost_ratio
-  return (
-    <section aria-labelledby="headline" className="panel">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="headline" className="card-title">
-          Same accuracy as the large model + handbook, at {pct(ratio?.value, 0)} of the cost
-        </h2>
-        <a href="/benchmark" className="text-sm text-accent underline underline-offset-4">See the benchmark →</a>
-      </div>
-      <p className="card-note">{NEUROROUTE.n} held-out test questions, frozen 4 Dec 2026 · NeuroRoute, balanced, against {BASELINE.name}</p>
-      <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border border-slate-800 px-3 py-2.5">
-          <dt className="text-xs text-slate-400">Answered correctly</dt>
-          <dd className="mt-1 text-2xl font-medium tabular-nums text-slate-50">{pct(NEUROROUTE.accuracy.value)} <span className="text-sm text-slate-400">vs {pct(BASELINE.accuracy.value)}</span><Label kind={NEUROROUTE.accuracy.label} /></dd>
-        </div>
-        <div className="rounded-lg border border-slate-800 px-3 py-2.5">
-          <dt className="text-xs text-slate-400">Cost per 1,000 questions</dt>
-          <dd className="mt-1 text-2xl font-medium tabular-nums text-slate-50">{inr(NEUROROUTE.inr_per_1k.value)} <span className="text-sm text-slate-400">vs {inr(BASELINE.inr_per_1k.value)}</span><Label kind={NEUROROUTE.inr_per_1k.label} /></dd>
-        </div>
-        <div className="rounded-lg border border-slate-800 px-3 py-2.5">
-          <dt className="text-xs text-slate-400">Cost, question by question (paired)</dt>
-          <dd className="mt-1 text-2xl font-medium tabular-nums text-slate-50">{ratio?.value?.toFixed(2) ?? 'n/a'}× <span className="text-sm text-slate-400">{ratio?.ci95 ? `likely ${ratio.ci95[0].toFixed(2)} to ${ratio.ci95[1].toFixed(2)}` : ''}</span>{ratio && <Label kind={ratio.label} />}</dd>
-        </div>
-      </dl>
-      <p className="mt-3 text-xs text-slate-400">
-        Where routing doesn't pay: a fixed medium model + handbook also scored {pct(MEDIUM.accuracy.value)}, for {inr(MEDIUM.inr_per_1k.value)} per 1,000 questions.
-      </p>
-    </section>
-  )
-}
-
-const LABEL_TIPS = {
-  measured: 'Counted on the frozen benchmark run.',
-  estimated: "Tokens used × the provider's list price, from the frozen benchmark run.",
-  projected: 'Projected, not measured.',
-} as const
-
-/** A benchmark number's label, with what it means on hover. */
-function Label({ kind }: { kind: keyof typeof LABEL_TIPS }) {
-  return <span className="ml-2 align-middle"><Tag tip={LABEL_TIPS[kind]}>{kind}</Tag></span>
 }
 
 /** Says plainly that the answer below is a saved recording, not a live answer. */
 function PreviewBanner() {
   return (
     <p role="status" className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-4 py-2.5 text-sm text-amber-300">
-      <strong className="font-semibold">Recorded run of an example question.</strong> Nothing was sent to a model just now. Ask your own question above to run it live.
+      <strong className="font-semibold">Recorded run of an example question.</strong> Nothing was sent to a model just now. Ask your own question below to run it live.
     </p>
   )
 }
@@ -918,5 +885,46 @@ function ConfidenceSafetyBadge({
       </svg>
       Fixed run — no confidence scoring
     </span>
+  )
+}
+
+/** A customer's message, as a bubble on the right (Stitch Playground, 8 Dec). */
+function CustomerBubble({ text }: { text: string }) {
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <p className="text-xs font-semibold text-slate-400">Customer</p>
+      <p className="max-w-[90%] rounded-xl bg-accent px-4 py-3 text-sm leading-6 text-[var(--color-accent-ink)]">{text}</p>
+    </div>
+  )
+}
+
+/** The three preferences, shown in the top bar while the Playground is open (Stitch, 8 Dec). */
+function PreferenceSwitch({ value, onChange }: { value: 'cost' | 'balanced' | 'quality'; onChange: (p: 'cost' | 'balanced' | 'quality') => void }) {
+  const names = { cost: 'Lowest cost', balanced: 'Balanced', quality: 'Best quality' } as const
+  return (
+    <div role="radiogroup" aria-label="What matters most" className="flex rounded-full border border-slate-700 p-1">
+      {(['cost', 'balanced', 'quality'] as const).map((p) => (
+        <button key={p} type="button" role="radio" aria-checked={value === p} onClick={() => onChange(p)} className={`rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition ${value === p ? 'bg-accent text-[var(--color-accent-ink)]' : 'text-slate-300 hover:text-slate-50'}`}>{names[p]}</button>
+      ))}
+    </div>
+  )
+}
+
+/** The one-line switch, measured (Stitch's banner): the endpoint Priya points her app at. */
+function SdkBanner() {
+  const { same, n } = streamCheck.chat_stream
+  return (
+    <section aria-labelledby="sdk-title" className="panel flex flex-wrap items-center justify-between gap-4">
+      <div className="flex min-w-0 items-start gap-3">
+        <span aria-hidden="true" className="mt-0.5 font-mono text-sm font-bold text-accent">&lt;/&gt;</span>
+        <div className="min-w-0">
+          <h2 id="sdk-title" className="flex flex-wrap items-center gap-2 font-display text-base font-semibold text-slate-50">One-line OpenAI SDK switch
+            <span className="rounded border border-slate-700 px-2 py-0.5 font-mono text-[11px] font-normal text-slate-300" title="bench/results/stream_check.json, measured">stream=true · {same}/{n} the same</span>
+          </h2>
+          <p className="text-sm text-slate-400">Point an existing OpenAI client at NeuroRoute; send earlier messages for follow-ups. <a href="/developers" className="text-accent underline underline-offset-2">Developer guide</a></p>
+        </div>
+      </div>
+      <code className="max-w-full overflow-x-auto rounded-lg border border-slate-700 px-3 py-2 font-mono text-xs whitespace-nowrap text-accent">client = OpenAI(base_url="{API_URL}/v1", api_key="demo")</code>
+    </section>
   )
 }
