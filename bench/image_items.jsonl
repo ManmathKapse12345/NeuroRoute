@@ -6,3 +6,11 @@
 {"id": "img-06", "category": "image", "query": "How much GST is charged on this invoice, in rupees?", "image": "bench/images/invoice-06.png", "grader": "numeric", "gold": "872.46", "kind": "gst"}
 {"id": "img-07", "category": "image", "query": "What is the taxable amount on this invoice, in rupees?", "image": "bench/images/invoice-07.png", "grader": "numeric", "gold": "3641.00", "kind": "taxable"}
 {"id": "img-08", "category": "image", "query": "How many extra users are billed on this invoice?", "image": "bench/images/invoice-08.png", "grader": "numeric", "gold": "2", "kind": "users"}
+{"id": "img-09", "category": "image", "query": "What is the total due on this invoice, in rupees?", "image": "bench/images/invoice-09.png", "grader": "numeric", "gold": "18757.28", "kind": "total"}
+{"id": "img-10", "category": "image", "query": "How much GST is charged on this invoice, in rupees?", "image": "bench/images/invoice-10.png", "grader": "numeric", "gold": "485.28", "kind": "gst"}
+{"id": "img-11", "category": "image", "query": "What is the taxable amount on this invoice, in rupees?", "image": "bench/images/invoice-11.png", "grader": "numeric", "gold": "15896.00", "kind": "taxable"}
+{"id": "img-12", "category": "image", "query": "How many extra users are billed on this invoice?", "image": "bench/images/invoice-12.png", "grader": "numeric", "gold": "1", "kind": "users"}
+{"id": "img-13", "category": "image", "query": "What is the total due on this invoice, in rupees?", "image": "bench/images/invoice-13.png", "grader": "numeric", "gold": "1944.64", "kind": "total"}
+{"id": "img-14", "category": "image", "query": "How much GST is charged on this invoice, in rupees?", "image": "bench/images/invoice-14.png", "grader": "numeric", "gold": "1240.74", "kind": "gst"}
+{"id": "img-15", "category": "image", "query": "What is the taxable amount on this invoice, in rupees?", "image": "bench/images/invoice-15.png", "grader": "numeric", "gold": "4292.00", "kind": "taxable"}
+{"id": "img-16", "category": "image", "query": "How many extra users are billed on this invoice?", "image": "bench/images/invoice-16.png", "grader": "numeric", "gold": "1", "kind": "users"}

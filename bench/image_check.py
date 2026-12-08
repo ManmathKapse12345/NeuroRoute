@@ -6,7 +6,7 @@ Usage, from the repo root with backend/.venv active:
     python bench/image_check.py run                # live: every picture not yet logged
     python bench/image_check.py summary            # bench/results/image_check.json from the log
 
-Image questions were "built, not yet measured": the benchmark has no pictures. This draws 8
+Image questions were "built, not yet measured": the benchmark has no pictures. This draws 16
 made-up Acme Cloud invoices with Pillow (seeded, so they are the same on every machine), each with
 a question whose answer is printed on the invoice: the total due, the GST, the taxable amount or
 the number of extra users. The arithmetic is done here, once, so every gold answer is exact. Each
@@ -55,7 +55,7 @@ ITEMS_PATH = REPO / "bench" / "image_items.jsonl"
 RAW_PATH = REPO / "bench" / "raw" / "image_check.jsonl"
 RESULTS_PATH = REPO / "bench" / "results" / "image_check.json"
 SEED = 20261208
-N_IMAGES = 8
+N_IMAGES = 16  # 8 at first; raised to 16 after the one-picture pilot showed the cost
 PLANS = (("Starter", 1499), ("Pro", 4999), ("Business", 14999))
 QUESTIONS = {
     "total": "What is the total due on this invoice, in rupees?",
