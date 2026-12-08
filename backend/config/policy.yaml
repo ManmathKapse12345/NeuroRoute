@@ -73,7 +73,10 @@ streaming: {keepalive_s: 10}
 # confidence model were all fitted on standalone questions). Only the newest max_turns earlier
 # messages are read, and older ones are dropped until they fit in max_chars. A question without
 # earlier messages never reaches this step. Nothing measures the rewrite yet (UNVERIFIED).
-conversation: {enabled: true, max_turns: 6, max_chars: 4000}
+# Raised on 8 Dec from 6 messages and 4,000 characters (about 3 exchanges) to about 6 exchanges,
+# at my request. Only 2-message chats are measured (bench/followup_check.py), so longer windows
+# are UNVERIFIED; a full window is about 2,000 tokens to the small model (~$0.0003, estimated).
+conversation: {enabled: true, max_turns: 12, max_chars: 8000}
 
 # Activity page and savings estimate (added 2026-12-07; no model calls). Activity totals cover the
 # newest `window` saved traces; the feed lists `feed` of them. The estimate accepts at most

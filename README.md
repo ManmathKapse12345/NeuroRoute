@@ -368,7 +368,10 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
   a follow-up that changes one detail of an earlier question is often not carried over, the
   benchmark is single-turn, and the confidence model never saw a rewritten question
   (UNVERIFIED). The rewrite is shown ("Read as ...") so a wrong one can be spotted. Only the newest
-  6 earlier messages (up to 4,000 characters) are read. Earlier messages are never stored. In
+  12 earlier messages, about 6 questions and answers, are read, and the oldest are dropped until
+  the rest fit in 8,000 characters (`conversation` in `policy.yaml`; raised from 6 and 4,000 on
+  8 Dec). Only 2-message chats are measured, so longer ones are UNVERIFIED. Your app or the
+  Playground sends the conversation with each request; earlier messages are never stored. In
   English.
 - **Streaming sends steps, not words.** The live graph shows each step as it starts and ends; the
   answer arrives whole when the request is done. A proxy that buffers events would make the graph
