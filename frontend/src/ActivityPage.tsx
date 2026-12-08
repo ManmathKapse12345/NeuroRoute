@@ -79,7 +79,7 @@ function Body({ metrics: m, runs }: { metrics: ActivityMetrics; runs: ActivityRo
         <StatTile label="Response time" value={seconds(m.latency_p50_ms)} tag={<Label kind="measured" />} foot={`typical · slowest 1 in 20: ${seconds(m.latency_p95_ms)}`} />
       </section>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid gap-5">
         <Panel id="activity-tiers" title="Final answer by model size" note={`${m.answered} answers`}>
           <TierBar mix={m.tier_mix} total={m.answered} />
           <p className="mt-4 text-sm text-slate-400">
