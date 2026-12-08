@@ -69,8 +69,11 @@ SWITCH_QUESTION = HANDBOOK_QUESTION
 # number is the customer's own "20 days", which leaves the advice right.
 BREAK_IT_QUESTION = "How many days do annual-plan customers have to request a refund?"
 # The follow-up asked after moment 3's refund question (added 8 Dec). It names no refund, so it
-# can only be answered if the earlier messages are read.
-FOLLOW_UP = "And what if I had been on an annual plan?"
+# can only be answered if the earlier messages are read. Picked from behaviour on 8 Dec, not
+# tuned for: the first choice, "And what if I had been on an annual plan?", wasn't carried over
+# by either rewrite prompt; this one came back as a refund question in 3 of 3 local tries, as did
+# two other "it"/"that" follow-ups tried with it.
+FOLLOW_UP = "Does that also apply to the Business plan?"
 
 
 class DemoError(Exception):

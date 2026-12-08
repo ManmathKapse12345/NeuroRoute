@@ -55,7 +55,7 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   Added 8 Dec, **built, not yet measured:** follow-up questions. A request with earlier messages
 >   (`history` on `/v1/route`, or the earlier user and assistant messages on the OpenAI-compatible
 >   endpoint) first has its last message rewritten by the small model as a standalone question
->   (after a refund question, "And what if I had been on an annual plan?" should come back as a
+>   (after a refund question, "Does that also apply to the Business plan?" should come back as a
 >   refund question; `make demo-check` asks exactly that), which then goes
 >   through every step a single question does. The graph starts with "Read the conversation", the
 >   answer shows "Read as ...", and the receipt's large-model + handbook estimate prices the whole

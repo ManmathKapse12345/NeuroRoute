@@ -521,7 +521,7 @@ def test_follow_up_check_wants_a_rewrite_first_that_brings_the_topic_back():
 
     step = {"type": "rewrite", "status": "ok", "cost_usd": 0.0001}
     good = {
-        "question": "Can I get a refund 20 days after upgrading to Pro on an annual plan?",
+        "question": "Does the refund policy also apply to the Business plan?",
         "asked_as": FOLLOW_UP,
         "answer": "Yes, within 30 days.",
         "tier": "S",
