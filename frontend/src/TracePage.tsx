@@ -143,7 +143,7 @@ function TraceView({ trace }: { trace: Trace }) {
       <PageHeading title="Answer receipt" subtitle="A full trace for one request, with the final answer, replay, and confidence signals." />
       <p className="flex flex-wrap items-center gap-2 text-xs text-slate-500"><a href="/traces" className="text-accent underline underline-offset-2">All local receipts</a><span>·</span><span title={`preference: ${trace.preference}`}>{PREFERENCE_WORDS[trace.preference]}</span><span>·</span><code>{trace.id}</code>{trace.recorded && <RecordedTag />}</p>
 
-      <div className="grid items-start gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-2">
         <Panel id="request-summary" title="Request summary">
           <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-[8rem_minmax(0,1fr)]">
             <dt className="text-slate-500">Request ID</dt><dd className="break-all font-mono text-xs">{trace.id}</dd>
