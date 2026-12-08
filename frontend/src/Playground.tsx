@@ -105,6 +105,7 @@ export default function Playground() {
   // The conversation so far (added 8 Dec): each answered question and its answer. A new question
   // is sent with them, so a follow-up like "and with GST?" can be read on its own.
   const [thread, setThread] = useState<Turn[]>([])
+  const [pending, setPending] = useState<string | null>(null) // the sent question, shown while it is answered
   // The chat scrolls inside its own panel; each new message, answer or comparison scrolls it to
   // the newest one (8 Dec).
   const chatRef = useRef<HTMLDivElement>(null)
@@ -201,6 +202,9 @@ export default function Playground() {
     setLoading(true)
     setError(null)
     setReply(null)
+    // The box empties as soon as the question is sent; the question shows in the chat instead.
+    setPending(audioToRun ? null : questionToRun)
+    setQuestion('')
     setJudgeResult(null)
     setTrace(null)
     setSelectedNodeId(null)
@@ -237,11 +241,7 @@ export default function Playground() {
       setReply(response)
       const typed = audioToRun ? (response.transcript ?? '') : questionToRun
       setThread([...historyToRun, { role: 'user', content: typed }, { role: 'assistant', content: response.answer }])
-      if (audioToRun) {
-        // What was heard becomes the question box's text, so it can be checked, edited and re-run.
-        setQuestion(response.transcript ?? '')
-        setAudio(null)
-      }
+      if (audioToRun) setAudio(null) // what was heard shows in the answer ("Heard: …")
 
       // Fetch full trace for replay
       if (response.traceId) {
@@ -251,9 +251,11 @@ export default function Playground() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Request failed')
+      if (!audioToRun) setQuestion(questionToRun) // put it back, so it can be sent again
     } finally {
       setLive(null)
       setLoading(false)
+      setPending(null)
     }
   }, [question, preference, breakIt, compare, image, audio, loading, thread])
 
@@ -451,9 +453,8 @@ export default function Playground() {
 
         {/* Layout from the Stitch Playground (8 Dec): the support chat on the left, the live graph
             and the receipt on the right; stacked below xl. */}
-        <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="relative min-w-0 xl:min-h-[34rem]">
-        <section id="question" aria-labelledby="chat-title" className="panel question-composer flex h-[calc(100dvh-13rem)] min-h-[34rem] min-w-0 flex-col xl:absolute xl:inset-0 xl:h-auto xl:min-h-0">
+        <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start">
+        <section id="question" aria-labelledby="chat-title" className="panel question-composer flex h-[calc(100dvh-13rem)] min-h-[34rem] min-w-0 flex-col xl:sticky xl:top-[4.5rem]">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
               <h2 id="chat-title" className="card-title">Acme Cloud support</h2>
@@ -469,7 +470,7 @@ export default function Playground() {
             {asked && <CustomerBubble text={asked} />}
             {reply && preview && <PreviewBanner />}
             {reply && <div className="min-w-0"><p className="mb-1.5 text-xs font-semibold text-slate-400">Acme Cloud Assistant (NeuroRoute)</p><AnswerReceiptDisplay part="answer" reply={reply} trace={trace} breakIt={breakIt} judgeResult={judgeResult} /></div>}
-            {loading && !reply && question.trim() && <CustomerBubble text={question} />}
+            {loading && !reply && pending && <CustomerBubble text={pending} />}
             {loading && <p role="status" className="text-sm text-slate-400">Answering… each step appears in the graph as it runs.</p>}
             {!reply && !loading && <p className="m-auto text-sm text-slate-400">Ask a support question below, or pick an example.</p>}
             {!preview && <CompareCard mine={trace} fixed={fixedView} />}
@@ -503,7 +504,6 @@ export default function Playground() {
             {error && <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</div>}
           </div>
         </section>
-        </div>
 
         <div className="grid min-w-0 grid-cols-1 gap-5">
           {/* CENTER PANEL: Execution Graph Replay */}
