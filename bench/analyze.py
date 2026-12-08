@@ -71,6 +71,13 @@ RESULTS_FILE = RESULTS_DIR / "results.json"
 PITCH_FILE = RESULTS_DIR / "pitch_numbers.md"
 BREAK_FILE = RESULTS_DIR / "break_it.json"  # written by bench/break_it.py; only read here
 ENDPOINT_FILE = RESULTS_DIR / "endpoint_check.json"  # bench/endpoint_check.py; only read here
+# Later 8 Dec checks, each with its own script and file; only read here, for their pitch rows.
+ADDED_FILES = (
+    "stream_check.json",
+    "followup_check_heldout.json",
+    "image_check.json",
+    "web_check.json",
+)
 CALIBRATION_FILE = RESULTS_DIR / "calibration.json"
 # The API is deployed from backend/ alone: GET /v1/benchmark serves this byte-identical copy.
 API_COPY = REPO / "backend" / "data" / "results.json"
@@ -899,6 +906,58 @@ def _endpoint_row(report: dict[str, Any], row: Any) -> None:
     )
 
 
+def _added_rows(reports: dict[str, dict[str, Any]], row: Any) -> None:
+    """The later 8 Dec checks (streaming, follow-ups, images, web search), copied as measured, so
+    the submission can quote them from this file alone."""
+    if "stream_check.json" in reports:
+        r = reports["stream_check.json"]
+        for kind, name in (("route_stream", "Live graph (streaming)"), ("chat_stream",
+                           "OpenAI stream=true"), ("compare", "Side-by-side compare")):  # fmt: skip
+            b = r[kind]
+            row(
+                f"{name}: test questions answered the same as the benchmark pipeline (added "
+                f"{r['added']})",
+                f"{b['same']} of {b['n']} (Wilson 95% lower bound {b['same_wilson_95'][0]:.1%})",
+                r["label"].lower(),
+                f"bench/results/stream_check.json: {kind}",
+                b["n"],
+            )
+    if "followup_check_heldout.json" in reports:
+        r = reports["followup_check_heldout.json"]
+        third = r["by_prompt"]["third"]
+        f, st = third["follow_up"], third["standalone"]
+        row(
+            f"Follow-ups read correctly as standalone questions, held-out set (added {r['added']}; "
+            "word-match check)",
+            f"{f['right']} of {f['n']} follow-ups; {st['right']} of {st['n']} standalone questions "
+            "kept",
+            r["label"].lower(),
+            "bench/results/followup_check_heldout.json: by_prompt.third",
+            f["n"] + st["n"],
+        )
+    if "image_check.json" in reports:
+        r = reports["image_check.json"]
+        low, high = r["wilson_95"]
+        row(
+            f"Image questions right, made-up invoices (added {r['added']})",
+            f"{r['correct']} of {r['n']} (Wilson 95% interval {low:.1%} to {high:.1%})",
+            r["label"].lower(),
+            "bench/results/image_check.json",
+            r["n"],
+        )
+    if "web_check.json" in reports:
+        r = reports["web_check.json"]
+        fired, held = r["searched_when_it_should"], r["held_back_when_it_should"]
+        row(
+            f"Web search fired when it should / held back when it should (added {r['added']}; "
+            "not accuracy)",
+            f"{fired['k']} of {fired['n']} / {held['k']} of {held['n']}",
+            r["label"].lower(),
+            "bench/results/web_check.json",
+            fired["n"] + held["n"],
+        )
+
+
 # ---- Pitch numbers (blueprint 17) ------------------------------------------------------------
 
 
@@ -913,6 +972,7 @@ def pitch_numbers(
     results: dict[str, Any],
     break_it: dict[str, Any] | None = None,
     endpoint: dict[str, Any] | None = None,
+    added: dict[str, dict[str, Any]] | None = None,
 ) -> str:
     """Each headline number with its label, n, interval, results.json key and commit; the
     break-it and endpoint rows, when their reports are given, name their own files."""
@@ -1050,6 +1110,8 @@ def pitch_numbers(
         _break_row(break_it, row)
     if endpoint is not None:
         _endpoint_row(endpoint, row)
+    if added:
+        _added_rows(added, row)
     lines += ["", "Notes:", *(f"- {note}" for note in results["notes"]), ""]
     return "\n".join(lines)
 
@@ -1103,7 +1165,13 @@ def write_pitch(results: dict[str, Any]) -> None:
     """pitch_numbers.md from these results plus the reports that have their own files."""
     reports = [json.loads(f.read_text("utf-8")) if f.exists() else None
                for f in (BREAK_FILE, ENDPOINT_FILE)]  # fmt: skip
-    PITCH_FILE.write_text(pitch_numbers(results, *reports), encoding="utf-8", newline="\n")
+    added = {
+        name: json.loads((RESULTS_DIR / name).read_text("utf-8"))
+        for name in ADDED_FILES
+        if (RESULTS_DIR / name).exists()
+    }
+    text = pitch_numbers(results, *reports, added=added)
+    PITCH_FILE.write_text(text, encoding="utf-8", newline="\n")
 
 
 def main(argv: list[str] | None = None) -> int:

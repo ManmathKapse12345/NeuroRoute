@@ -5,7 +5,7 @@ cache and takes two minutes, so it isn't run here."""
 import json
 from types import SimpleNamespace
 
-from bench.analyze import REPO, pitch_numbers
+from bench.analyze import ADDED_FILES, REPO, pitch_numbers
 from bench.endpoint_check import COST_TOLERANCE_USD, compare, sdk_agrees
 
 RESULTS = REPO / "bench" / "results"
@@ -61,5 +61,9 @@ def test_pitch_numbers_carry_the_endpoint_result_from_its_own_file():
     assert f"{o['same_as_pipeline']} of {o['n']}" in row
     assert "(added 2026-12-08)" in row and f"| measured | {o['n']} |" in row
     assert "One-line switch" not in pitch_numbers(results, breaks)  # no report, no row
+    added = {n: json.loads((RESULTS / n).read_text("utf-8")) for n in ADDED_FILES}
+    full = pitch_numbers(results, breaks, report, added=added)
     committed = (RESULTS / "pitch_numbers.md").read_text("utf-8")
-    assert committed == text  # the committed file is exactly what analyze.py writes
+    assert committed == full  # the committed file is exactly what analyze.py writes
+    for name in ADDED_FILES:  # each later 8 Dec check has its row, quoted from its own file
+        assert f"bench/results/{name}" in committed
