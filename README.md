@@ -207,8 +207,8 @@ while the free API instance wakes up. If a file in `backend/data/` changes, copy
 The look follows my Google Stitch design (8 Dec, credited in DISCLOSURES.md): a top navigation
 bar with each page's tag (for example "Frozen 4 Dec · n=90") and, on the Playground, the preference
 switch; large page titles;
-green-grey surfaces with a teal primary in both themes, tiers in teal (small), clay (medium) and
-grey (large), and Archivo, Lato and Source Code Pro type. The Playground opens with the one-line switch, then
+the earlier near-black and grey surfaces with blue accents and the blue tier ramp (the Stitch teal
+palette was tried and reverted on 8 Dec), and Archivo, Lato and Source Code Pro type. The Playground opens with the one-line switch, then
 the support chat (question box at the bottom) beside the live graph, step inspector and receipt; the
 Benchmark page opens with today's pipeline beside NeuroRoute, then the charts, the proof panel and
 "Claims and test evidence". The Benchmark page opens with headline tiles read from the frozen results, and each receipt
