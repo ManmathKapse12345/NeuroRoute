@@ -451,8 +451,9 @@ export default function Playground() {
 
         {/* Layout from the Stitch Playground (8 Dec): the support chat on the left, the live graph
             and the receipt on the right; stacked below xl. */}
-        <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start">
-        <section id="question" aria-labelledby="chat-title" className="panel question-composer flex h-[calc(100dvh-13rem)] min-h-[34rem] min-w-0 flex-col xl:sticky xl:top-[4.5rem]">
+        <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="relative min-w-0 xl:min-h-[34rem]">
+        <section id="question" aria-labelledby="chat-title" className="panel question-composer flex h-[calc(100dvh-13rem)] min-h-[34rem] min-w-0 flex-col xl:absolute xl:inset-0 xl:h-auto xl:min-h-0">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
               <h2 id="chat-title" className="card-title">Acme Cloud support</h2>
@@ -502,6 +503,7 @@ export default function Playground() {
             {error && <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</div>}
           </div>
         </section>
+        </div>
 
         <div className="grid min-w-0 grid-cols-1 gap-5">
           {/* CENTER PANEL: Execution Graph Replay */}
