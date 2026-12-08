@@ -106,7 +106,6 @@ def test_system_messages_become_operator_notes_and_earlier_turns_are_noted(make_
 @pytest.mark.parametrize(
     ("kwargs", "param", "words"),
     [
-        ({"stream": True}, "stream", "Streaming"),
         (
             {"tools": [{"type": "function", "function": {"name": "f", "parameters": {}}}]},
             "tools",

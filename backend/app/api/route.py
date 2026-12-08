@@ -35,6 +35,11 @@ async def route_question(request: Request, body: RouteRequest) -> RouteResponse:
         raise HTTPException(status_code=502, detail=detail) from e
     if trace is None:
         raise HTTPException(status_code=429, detail=SPEND_CAP_MESSAGE)
+    return response_from(trace)
+
+
+def response_from(trace: Trace) -> RouteResponse:
+    """A trace's answer and headline numbers, as /v1/route and the stream's done event send them."""
     return RouteResponse(
         trace_id=trace.id,
         answer=trace.answer,

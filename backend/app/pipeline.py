@@ -27,6 +27,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from app import events
 from app.analyzer import llm as analyzer
 from app.analyzer import rules
 from app.analyzer.llm import AnalyzerOutcome
@@ -82,12 +83,14 @@ async def route(
     walk: Walk | None = None,
     heard: NodeRecord | None = None,
     clock: Clock | None = None,
+    emit: events.Emit | None = None,
 ) -> Trace:
     """Answer one request and return its trace. `benchmark` calls never use live-only fallbacks.
 
     For a spoken question (app/audio.py), `request.query` is already its masked transcript,
     `heard` is the transcription's record, which becomes the first node, and `clock` is the one
-    the transcription was timed on.
+    the transcription was timed on. `emit` (the streaming endpoints) reports each step and round
+    as it happens (app/events.py).
     """
     clock = clock or Clock()
     policy = services.settings.policy
@@ -98,7 +101,7 @@ async def route(
     if request.mode == "adaptive" and not features.certain:
         deps = [heard.id] if heard is not None else []
         analysis, analyze_record = await _analyze(
-            request, features, services, clock, benchmark, deps
+            request, features, services, clock, benchmark, deps, emit
         )
         records.append(analyze_record)
     else:
@@ -115,9 +118,9 @@ async def route(
         image=request.image_b64,  # a data URL, checked by the API (app/images.py)
     )
     if request.mode == "adaptive":
-        done = await _adaptive(request, services, analysis, probe, ctx, clock, records, walk)
+        done = await _adaptive(request, services, analysis, probe, ctx, clock, records, walk, emit)
     else:
-        done = await _fixed(request, services, analysis, probe, ctx, clock, records)
+        done = await _fixed(request, services, analysis, probe, ctx, clock, records, emit)
 
     rounds = done.rounds
     chosen = _choose(rounds)
@@ -173,6 +176,7 @@ async def _adaptive(
     clock: Clock,
     records: list[NodeRecord],
     walk: Walk | None,
+    emit: events.Emit | None,
 ) -> _Rounds:
     """Rounds until an answer is accepted, the ladder runs out, or the budget stops it."""
     policy = services.settings.policy
@@ -207,10 +211,11 @@ async def _adaptive(
             ctx.new_sample()  # the answer stays: a sample round re-judges it
         else:
             ctx.new_answer()
+        events.round_start(emit, plan)
         graph = compiler.build_graph(
             plan, ctx, services, clock, after=after, projector=projector, guard=guard
         )
-        nodes = await runner.run(graph, clock, guard)
+        nodes = await runner.run(graph, clock, guard, emit)
         current = RoundRecord(
             plan=plan,
             nodes=[*records, *nodes] if not rounds else nodes,
@@ -248,6 +253,7 @@ async def _adaptive(
             # A number from no source blocks acceptance whatever p̂ says (added 2026-12-07).
             if current.p_correct >= current.threshold and not _untraced(current):
                 current.decision = "accept"
+                events.round_end(emit, current)
                 break
         candidates = ladder.moves(
             plan,
@@ -264,8 +270,10 @@ async def _adaptive(
         )
         if not isinstance(step, Plan):
             current.decision, current.stop_reason = "stop", step
+            events.round_end(emit, current)
             break
         current.decision = "escalate"
+        events.round_end(emit, current)
         if step.move in ESCALATING_MOVES:
             guard.escalated()
         after = [graph.nodes[-1].id]
@@ -281,12 +289,14 @@ async def _fixed(
     ctx: Context,
     clock: Clock,
     records: list[NodeRecord],
+    emit: events.Emit | None,
 ) -> _Rounds:
     """A benchmark fixed run: one round with a fixed plan, nothing judged (blueprint 9).
     `records` holds a spoken question's transcription, if any; benchmark runs have none."""
     plan = compiler.initial_plan(analysis, probe, request, services.settings.policy)
+    events.round_start(emit, plan)
     graph = compiler.build_graph(plan, ctx, services, clock, after=[r.id for r in records])
-    nodes = await runner.run(graph, clock)
+    nodes = await runner.run(graph, clock, emit=emit)
     only = RoundRecord(
         plan=plan,
         nodes=[*records, *nodes],
@@ -297,6 +307,7 @@ async def _fixed(
         decision=None,
         stop_reason=None,
     )
+    events.round_end(emit, only)
     return _Rounds(None, [only], None)
 
 
@@ -334,10 +345,20 @@ async def _analyze(
     clock: Clock,
     benchmark: bool,
     deps: list[str],
+    emit: events.Emit | None,
 ) -> tuple[Analysis, NodeRecord]:
     """Run the analyzer model under its node timeout and record it as the round's first node."""
     timeout_s = services.settings.policy.node_timeout_s.analyze
     started = clock.ms()
+    events.node_start(
+        emit,
+        node_id="r0.analyze",
+        node_type="analyze",
+        round_=0,
+        tier=None,
+        deps=deps,
+        t_start_ms=started,
+    )
     status = "ok"
     try:
         outcome = await asyncio.wait_for(
@@ -362,6 +383,7 @@ async def _analyze(
         status=status,
         result=NodeResult(summary=summary, calls=outcome.calls, error=outcome.error),
     )
+    events.node_done(emit, record)
     return a, record
 
 

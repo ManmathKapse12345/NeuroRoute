@@ -62,6 +62,11 @@ web_search: {enabled: true, search_depth: basic, max_results: 3, max_chars_per_r
 # Playground stops recording at max_seconds. Needs GROQ_API_KEY.
 audio: {enabled: true, model: whisper-large-v3-turbo, language: en, max_bytes: 1000000, max_seconds: 30, timeout_s: 20}
 
+# Streaming (added 2026-12-08, app/api/stream.py): /v1/route/stream and stream=true on the OpenAI
+# endpoint. While a long step runs, a comment line goes out this often so proxies keep the
+# connection open (ASSUMED: well under the 30-100 s idle limits proxies commonly use).
+streaming: {keepalive_s: 10}
+
 # Activity page and savings estimate (added 2026-12-07; no model calls). Activity totals cover the
 # newest `window` saved traces; the feed lists `feed` of them. The estimate accepts at most
 # `max_questions` past questions per request.

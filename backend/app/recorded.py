@@ -24,7 +24,7 @@ from typing import get_args
 import yaml
 from pydantic import BaseModel
 
-from app import audio
+from app import audio, events
 from app.api.guards import spend_cap_reached
 from app.executor.graph import Clock
 from app.handoff import HANDOFF_MESSAGE, HANDOFF_MESSAGE_SPOKEN, prepare
@@ -110,7 +110,12 @@ class Recordings:
         ]
 
 
-async def answer(request: RouteRequest, services: Services, recordings: Recordings) -> Trace | None:
+async def answer(
+    request: RouteRequest,
+    services: Services,
+    recordings: Recordings,
+    emit: events.Emit | None = None,
+) -> Trace | None:
     """The trace to return for a request: the live one, or its recording where the fallback
     applies. None means today's spend cap is reached and there is no recording (the caller
     answers 429).
@@ -126,7 +131,17 @@ async def answer(request: RouteRequest, services: Services, recordings: Recordin
             raise audio.AudioError("Spoken questions are off on this server (no GROQ_API_KEY).")
         if await spend_cap_reached(services):
             return None
+        events.node_start(
+            emit,
+            node_id=audio.NODE_ID,
+            node_type="transcribe",
+            round_=0,
+            tier=None,
+            deps=[],
+            t_start_ms=clock.ms(),
+        )
         transcript, heard = await audio.listen(services.listener, request.audio_b64, clock)
+        events.node_done(emit, heard)
         request = request.model_copy(update={"query": transcript.text, "audio_b64": None})
     request, pii_masked, reason = prepare(request, services.settings.policy.rules)
     if reason is not None:
@@ -142,7 +157,7 @@ async def answer(request: RouteRequest, services: Services, recordings: Recordin
         return recorded
     if await spend_cap_reached(services):
         return recorded
-    trace = await route(request, services, heard=heard, clock=clock)
+    trace = await route(request, services, heard=heard, clock=clock, emit=emit)
     trace = trace.model_copy(update={"pii_masked": pii_masked})
     if pii_masked and services.store is not None:
         # route() saved before this metadata was attached; persist the complete sanitized trace.

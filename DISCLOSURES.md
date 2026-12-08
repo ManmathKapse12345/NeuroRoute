@@ -85,6 +85,11 @@ datasets and services. This file is updated in the same commit that adds each on
   including that the recording reaches Groq before masking. Groq's speech-to-text model, price and
   limits were checked in its docs that day. It uses the Groq key I already had.
 
+- Live streaming (8 Dec 2026: `app/events.py`, `app/api/stream.py`, stream=true on the
+  OpenAI-compatible endpoint, `liveTrace.ts`, the Playground's live graph and demo check L) was
+  written by Claude Code from the plan I approved on 8 Dec 2026. It adds no dependency: FastAPI's
+  StreamingResponse and the browser's fetch stream.
+
 - A judge-style review of the project (5 Dec 2026) was run by Claude Code at my request. The two
   fixes I approved from it were written by Claude Code: the added comparisons in `results.json`
   (`bench/analyze.py --add-checks`, no new model calls), the medium-model and second-model sections

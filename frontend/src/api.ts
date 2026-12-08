@@ -254,29 +254,8 @@ export async function askFixedPipeline(question: string, signal: AbortSignal, im
   return body as RouteResponse
 }
 
-/**
- * A spoken question (added 8 Dec): POST /v1/route with the recording, because the OpenAI-compatible
- * endpoint takes typed questions only. The reply carries the transcript, masked.
- */
-export async function askSpoken(
-  audio: string,
-  preference: Preference,
-  signal: AbortSignal,
-  breakSmall = false,
-  image: string | null = null,
-): Promise<ChatReply> {
-  const response = await fetch(`${API_URL}/v1/route`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(breakSmall ? { 'X-NeuroRoute-Chaos': 'break-small' } : {}),
-    },
-    body: JSON.stringify({ audio_b64: audio, preference, ...(image ? { image_b64: image } : {}) }),
-    signal,
-  })
-  const body: unknown = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
-  const reply = body as RouteResponse
+/** /v1/route's reply as the chat keeps it. */
+export function replyFromRoute(reply: RouteResponse): ChatReply {
   return {
     answer: reply.answer,
     traceId: reply.trace_id,
@@ -289,4 +268,59 @@ export async function askSpoken(
     piiMasked: reply.pii_masked ?? 0,
     transcript: reply.transcript ?? null,
   }
+}
+
+/** What the Playground asks: a typed question or a recording (added 8 Dec), and its settings. */
+export type StreamQuestion = {
+  query?: string
+  audio_b64?: string
+  image_b64?: string
+  preference: Preference
+}
+
+/**
+ * POST /v1/route/stream (added 8 Dec): the question is answered as /v1/route does, and each step
+ * is passed to `onEvent` as it starts and ends, so the graph can be drawn while it runs. Resolves
+ * with the final reply (the done event); rejects with the API's message on an error event.
+ */
+export async function streamRoute(
+  question: StreamQuestion,
+  signal: AbortSignal,
+  onEvent: (name: string, data: Record<string, unknown>) => void,
+  breakSmall = false,
+): Promise<ChatReply> {
+  const response = await fetch(`${API_URL}/v1/route/stream`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(breakSmall ? { 'X-NeuroRoute-Chaos': 'break-small' } : {}),
+    },
+    body: JSON.stringify(question),
+    signal,
+  })
+  if (!response.ok || !response.body) {
+    const body: unknown = await response.json().catch(() => null)
+    throw new Error(errorMessage(body) ?? `HTTP ${response.status}`)
+  }
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += value
+    let end: number
+    while ((end = buffer.indexOf('\n\n')) >= 0) {
+      const block = buffer.slice(0, end)
+      buffer = buffer.slice(end + 2)
+      const lines = block.split('\n').filter((line) => !line.startsWith(':')) // comments keep it alive
+      const name = lines.find((line) => line.startsWith('event: '))?.slice(7)
+      const data = lines.find((line) => line.startsWith('data: '))?.slice(6)
+      if (!name || data === undefined) continue
+      const parsed = JSON.parse(data) as Record<string, unknown>
+      if (name === 'done') return replyFromRoute(parsed as unknown as RouteResponse)
+      if (name === 'error') throw new Error(typeof parsed.detail === 'string' ? parsed.detail : 'Request failed')
+      onEvent(name, parsed)
+    }
+  }
+  throw new Error('The answer stream ended before the answer arrived. Please try again.')
 }

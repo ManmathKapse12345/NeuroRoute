@@ -203,6 +203,12 @@ class AudioPolicy(_Config):
     timeout_s: float = Field(gt=0)
 
 
+class StreamingPolicy(_Config):
+    """The streaming endpoints (added 2026-12-08, app/api/stream.py)."""
+
+    keepalive_s: float = Field(gt=0)  # a comment line after this long without an event
+
+
 class ActivityPolicy(_Config):
     window: int = Field(ge=1)  # traces the Activity totals cover, newest first
     feed: int = Field(ge=1)  # rows in the Activity feed
@@ -314,6 +320,7 @@ class PolicyConfig(_Config):
     images: ImagesPolicy
     web_search: WebSearchPolicy
     audio: AudioPolicy
+    streaming: StreamingPolicy
     activity: ActivityPolicy
     savings: SavingsPolicy
     node_timeout_s: NodeTimeouts

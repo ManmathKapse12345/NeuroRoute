@@ -97,6 +97,19 @@ class Api:
         except (urllib.error.URLError, TimeoutError, ValueError) as e:
             raise DemoError(f"unreachable: {e}") from e
 
+    def stream(self, path: str, body: dict[str, Any]) -> str:
+        """POST `body` to a streaming endpoint and return the whole event stream as text."""
+        data = json.dumps(body).encode("utf-8")
+        headers = {"Content-Type": "application/json"}
+        request = urllib.request.Request(f"{self.base_url}{path}", data=data, headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
+                return response.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            raise DemoError(f"HTTP {e.code}: {e.read()[:200].decode('utf-8', 'replace')}") from e
+        except (urllib.error.URLError, TimeoutError, ValueError) as e:
+            raise DemoError(f"unreachable: {e}") from e
+
     def traces(self) -> list[dict[str, Any]]:
         """Every trace asked for so far."""
         return list(self._traces.values())
@@ -561,6 +574,51 @@ def check_spoken(api: Api) -> tuple[bool, str]:
     return ok, detail
 
 
+def sse_events(text: str) -> list[tuple[str, dict[str, Any]]]:
+    """The named events of a server-sent event stream; comment lines are skipped."""
+    out = []
+    for block in text.split("\n\n"):
+        lines = [line for line in block.splitlines() if line and not line.startswith(":")]
+        name = next((line[7:] for line in lines if line.startswith("event: ")), None)
+        data = next((line[6:] for line in lines if line.startswith("data: ")), None)
+        if name and data is not None:
+            out.append((name, json.loads(data)))
+    return out
+
+
+def check_streaming(api: Api) -> tuple[bool, str]:
+    """Live streaming (strategy row 25): /v1/route/stream sends each step before the answer, the
+    steps match the saved trace, and stream=true on the OpenAI endpoint ends with [DONE]."""
+    stream = sse_events(api.stream("/v1/route/stream", {"query": HANDBOOK_QUESTION}))
+    names = [name for name, _ in stream]
+    done = stream[-1][1] if names and names[-1] == "done" else {}
+    streamed = sorted(d["id"] for n, d in stream if n == "node_done")
+    saved: list[str] = []
+    if done.get("trace_id"):
+        trace = api.request(f"/v1/traces/{done['trace_id']}")
+        saved = sorted(n["id"] for r in trace.get("rounds", []) for n in r["nodes"])
+    openai = api.stream(
+        "/v1/chat/completions",
+        {"stream": True, "messages": [{"role": "user", "content": HANDBOOK_QUESTION}]},
+    )
+    chunks = [line[6:] for line in openai.splitlines() if line.startswith("data: ")]
+    ok = (
+        bool(done)
+        and names.count("node_start") >= 1
+        and names.index("node_start") < len(names) - 1
+        and streamed == saved
+        and bool(chunks)
+        and chunks[-1] == "[DONE]"
+    )
+    detail = (
+        f"{names.count('node_start')} step(s) started and {len(streamed)} ended before done; "
+        f"streamed steps match the saved trace: {'yes' if streamed == saved else 'no'}; "
+        f"OpenAI stream: {len(chunks) - 1} chunk(s), ends with [DONE]: "
+        f"{'yes' if chunks and chunks[-1] == '[DONE]' else 'no'}"
+    )
+    return ok, detail
+
+
 def check_savings(api: Api) -> tuple[bool, str]:
     """Your savings (added 7 Dec): /v1/estimate sorts the example questions and prices a month,
     labelled projected, beside the committed sorting check (measured)."""
@@ -612,6 +670,7 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("I", "Image question: large model answers, double-checked, picture not saved", check_image),
     ("W", "Web search for a fresh general question, never for Acme Cloud's", check_web_search),
     ("V", "Spoken question: transcribed first, transcript shown, answered", check_spoken),
+    ("L", "Live streaming: each step sent before the answer, matching the trace", check_streaming),
 ]
 
 

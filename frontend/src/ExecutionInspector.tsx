@@ -85,7 +85,7 @@ export function ExecutionInspector({
             <dd className="font-mono tabular-nums">{(node.t_end_ms / 1000).toFixed(2)} s</dd>
             <dt className="text-slate-400">Duration</dt>
             <dd className="font-mono tabular-nums font-medium">
-              {(durationMs / 1000).toFixed(2)} s
+              {Number.isFinite(durationMs) ? `${(durationMs / 1000).toFixed(2)} s` : 'running'}
             </dd>
             <dt className="text-slate-400">Progress</dt>
             <dd className="min-w-0">
@@ -302,7 +302,7 @@ export function ExecutionInspector({
                 ? `${node.tokens_in.toLocaleString()} tokens in, ${node.tokens_out.toLocaleString()} out · ${node.model_calls} call(s)${node.cached ? ' (cached)' : ''}`
                 : null,
               node.model_calls ? `$${node.cost_usd.toFixed(5)} (estimated at list price)` : null,
-              `${(durationMs / 1000).toFixed(2)} s (measured)`,
+              Number.isFinite(durationMs) ? `${(durationMs / 1000).toFixed(2)} s (measured)` : 'still running',
               node.summary ?? null,
               node.error ? `error: ${node.error}` : null,
             ]
@@ -418,7 +418,8 @@ function describeStep(record: NodeRecord, round: RoundRecord): { title: string; 
     case 'transcribe':
       return { title: 'Listened to the question', detail: [record.summary, model].filter(Boolean).join(' · ') }
     case 'analyze':
-      return { title: 'Read the question', detail: model || 'rules only' }
+      // While the live graph is drawn (added 8 Dec) a running step has no end and no model yet.
+      return { title: 'Read the question', detail: record.t_end_ms === Number.POSITIVE_INFINITY ? 'running…' : model || 'rules only' }
     case 'retrieve':
       return { title: 'Searched the handbook', detail: record.summary }
     case 'web_search':

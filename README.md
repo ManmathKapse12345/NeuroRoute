@@ -42,6 +42,11 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   the transcript then goes through every step a typed question does. The transcript is shown
 >   above the answer, and the graph starts with "Listened to the question". `POST /v1/route` takes
 >   `audio_b64`; the OpenAI-compatible endpoint takes typed questions only.
+>   Added 8 Dec, **built, not yet measured:** live streaming. The Playground asks through
+>   `POST /v1/route/stream` (server-sent events), so the graph is drawn while the question is
+>   answered: each step appears as it starts and turns done as it ends, under a "LIVE" tag, and the
+>   finished trace can be replayed as before. `stream=true` on the OpenAI-compatible endpoint now
+>   works too. The answer itself arrives whole, not word by word.
 > - **Next:** a check that catches wrong numbers without stopping right answers (the break-it
 >   test caught 0 of 90 corrupted answers; the number check caught 45 but cost more on real
 >   questions), and measuring the endpoint and the UI on real traffic.
@@ -201,8 +206,10 @@ complete privacy filter. High-risk topics and recognized account-takeover reques
 refusal asking the customer to contact a qualified person; the demo does not connect to a staffed
 human-transfer system. One picture may go in the last user message as an `image_url` part with a
 `data:` URL (PNG, JPEG or WebP, up to 2 MB); a web link is refused, so the server never fetches an
-address someone else chose. Streaming and client-supplied tools get a 400 in OpenAI's error
-format. The public demo takes any API key and is protected by a limit of 10 requests a minute per
+address someone else chose. With `stream=true` the reply is OpenAI's chunk stream ending in
+`[DONE]`: comment lines while the steps run, then the whole answer as one chunk (a step up to a
+bigger model can replace an answer already written, so it is not sent word by word), and the
+trace id is the chunks' id. Client-supplied tools get a 400 in OpenAI's error format. The public demo takes any API key and is protected by a limit of 10 requests a minute per
 IP, 4,000 characters per question and a daily spending cap.
 
 ## Example questions and recorded runs
@@ -318,8 +325,11 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
 ## Limitations
 
 - **One question at a time.** The chat endpoint answers the last user message; earlier turns are
-  not used yet, and the reply says so (`X-NeuroRoute-Note: single-turn`). In English, without
-  streaming.
+  not used yet, and the reply says so (`X-NeuroRoute-Note: single-turn`). In English.
+- **Streaming sends steps, not words.** The live graph shows each step as it starts and ends; the
+  answer arrives whole when the request is done. A proxy that buffers events would make the graph
+  appear all at once at the end (keep-alive lines every 10 s, and `X-Accel-Buffering: no`, are
+  there to prevent it).
 - **Web search is narrow and unmeasured.** It runs only for fresh information that isn't about Acme
   Cloud, so none of the 150 benchmark questions searches and its answers are not measured. The
   question goes to Tavily after email addresses and phone numbers are masked; results are not

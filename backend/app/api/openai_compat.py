@@ -13,20 +13,26 @@ Priya changes only `base_url` (and any api_key) in her OpenAI client. NeuroRoute
 
 The last user message may carry one picture as an image_url part with a data: URL (added
 2026-12-07, app/images.py); a web link is refused, so the server never fetches an address someone
-else chose. Streaming, client-supplied tools (NeuroRoute brings its own calculator), other image
-formats and unknown model names get a 400 in OpenAI's error format, so the SDK raises its usual
-BadRequestError. Sampling parameters such as temperature are accepted and ignored: the planner
-chooses them. Any bearer token is accepted for now; the guards protect the public demo (real auth
-is future work).
+else chose. With stream=true (added 2026-12-08) the reply is OpenAI's stream of
+chat.completion.chunk events: comment lines while the steps run, then the whole answer as one
+chunk, a finish chunk and [DONE]. The answer is not sent word by word, because a step up to a
+bigger model can replace an answer already written; the NeuroRoute headers can't come first
+either, so the trace id is the chunks' id (chatcmpl-<trace id>). Client-supplied tools
+(NeuroRoute brings its own calculator), other image formats and unknown model names get a 400 in
+OpenAI's error format, so the SDK raises its usual BadRequestError. Sampling parameters such as
+temperature are accepted and ignored: the planner chooses them. Any bearer token is accepted for
+now; the guards protect the public demo (real auth is future work).
 """
 
+import json
+from collections.abc import AsyncIterator
 from typing import Any
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app import images
+from app import events, images
 from app.api.guards import SPEND_CAP_MESSAGE, limiter, openai_error, rate_limit
 from app.chaos import CHAOS_HEADER, chaos_from_header
 from app.recorded import answer
@@ -80,13 +86,12 @@ def trace_headers(trace: Trace) -> dict[str, str]:
     return headers
 
 
-@router.post("/v1/chat/completions")
+@router.post("/v1/chat/completions", response_model=None)
 @limiter.limit(rate_limit)
-async def chat_completions(request: Request, body: ChatCompletionRequest) -> JSONResponse:
+async def chat_completions(
+    request: Request, body: ChatCompletionRequest
+) -> JSONResponse | StreamingResponse:
     """Answer the last user message as an OpenAI chat completion."""
-    if body.stream:
-        message = "Streaming isn't supported yet: send stream=false."
-        return openai_error(400, message, param="stream")
     if body.tools:
         message = "NeuroRoute brings its own calculator, so client tools aren't accepted."
         return openai_error(400, message, param="tools")
@@ -123,6 +128,8 @@ async def chat_completions(request: Request, body: ChatCompletionRequest) -> JSO
         message = "The last user message must have between 1 and 4,000 characters."
         return openai_error(400, message, param="messages")
 
+    if body.stream:
+        return _streamed(route_request, services, request.app.state.recordings, body.model)
     trace = await answer(route_request, services, request.app.state.recordings)
     if trace is None:
         return openai_error(
@@ -155,6 +162,51 @@ def _completion(trace: Trace, model: str) -> dict[str, Any]:
             "total_tokens": totals.tokens_in + totals.tokens_out,
         },
     }
+
+
+def _streamed(
+    route_request: RouteRequest, services: Services, recordings: Any, model: str
+) -> StreamingResponse:
+    """stream=true: OpenAI's chunk stream, with comment lines while NeuroRoute works."""
+    # Imported here: app.api.stream imports app.api.route, which this module must not need.
+    from app.api.stream import STREAM_HEADERS, relay
+
+    async def run(emit: events.Emit) -> None:
+        trace = await answer(route_request, services, recordings, emit)
+        emit("done", {"trace": trace})
+
+    async def lines() -> AsyncIterator[str]:
+        keepalive_s = services.settings.policy.streaming.keepalive_s
+        async for item in relay(run, keepalive_s):
+            if item is None or item[0] != "done":
+                yield ": working\n\n"  # OpenAI clients skip comment lines
+                continue
+            trace: Trace | None = item[1]["trace"]
+            if trace is None:
+                error = {"message": SPEND_CAP_MESSAGE, "type": "rate_limit_exceeded"}
+                yield f"data: {json.dumps({'error': error})}\n\n"
+                return
+            for chunk in _chunks(trace, model):
+                yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
+            yield "data: [DONE]\n\n"
+
+    return StreamingResponse(lines(), media_type="text/event-stream", headers=STREAM_HEADERS)
+
+
+def _chunks(trace: Trace, model: str) -> list[dict[str, Any]]:
+    """The answer as OpenAI chat.completion.chunk objects: role, content, then finish with usage."""
+    whole = _completion(trace, model)
+    base = {k: whole[k] for k in ("id", "created", "model")} | {"object": "chat.completion.chunk"}
+
+    def chunk(delta: dict[str, Any], finish: str | None) -> dict[str, Any]:
+        choice = {"index": 0, "delta": delta, "finish_reason": finish, "logprobs": None}
+        return {**base, "choices": [choice]}
+
+    return [
+        chunk({"role": "assistant", "content": ""}, None),
+        chunk({"content": trace.answer}, None),
+        {**chunk({}, "stop"), "usage": whole["usage"]},
+    ]
 
 
 def _text(content: str | list[dict[str, Any]] | None) -> str:

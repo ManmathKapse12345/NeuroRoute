@@ -1,5 +1,6 @@
 """scripts/demo_check.py: the demo-moment checks, run against canned API replies (no network)."""
 
+import json
 from typing import Any
 
 from app.settings import BACKEND_DIR
@@ -27,6 +28,7 @@ from scripts.demo_check import (
     check_recorded,
     check_savings,
     check_spoken,
+    check_streaming,
     check_three_graphs,
     check_web_search,
     cited_ids,
@@ -467,3 +469,32 @@ def test_spoken_check_wants_a_transcription_first_and_the_transcript_back():
     assert not ok and "GROQ_API_KEY" in detail
     assert not check_spoken(api_for(spoken, {**good, "transcript": "What does it stand for?"}))[0]
     assert not check_spoken(api_for(spoken, {**good, "handoff": True}))[0]
+
+
+def test_streaming_check_wants_steps_before_done_that_match_the_trace():
+    def sse(*events: tuple[str, dict[str, Any]]) -> str:
+        return "".join(f"event: {n}\ndata: {json.dumps(d)}\n\n" for n, d in events)
+
+    saved = trace()
+    for r, round_ in enumerate(saved["rounds"]):
+        for n, node in enumerate(round_["nodes"]):
+            node["id"] = f"r{r}.n{n}"
+    ids = [n["id"] for r in saved["rounds"] for n in r["nodes"]]
+
+    def api_for(stream: str, openai: str) -> Api:
+        class StreamApi(Api):
+            def stream(self, path, body):
+                return stream if path == "/v1/route/stream" else openai
+
+            def request(self, path, body=None, extra=None):
+                return saved
+
+        return StreamApi("http://test")
+
+    steps = [("node_start", {"id": i}) for i in ids] + [("node_done", {"id": i}) for i in ids]
+    good = sse(*steps, ("done", {"trace_id": "t"}))
+    openai = 'data: {"object": "chat.completion.chunk"}\n\ndata: [DONE]\n\n'
+    assert check_streaming(api_for(good, openai))[0]
+    assert not check_streaming(api_for(sse(("done", {"trace_id": "t"})), openai))[0]
+    assert not check_streaming(api_for(sse(*steps[:1], ("done", {"trace_id": "t"})), openai))[0]
+    assert not check_streaming(api_for(good, 'data: {"object": "x"}\n\n'))[0]

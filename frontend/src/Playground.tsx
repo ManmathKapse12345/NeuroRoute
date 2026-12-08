@@ -3,10 +3,9 @@ import {
   fetchExamples,
   fetchRandomQuestion,
   gradeQuestion,
-  sendChat,
   fetchTrace,
   askFixedPipeline,
-  askSpoken,
+  streamRoute,
   type Trace,
   type ChatReply,
   type Example,
@@ -21,6 +20,7 @@ import { BreakItResult } from './BreakIt.tsx'
 import { CompareCard, type FixedView } from './Compare.tsx'
 import { ImageAttach, MAX_IMAGE_BYTES, SAMPLE_INVOICE_QUESTION } from './ImageAttach.tsx'
 import { AudioRecord } from './AudioRecord.tsx'
+import { applyEvent, startLive, type Live } from './liveTrace.ts'
 import { inr, pct, seconds } from './results.ts'
 import { remember } from './history.ts'
 import { BASELINE, MEDIUM, NEUROROUTE } from './evidence.ts'
@@ -94,6 +94,10 @@ export default function Playground() {
   const animationRef = useRef<number | null>(null)
   const lastFrameRef = useRef(0)
   const traceEndRef = useRef(0)
+  // Live streaming (added 8 Dec): the graph while the request runs, built from its events. When it
+  // ends, the saved trace replaces it and is shown finished, since it was just watched live.
+  const [live, setLive] = useState<Live | null>(null)
+  const watchedLiveRef = useRef(false)
 
   // Load examples and handle URL parameter on mount
   useEffect(() => {
@@ -161,6 +165,13 @@ export default function Playground() {
   useEffect(() => {
     if (trace) {
       traceEndRef.current = trace.rounds.flatMap((r) => r.nodes.map((n) => n.t_end_ms)).reduce((a, b) => Math.max(a, b), 0)
+      if (watchedLiveRef.current) {
+        // Just watched live: show it finished; Replay plays it again.
+        watchedLiveRef.current = false
+        setClockMs(traceEndRef.current)
+        setPlaying(false)
+        return
+      }
       // Reset and start replay at 4x
       setClockMs(0)
       setSpeed(4)
@@ -196,9 +207,18 @@ export default function Playground() {
 
     try {
       const controller = new AbortController()
-      const response = audioToRun
-        ? await askSpoken(audioToRun, preferenceToRun, controller.signal, breakIt, image)
-        : await sendChat([{ role: 'user', content: questionToRun }], preferenceToRun, controller.signal, breakIt, image)
+      watchedLiveRef.current = false
+      setLive(startLive(questionToRun, preferenceToRun, image !== null))
+      const asked = audioToRun ? { audio_b64: audioToRun } : { query: questionToRun }
+      const response = await streamRoute(
+        { ...asked, preference: preferenceToRun, ...(image ? { image_b64: image } : {}) },
+        controller.signal,
+        (name, data) => {
+          watchedLiveRef.current = true
+          setLive((current) => (current ? applyEvent(current, { name, data }) : current))
+        },
+        breakIt,
+      )
       setReply(response)
       if (audioToRun) {
         // What was heard becomes the question box's text, so it can be checked, edited and re-run.
@@ -215,6 +235,7 @@ export default function Playground() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Request failed')
     } finally {
+      setLive(null)
       setLoading(false)
     }
   }, [question, preference, breakIt, compare, image, audio, loading])
@@ -319,6 +340,22 @@ export default function Playground() {
                       selectedId={selectedNodeId}
                       onNodeClick={handleGraphNodeClick}
                     />
+                  ) : live && live.trace.rounds.length > 0 ? (
+                    <div className="relative h-full">
+                      <span title="Each step appears as it starts and turns done as it ends, sent by the server while the question is answered." className="absolute right-2 top-2 z-10 flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-rose-700 dark:text-rose-300">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500" aria-hidden="true" />LIVE
+                      </span>
+                      <GraphReplay
+                        trace={live.trace}
+                        clockMs={live.clock}
+                        selectedId={selectedNodeId}
+                        onNodeClick={handleGraphNodeClick}
+                      />
+                    </div>
+                  ) : live ? (
+                    <div className="flex h-full items-center justify-center text-slate-500">
+                      <p className="text-center">Starting…</p>
+                    </div>
                   ) : (
                     <div className="flex h-full items-center justify-center text-slate-500">
                       <p className="text-center">No execution yet. Send a question to see the live trace.</p>
@@ -402,7 +439,7 @@ export default function Playground() {
               <h2 className="card-title">Ask Acme Cloud</h2>
               <p className="card-note">Try a support question or choose a sample below.</p>
             </div>
-            <span className="hidden rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-1 font-mono text-[10px] tracking-wide text-slate-500 sm:inline">OPENAI-COMPATIBLE</span>
+            <span title="The Playground streams each step from POST /v1/route/stream, so the graph is drawn while the question is answered. Priya's app uses the OpenAI-compatible endpoint, with or without stream=true." className="hidden rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-1 font-mono text-[10px] tracking-wide text-slate-500 sm:inline">LIVE</span>
           </div>
           <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
             <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder={audio ? 'Spoken question attached: what was heard will appear here' : 'Ask a question about Acme Cloud…'} rows={2} disabled={loading || audio !== null} className="min-h-14 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/10 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />

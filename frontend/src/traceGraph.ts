@@ -111,7 +111,8 @@ function describe(record: NodeRecord, round: RoundRecord, image = false): Omit<S
     case 'transcribe':
       return { title: 'Listened to the question', detail: [record.summary, model].filter(Boolean).join(' · '), tier: null }
     case 'analyze':
-      return { title: 'Read the question', detail: model || 'rules only', tier: null }
+      // While the live graph is drawn (added 8 Dec) a running step has no end and no model yet.
+      return { title: 'Read the question', detail: record.t_end_ms === Number.POSITIVE_INFINITY ? 'running…' : model || 'rules only', tier: null }
     case 'retrieve':
       return { title: 'Searched the handbook', detail: record.summary, tier: null }
     case 'web_search':
@@ -149,7 +150,8 @@ function tooltip(record: NodeRecord): string {
     )
     lines.push(`$${record.cost_usd.toFixed(5)} (estimated at list price)`)
   }
-  lines.push(`${((record.t_end_ms - record.t_start_ms) / 1000).toFixed(2)} s (measured)`)
+  if (Number.isFinite(record.t_end_ms)) lines.push(`${((record.t_end_ms - record.t_start_ms) / 1000).toFixed(2)} s (measured)`)
+  else lines.push('still running')
   if (record.summary) lines.push(record.summary)
   if (record.error) lines.push(`error: ${record.error}`)
   return lines.join('\n')

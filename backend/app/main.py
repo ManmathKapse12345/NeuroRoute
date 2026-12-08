@@ -30,6 +30,7 @@ from app.api import estimate as estimate_api
 from app.api import examples as examples_api
 from app.api import openai_compat
 from app.api import route as route_api
+from app.api import stream as stream_api
 from app.api.guards import limiter, rate_limit_exceeded
 from app.audio import Transcriber
 from app.confidence.model import ConfidenceModel
@@ -218,6 +219,7 @@ def create_app(
         }
 
     app.include_router(route_api.router)
+    app.include_router(stream_api.router)
     app.include_router(benchmark_api.router)
     app.include_router(openai_compat.router)
     app.include_router(examples_api.router)
