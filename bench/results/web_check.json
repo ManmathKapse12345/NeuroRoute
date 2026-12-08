@@ -1,0 +1,39 @@
+{
+  "added": "2026-12-08",
+  "label": "MEASURED",
+  "what": "20 questions written before the run (bench/web_items.jsonl), through NeuroRoute at the balanced preference with web search on: whether search ran when it should and not when it shouldn't, and whether answers that searched cite an existing result. Not accuracy: nothing checks the answers against the truth.",
+  "searched_when_it_should": {
+    "k": 8,
+    "n": 12,
+    "wilson_95": [
+      0.3906,
+      0.8619
+    ]
+  },
+  "held_back_when_it_should": {
+    "k": 8,
+    "n": 8,
+    "wilson_95": [
+      0.6756,
+      1.0
+    ]
+  },
+  "searched_answers_citing_a_result": {
+    "k": 5,
+    "n": 8,
+    "wilson_95": [
+      0.3057,
+      0.8632
+    ]
+  },
+  "missed": [
+    "Who won the most recent Cricket World Cup?",
+    "What is today's price of gold in India?",
+    "What was India's GDP growth in the most recent quarter?",
+    "What is the newest iPhone model?"
+  ],
+  "searched_wrongly": [],
+  "cost_usd_mean": 0.003419,
+  "cost_label": "ESTIMATED (list prices; a search at Tavily's $0.008 pay-as-you-go)",
+  "measured_at": "2026-12-08T14:09:03+00:00"
+}

@@ -95,6 +95,13 @@ datasets and services. This file is updated in the same commit that adds each on
   my request. It makes no model calls and adds no dependency (it uses the OpenAI SDK and FastAPI's
   TestClient, already installed). The result is reported as it came out; nothing frozen changed.
 
+- The image and web search checks (8 Dec 2026: `bench/image_check.py`, `bench/images/`,
+  `bench/image_items.jsonl`, `bench/web_check.py`, `bench/web_items.jsonl`) were written and run by
+  Claude Code at my request. The invoices are made up and drawn with Pillow (already a dev
+  dependency); the questions were committed before each run. The image set grew from 8 to 16 after
+  a one-picture pilot showed the cost; the first 8 did not change. Spend: about $0.075 for images
+  and about $0.02 for web search (Tavily on its free plan). Results reported as they came out.
+
 - The streaming and compare measurement (8 Dec 2026: `bench/stream_check.py` and its result file)
   was written and run by Claude Code at my request. It makes no model calls and adds no
   dependency. One rule was corrected before the result was kept: calculator steps are reported

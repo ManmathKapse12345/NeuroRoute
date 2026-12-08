@@ -37,14 +37,23 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   on 8 Dec from the cache (no model calls): on the 90 test questions it gave the frozen
 >   large-model + handbook run's answer, model and cost 90 of 90 times (83 of 90 right, as in the
 >   log; `bench/results/stream_check.json`, measured).
->   Also added 7 Dec, **built, not yet measured:** image questions. One PNG, JPEG or WebP picture
+>   Also added 7 Dec, **built and measured (8 Dec):** image questions. One PNG, JPEG or WebP picture
 >   (up to 2 MB) goes with a question; only the large model reads pictures, so it answers, and the
 >   second-model check sees the picture too. The benchmark has no image questions, and the
->   confidence model was fitted on text only, so image answers are labelled as such.
->   Added 8 Dec, **built, not yet measured:** web search. A question that needs fresh information
+>   confidence model was fitted on text only, so image answers are labelled as such. Measured on
+>   16 made-up invoices drawn by `bench/image_check.py`, each with one numeric question (total,
+>   GST, taxable amount or extra users): 16 of 16 right (Wilson 95% 81% to 100%), about $0.0047 a
+>   question (estimated), none stepped up (`bench/results/image_check.json`, measured). These are
+>   clean renders, not photos or scans, and no question needs the handbook as well.
+>   Added 8 Dec, **built and measured (when it fires, not accuracy):** web search. A question that needs fresh information
 >   and is not about Acme Cloud (for example "What is the latest stable version of Python?") is
 >   searched on Tavily beside the handbook search; the answer sees three results and can cite them
->   as [w1]-[w3], with the links in the graph's web step. No benchmark question searches.
+>   as [w1]-[w3], with the links in the graph's web step. No benchmark question searches. On 20
+>   questions written beforehand (`bench/results/web_check.json`, measured): it searched for 8 of
+>   12 that needed fresh information (it missed "most recent", "newest", and "today's price",
+>   where "price" reads as an Acme Cloud word) and held back on 8 of 8 that didn't; 5 of the 8
+>   answers that searched cite a result as [wN] (two more cite in the wrong format). Whether the
+>   answers are true is not checked.
 >   Added 8 Dec, **built, not yet measured:** spoken questions. In the Playground, "Ask out loud"
 >   records up to 30 seconds (or "Use a spoken sample"); Whisper on Groq turns it into text, and
 >   the transcript then goes through every step a typed question does. The transcript is shown
@@ -336,6 +345,8 @@ python bench/number_check.py trial                         # 7 Dec: number check
 python bench/number_check.py estimate                      # its two runs: cache misses and projected spend (no calls)
 python bench/number_check.py run break_it                  # live, spends credit: break-it with the check on (also: run balanced)
 python bench/estimate_check.py                             # 7 Dec: how well the savings estimate sorts the 90 test questions (no model calls)
+python bench/image_check.py run                            # 8 Dec: live, spends credit (~$0.005 a picture): 16 made-up invoices
+python bench/web_check.py run                              # 8 Dec: live, spends credit (~$0.02): when web search fires, on 20 questions
 python bench/stream_check.py                               # 8 Dec: live graph, stream=true and the compare on the 90 test questions (no model calls)
 python bench/endpoint_check.py                             # 8 Dec: the 90 test questions through /v1/chat/completions with the OpenAI SDK (no model calls)
 python bench/analyze.py --refresh-pitch                    # 8 Dec: rewrite pitch_numbers.md from the committed results.json (untouched)
@@ -389,8 +400,9 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
   answer arrives whole when the request is done. A proxy that buffers events would make the graph
   appear all at once at the end (keep-alive lines every 10 s, and `X-Accel-Buffering: no`, are
   there to prevent it).
-- **Web search is narrow and unmeasured.** It runs only for fresh information that isn't about Acme
-  Cloud, so none of the 150 benchmark questions searches and its answers are not measured. The
+- **Web search is narrow, and its answers are not graded.** It runs only for fresh information that
+  isn't about Acme Cloud, and a word rule decides that: it missed 4 of 12 fresh questions in the
+  check above. None of the 150 benchmark questions searches, and no web answer is graded. The
   question goes to Tavily after email addresses and phone numbers are masked; results are not
   cached. Receipts price a search at Tavily's pay-as-you-go $0.008 (estimated) although the free
   plan bills nothing, and the confidence model never saw answers written from web results, so
