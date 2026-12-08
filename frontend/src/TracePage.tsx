@@ -167,13 +167,11 @@ function TraceView({ trace }: { trace: Trace }) {
       </div>
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(20rem,0.85fr)]">
-        <Panel id="trace-replay" title="Trace replay" note="Click a node to inspect its recorded inputs, outputs, and timings.">
-          <div className="xl:sticky xl:top-20">
+        <Panel id="trace-replay" className="xl:sticky xl:top-20 xl:self-start" title="Trace replay" note="Click a node to inspect its recorded inputs, outputs, and timings.">
           <div className="h-[28rem] min-w-0">
             <Suspense fallback={<p className="px-4 py-2 text-sm text-slate-500">Loading the graph…</p>}><GraphReplay key={trace.id} trace={trace} selectedId={selectedId} onNodeClick={setSelectedId} /></Suspense>
           </div>
           <nav aria-label="Execution steps" className="mt-3 flex gap-2 overflow-x-auto border-t border-slate-800 pt-3">{steps.map((step) => <button key={step.id} type="button" aria-current={step.id === selectedId ? 'true' : undefined} onClick={() => setSelectedId(step.id)} className="min-w-32 rounded-lg border border-slate-700 px-3 py-2 text-left text-xs aria-[current=true]:border-accent aria-[current=true]:bg-accent/10"><span className="block font-medium">{step.data.title}</span><span className="mt-1 block text-slate-500">{STATUS_WORDS[step.data.record.status]} · {seconds(step.data.record.t_end_ms - step.data.record.t_start_ms)}</span></button>)}</nav>
-          </div>
         </Panel>
         <div className="space-y-4">
           {selected && <Inspector step={selected} round={trace.rounds[selected.record.round]} />}
