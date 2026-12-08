@@ -71,9 +71,9 @@ BREAK_IT_QUESTION = "How many days do annual-plan customers have to request a re
 # The follow-up asked after moment 3's refund question (added 8 Dec). It names no refund, so it
 # can only be answered if the earlier messages are read. Picked from behaviour on 8 Dec, not
 # tuned for: the first choice, "And what if I had been on an annual plan?", wasn't carried over
-# by either rewrite prompt; this one came back as a refund question in 3 of 3 local tries, as did
-# two other "it"/"that" follow-ups tried with it.
-FOLLOW_UP = "Does that also apply to the Business plan?"
+# reliably by any rewrite prompt; with the third prompt this one came back as a refund question in
+# 6 of 6 local tries ("Does that also apply to the Business plan?", the second choice: 8 of 9).
+FOLLOW_UP = "How do I ask for it?"
 
 
 class DemoError(Exception):

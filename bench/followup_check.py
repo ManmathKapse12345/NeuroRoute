@@ -77,7 +77,36 @@ numbers, names or topic it refers to. Keep the customer's wording, intent and ev
 gave; add nothing they did not say or clearly mean, and do not answer the question.
 If the last message already stands on its own, return it unchanged.
 Output only the standalone question, on one line, with no quotes or labels."""
-PROMPTS = {"first": FIRST_PROMPT, "second": REWRITE_SYSTEM}
+# The second version (1e2b89c), kept to measure against: better on pronouns and long chats, worse
+# on "what about ...?" follow-ups (bench/results/followup_check_variation.json).
+SECOND_PROMPT = """\
+You turn the last message of a conversation into one standalone question that someone who never \
+saw the conversation could understand and answer.
+Replace every word in the last message that points back to the earlier messages (he, she, his, \
+her, it, its, they, them, their, this, that, these, those, there, "which one", "and ...?", \
+"what about ...?") with the person, product, plan, place, number or topic it refers to. Carry \
+over any detail from the earlier messages that the question needs, such as the plan or the \
+numbers. Keep the customer's wording, intent and every detail they gave; add nothing else, and \
+do not answer the question.
+Return the last message unchanged only if nothing in it points back to the earlier messages.
+Output only the standalone question, on one line, with no quotes or labels.
+
+Example 1
+CONVERSATION:
+Customer: Who wrote Pride and Prejudice?
+Assistant: Jane Austen wrote it; it was published in 1813.
+LAST MESSAGE:
+where was she born?
+Standalone question: Where was Jane Austen born?
+
+Example 2
+CONVERSATION:
+Customer: Does Acme Cloud have preview environments?
+Assistant: Yes, every pull request gets its own preview environment.
+LAST MESSAGE:
+do they cost extra?
+Standalone question: Do Acme Cloud preview environments cost extra?"""
+PROMPTS = {"first": FIRST_PROMPT, "second": SECOND_PROMPT, "third": REWRITE_SYSTEM}
 # For the estimate: generous token counts per call (the prompt, the conversation and the model's
 # hidden reasoning), so the projection errs high.
 EST_TOKENS_IN, EST_TOKENS_OUT = 900, 400

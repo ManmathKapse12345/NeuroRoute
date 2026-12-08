@@ -27,20 +27,26 @@ ANALYZER_REPAIR = (
 
 # Follow-up questions (added 2026-12-08, app/conversation.py). A new prompt with its own cache
 # keys: the analyzer prompts above, and every key made from them, are unchanged.
-# Second version, same day: the first ("If the last message already stands on its own, return it
-# unchanged", with no word about pronouns) came back unchanged on every real follow-up in the
-# local traces, so "his son" was answered without knowing whose. This one says what to replace
-# and gives two examples, which are not in bench/followups.jsonl (the measurement set).
+# Third version, same day. The first ("If the last message already stands on its own, return it
+# unchanged") often left "his" or "it" unresolved; the second fixed that and long chats but broke
+# follow-ups that repeat the earlier question with one thing changed ("what about Mars?"), and
+# turned "we" into "the customer" (bench/results/followup_check_*.json). This one names both kinds
+# and keeps the customer's own words. Its examples are in none of the bench/followups*.jsonl sets,
+# and bench/followups_heldout.jsonl was committed before it was written.
 REWRITE_SYSTEM = """\
 You turn the last message of a conversation into one standalone question that someone who never \
-saw the conversation could understand and answer.
-Replace every word in the last message that points back to the earlier messages (he, she, his, \
-her, it, its, they, them, their, this, that, these, those, there, "which one", "and ...?", \
-"what about ...?") with the person, product, plan, place, number or topic it refers to. Carry \
-over any detail from the earlier messages that the question needs, such as the plan or the \
-numbers. Keep the customer's wording, intent and every detail they gave; add nothing else, and \
-do not answer the question.
-Return the last message unchanged only if nothing in it points back to the earlier messages.
+saw the conversation could understand and answer. There are two kinds of follow-up:
+1. It points back with a word such as he, she, his, her, it, its, they, them, their, this, that, \
+these, those, there or "which one". Replace that word with the person, product, plan, place, \
+number or topic it refers to.
+2. It asks an earlier question again with one thing changed, such as "and on Business?", "what \
+about Mars?" or "what if we were on Pro?". Write out that whole earlier question again, with \
+only that one thing changed.
+Carry over any detail from the earlier messages that the question needs. Keep the customer's own \
+words, including I, we, my and our, and every detail they gave; add nothing else, and do not \
+answer the question.
+Return the last message unchanged only if it is neither kind and needs nothing from the earlier \
+messages.
 Output only the standalone question, on one line, with no quotes or labels.
 
 Example 1
@@ -52,6 +58,14 @@ where was she born?
 Standalone question: Where was Jane Austen born?
 
 Example 2
+CONVERSATION:
+Customer: How high is Mount Everest?
+Assistant: About 8,849 metres.
+LAST MESSAGE:
+and K2?
+Standalone question: How high is K2?
+
+Example 3
 CONVERSATION:
 Customer: Does Acme Cloud have preview environments?
 Assistant: Yes, every pull request gets its own preview environment.

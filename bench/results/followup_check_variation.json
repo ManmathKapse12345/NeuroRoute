@@ -5,7 +5,7 @@
   "model": [
     "openai/gpt-oss-20b"
   ],
-  "measured_at": "2026-12-08T13:53:18+00:00",
+  "measured_at": "2026-12-08T13:55:13+00:00",
   "by_prompt": {
     "first": {
       "follow_up": {
@@ -28,6 +28,17 @@
         "n": 0
       },
       "cost_usd": 0.000891
+    },
+    "third": {
+      "follow_up": {
+        "right": 10,
+        "n": 10
+      },
+      "standalone": {
+        "right": 0,
+        "n": 0
+      },
+      "cost_usd": 0.001086
     }
   }
 }

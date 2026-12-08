@@ -108,6 +108,15 @@ datasets and services. This file is updated in the same commit that adds each on
   with my approval (about $0.002, plus about $0.003 of local tries on my own conversations). The
   result is reported as it came out: the two prompts scored the same on it.
 
+- The third follow-up rewrite prompt and three more follow-up sets (8 Dec 2026:
+  `bench/followups_long.jsonl`, `bench/followups_variation.jsonl`, `bench/followups_heldout.jsonl`)
+  were written by Claude Code at my request. The long and variation sets were committed before they
+  were run; the variation results showed the second prompt failing "what about ...?" follow-ups,
+  the held-out set was then written and committed, and only then the third prompt. The held-out
+  set is its clean test; two of its conversations share a topic (preview environments) with one
+  of the prompt's examples, though not the question. The demo follow-up was picked again from
+  behaviour ("How do I ask for it?", 6 of 6 local tries). Spend for these runs: about $0.03.
+
 - A judge-style review of the project (5 Dec 2026) was run by Claude Code at my request. The two
   fixes I approved from it were written by Claude Code: the added comparisons in `results.json`
   (`bench/analyze.py --add-checks`, no new model calls), the medium-model and second-model sections

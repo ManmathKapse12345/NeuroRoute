@@ -186,11 +186,22 @@ def test_the_route_api_returns_the_question_it_answered(make_api, fake):
 # ---- Second version of the rewrite (added 2026-12-08, after "his son" came back unchanged) ----
 
 
-def test_the_prompt_says_to_replace_words_that_point_back():
-    assert "Replace every word in the last message that points back" in REWRITE_SYSTEM
+def test_the_prompt_names_both_kinds_of_follow_up_and_keeps_the_customers_words():
+    assert "Replace that word with the person" in REWRITE_SYSTEM
+    assert "Write out that whole earlier question again" in REWRITE_SYSTEM
+    assert "including I, we, my and our" in REWRITE_SYSTEM
     assert "If the last message already stands on its own" not in REWRITE_SYSTEM
-    # Its examples are not in the measurement set (bench/followups.jsonl).
-    assert "Jane Austen" in REWRITE_SYSTEM and "preview environments" in REWRITE_SYSTEM
+
+
+def test_the_prompt_examples_are_in_no_measurement_set():
+    """No example question is in a measurement set. One topic overlaps: two held-out conversations
+    ask about preview environments, a different question from example 3's (disclosed)."""
+    from bench.analyze import REPO
+
+    sets = "".join(p.read_text("utf-8") for p in (REPO / "bench").glob("followups*.jsonl"))
+    examples = ("Pride and Prejudice", "Mount Everest", "K2", "do they cost extra?")
+    for example in examples:
+        assert example in REWRITE_SYSTEM and example not in sets
 
 
 @pytest.mark.parametrize(
@@ -235,4 +246,4 @@ def test_the_committed_follow_up_result_matches_its_log():
     result = json.loads(RESULTS_PATH.read_text("utf-8"))
     assert result["label"] == "MEASURED" and result["added"] == "2026-12-08"
     assert result["by_prompt"] == summarise(rows)
-    assert len(rows) == 32  # 16 conversations, both prompts
+    assert len(rows) == 48  # 16 conversations, three prompt versions

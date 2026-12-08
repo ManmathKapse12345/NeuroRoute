@@ -62,18 +62,22 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   Added 8 Dec, **built, not yet measured:** follow-up questions. A request with earlier messages
 >   (`history` on `/v1/route`, or the earlier user and assistant messages on the OpenAI-compatible
 >   endpoint) first has its last message rewritten by the small model as a standalone question
->   (after a refund question, "Does that also apply to the Business plan?" should come back as a
->   refund question; `make demo-check` asks exactly that), which then goes
+>   (after a refund question, "How do I ask for it?" should come back as a refund question;
+>   `make demo-check` asks exactly that), which then goes
 >   through every step a single question does. The graph starts with "Read the conversation", the
 >   answer shows "Read as ...", and the receipt's large-model + handbook estimate prices the whole
 >   conversation, as Priya's app sends it today (estimated). A request without earlier messages
->   takes exactly the old path, so the frozen results are unchanged. Measured the same day
->   (`bench/results/followup_check.json`, 16 conversations written beforehand): the rewrite named
->   what 11 of 12 follow-ups pointed back to and kept 4 of 4 standalone questions unchanged, with
->   the first prompt and with the second alike. A follow-up that changes one detail of an earlier
->   question ("and what if I had been on an annual plan?") is often not carried over (seen in
->   local tries, not measured); when the rewrite comes back unchanged but still says "his", "it"
->   or "and ...", the graph and answer say it couldn't tell what that refers to.
+>   takes exactly the old path, so the frozen results are unchanged. **Measured** the same day on
+>   four sets of conversations, each committed before it was run (`bench/results/followup_check*.json`,
+>   a word-match check). The rewrite prompt is in its third version: the first often left "his" or
+>   "it" unresolved, and the second fixed that and long chats but broke "what about ...?"
+>   follow-ups. On a held-out set written before the third version, it named what 12 of 12
+>   follow-ups pointed back to and kept 2 of 2 standalone questions (first version 10 of 12 and
+>   1 of 2, second 9 of 12 and 2 of 2). On the earlier sets it resolved 11 of 12 short follow-ups,
+>   8 of 9 in chats of 4 to 12 messages, and 10 of 10 "what about ...?" follow-ups (that set was
+>   seen while writing it, so it is not a clean test). When the rewrite comes back unchanged but
+>   still says "his", "it" or "and ...", the graph and the answer say it couldn't tell what that
+>   refers to.
 > - **Next:** a check that catches wrong numbers without stopping right answers (the break-it
 >   test caught 0 of 90 corrupted answers; the number check caught 45 but cost more on real
 >   questions), and measuring the endpoint and the UI on real traffic.
@@ -336,7 +340,7 @@ python bench/stream_check.py                               # 8 Dec: live graph, 
 python bench/endpoint_check.py                             # 8 Dec: the 90 test questions through /v1/chat/completions with the OpenAI SDK (no model calls)
 python bench/analyze.py --refresh-pitch                    # 8 Dec: rewrite pitch_numbers.md from the committed results.json (untouched)
 python bench/followup_check.py estimate                    # 8 Dec: the follow-up rewrite check's projected cost (no calls)
-python bench/followup_check.py run                         # live, spends credit (about $0.01): both rewrite prompts on bench/followups.jsonl
+python bench/followup_check.py run --set heldout           # live, spends credit (under $0.01 a set): the rewrite prompts on a follow-up set (short, long, variation, heldout)
 python scripts/make_demo_invoice.py                        # 7 Dec: redraws the made-up demo invoice (Pillow, dev only)
 ```
 
@@ -371,14 +375,14 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
 
 - **Follow-ups are rewritten, not remembered.** With earlier messages, the small model first
   rewrites the last one as a standalone question, and only that question is answered; the answer
-  model never sees the conversation. The rewrite was measured on 16 short conversations only
-  (11 of 12 follow-ups resolved, 4 of 4 standalone questions kept, MEASURED, a word-match check);
-  a follow-up that changes one detail of an earlier question is often not carried over, the
-  benchmark is single-turn, and the confidence model never saw a rewritten question
-  (UNVERIFIED). The rewrite is shown ("Read as ...") so a wrong one can be spotted. Only the newest
+  model never sees the conversation. The rewrite is measured on 50 short conversations
+  written for it (MEASURED, a word-match check that can pass a rewrite whose meaning changed;
+  every rewrite is in `bench/raw/followup_check*.jsonl`), not on real traffic. Answers to
+  rewritten questions are not graded, the benchmark is single-turn, and the confidence model never
+  saw a rewritten question (UNVERIFIED). The rewrite is shown ("Read as ...") so a wrong one can be spotted. Only the newest
   12 earlier messages, about 6 questions and answers, are read, and the oldest are dropped until
   the rest fit in 8,000 characters (`conversation` in `policy.yaml`; raised from 6 and 4,000 on
-  8 Dec). Only 2-message chats are measured, so longer ones are UNVERIFIED. Your app or the
+  8 Dec). Chats of up to 12 messages are in the measured sets; longer ones are UNVERIFIED. Your app or the
   Playground sends the conversation with each request; earlier messages are never stored. In
   English.
 - **Streaming sends steps, not words.** The live graph shows each step as it starts and ends; the

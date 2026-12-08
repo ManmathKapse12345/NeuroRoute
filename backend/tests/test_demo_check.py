@@ -521,7 +521,7 @@ def test_follow_up_check_wants_a_rewrite_first_that_brings_the_topic_back():
 
     step = {"type": "rewrite", "status": "ok", "cost_usd": 0.0001}
     good = {
-        "question": "Does the refund policy also apply to the Business plan?",
+        "question": "How do I ask for a refund?",
         "asked_as": FOLLOW_UP,
         "answer": "Yes, within 30 days.",
         "tier": "S",
