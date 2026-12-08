@@ -4,8 +4,11 @@ Priya changes only `base_url` (and any api_key) in her OpenAI client. NeuroRoute
 - reads the preference from `model`: neuroroute-cost, neuroroute-balanced (the default) or
   neuroroute-quality;
 - routes the last user message, and passes system and developer messages on as OPERATOR NOTES
-  (blueprint 6.8). Other turns are ignored for now, and the X-NeuroRoute-Note: single-turn
-  header says so;
+  (blueprint 6.8). Earlier user and assistant messages (added 2026-12-08) are read only to turn a
+  follow-up into a standalone question (app/conversation.py); X-NeuroRoute-Rewritten: true says
+  that happened. Messages of other roles, and anything after the last user message, are ignored,
+  and X-NeuroRoute-Note: single-turn says so (as it does for every earlier message when
+  policy.yaml turns follow-ups off);
 - replies with a standard chat completion: the answer without its FINAL line, and usage summed
   over every model call it made;
 - adds X-NeuroRoute-Trace and cost/tier headers, plus handoff, masking, and recorded-run headers
@@ -36,7 +39,7 @@ from app import events, images
 from app.api.guards import SPEND_CAP_MESSAGE, limiter, openai_error, rate_limit
 from app.chaos import CHAOS_HEADER, chaos_from_header
 from app.recorded import answer
-from app.schemas import Preference, RouteRequest, Trace
+from app.schemas import Preference, RouteRequest, Trace, Turn
 from app.services import Services
 
 router = APIRouter(tags=["OpenAI-compatible"])
@@ -50,6 +53,7 @@ DEFAULT_MODEL = "neuroroute-balanced"
 _INSTRUCTION_ROLES = ("system", "developer")
 _IMAGE_PARTS = ("image_url", "input_image", "image")
 _AUDIO_PARTS = ("input_audio", "audio")
+_TURN_ROLES = ("user", "assistant")  # earlier messages a follow-up is read with (8 Dec)
 
 
 class ChatMessage(BaseModel):
@@ -83,6 +87,8 @@ def trace_headers(trace: Trace) -> dict[str, str]:
         headers["X-NeuroRoute-Recorded"] = "true"
     if trace.sabotaged:
         headers["X-NeuroRoute-Sabotaged"] = "true"  # the break-it demo was on
+    if trace.asked_as is not None:
+        headers["X-NeuroRoute-Rewritten"] = "true"  # a follow-up (added 2026-12-08)
     return headers
 
 
@@ -113,8 +119,21 @@ async def chat_completions(
     except images.ImageError as e:
         return openai_error(400, str(e), param="messages")
     notes = [_text(m.content) for m in body.messages if m.role in _INSTRUCTION_ROLES]
+    # Earlier user and assistant messages a follow-up is read with (added 2026-12-08).
+    read: list[int] = []
+    if services.settings.policy.conversation.enabled:
+        read = [
+            i
+            for i, m in enumerate(body.messages[:last])
+            if m.role in _TURN_ROLES and _text(m.content).strip()
+        ]
+    history = [
+        Turn(role=body.messages[i].role, content=_text(body.messages[i].content)) for i in read
+    ]
     ignored = [
-        m for i, m in enumerate(body.messages) if i != last and m.role not in _INSTRUCTION_ROLES
+        m
+        for i, m in enumerate(body.messages)
+        if i != last and i not in read and m.role not in _INSTRUCTION_ROLES
     ]
     try:
         route_request = RouteRequest(
@@ -123,9 +142,13 @@ async def chat_completions(
             preference=MODELS[body.model],
             chaos=chaos_from_header(request.headers.get(CHAOS_HEADER)),
             image_b64=image,
+            history=history,
         )
-    except ValidationError:
-        message = "The last user message must have between 1 and 4,000 characters."
+    except ValidationError as e:
+        if any(err["loc"] and err["loc"][0] == "history" for err in e.errors()):
+            message = "Too many earlier messages, or one of them is too long."
+        else:
+            message = "The last user message must have between 1 and 4,000 characters."
         return openai_error(400, message, param="messages")
 
     if body.stream:

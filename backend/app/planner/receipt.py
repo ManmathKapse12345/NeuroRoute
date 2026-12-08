@@ -16,7 +16,7 @@ from app.executor.nodes.generate import build_messages
 from app.planner.budget import Projector
 from app.providers.pricing import inr_per_1k
 from app.rag.retriever import format_context
-from app.schemas import Receipt
+from app.schemas import Receipt, Turn
 from app.services import Services
 from app.tools.calculator import CALCULATE_TOOL
 
@@ -28,12 +28,21 @@ def fixed_pipeline_cost(
     services: Services,
     projector: Projector,
     image: str | None = None,
+    *,
+    history: list[Turn] | None = None,
+    asked_as: str | None = None,
 ) -> float:
     """Estimated USD for this question on Fixed-L+RAG: one L call with context and the tool
-    (and the picture, for an image question)."""
+    (and the picture, for an image question).
+
+    For a follow-up (added 2026-12-08), Priya's app sends the earlier messages and the last
+    message as it was typed, so those are what the estimate prices, not the rewritten question.
+    """
     found = services.retriever.search(query_vector)
     context = format_context(found) if found else None
-    messages = build_messages(query, operator_notes, context, image)
+    messages = build_messages(asked_as or query, operator_notes, context, image)
+    if history:
+        messages[-1:-1] = [{"role": t.role, "content": t.content} for t in history]
     return projector.call("L", "L", messages, [CALCULATE_TOOL]).cost_usd
 
 

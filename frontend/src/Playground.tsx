@@ -10,6 +10,7 @@ import {
   type ChatReply,
   type Example,
   type GradeResponse,
+  type Turn,
 } from './api.ts'
 import GraphReplay from './GraphReplay.tsx'
 import { ExecutionInspector } from './ExecutionInspector.tsx'
@@ -98,6 +99,9 @@ export default function Playground() {
   // ends, the saved trace replaces it and is shown finished, since it was just watched live.
   const [live, setLive] = useState<Live | null>(null)
   const watchedLiveRef = useRef(false)
+  // The conversation so far (added 8 Dec): each answered question and its answer. A new question
+  // is sent with them, so a follow-up like "and with GST?" can be read on its own.
+  const [thread, setThread] = useState<Turn[]>([])
 
   // Load examples and handle URL parameter on mount
   useEffect(() => {
@@ -180,7 +184,7 @@ export default function Playground() {
     }
   }, [trace])
 
-  const handleSubmit = useCallback(async (questionToRun = question, preferenceToRun = preference, audioToRun = audio) => {
+  const handleSubmit = useCallback(async (questionToRun = question, preferenceToRun = preference, audioToRun = audio, historyToRun = thread) => {
     if ((!audioToRun && !questionToRun.trim()) || loading) return
     touchedRef.current = true
     setPreview(false)
@@ -194,7 +198,8 @@ export default function Playground() {
     setPlaying(false)
     lastFrameRef.current = 0
 
-    const comparing = compare && !breakIt
+    // The side-by-side compare is for single questions: Priya's pipeline has no rewrite step to show.
+    const comparing = compare && !breakIt && historyToRun.length === 0
     setFixedView(comparing ? { kind: 'loading' } : { kind: 'off' })
     if (comparing) {
       // Sent next to the normal request, not after it, so neither waits for the other.
@@ -211,7 +216,7 @@ export default function Playground() {
       setLive(startLive(questionToRun, preferenceToRun, image !== null))
       const asked = audioToRun ? { audio_b64: audioToRun } : { query: questionToRun }
       const response = await streamRoute(
-        { ...asked, preference: preferenceToRun, ...(image ? { image_b64: image } : {}) },
+        { ...asked, preference: preferenceToRun, ...(image ? { image_b64: image } : {}), ...(historyToRun.length > 0 ? { history: historyToRun } : {}) },
         controller.signal,
         (name, data) => {
           watchedLiveRef.current = true
@@ -220,6 +225,8 @@ export default function Playground() {
         breakIt,
       )
       setReply(response)
+      const typed = audioToRun ? (response.transcript ?? '') : questionToRun
+      setThread([...historyToRun, { role: 'user', content: typed }, { role: 'assistant', content: response.answer }])
       if (audioToRun) {
         // What was heard becomes the question box's text, so it can be checked, edited and re-run.
         setQuestion(response.transcript ?? '')
@@ -238,7 +245,7 @@ export default function Playground() {
       setLive(null)
       setLoading(false)
     }
-  }, [question, preference, breakIt, compare, image, audio, loading])
+  }, [question, preference, breakIt, compare, image, audio, loading, thread])
 
   const handleJudgeQuestion = useCallback(async () => {
     if (loading) return
@@ -254,6 +261,7 @@ export default function Playground() {
     setClockMs(0)
     setPlaying(false)
     setBreakIt(false)
+    setThread([]) // a benchmark question starts a new conversation
     lastFrameRef.current = 0
 
     try {
@@ -273,16 +281,19 @@ export default function Playground() {
     }
   }, [loading, preference])
 
+  // An example starts a new conversation, so it is answered exactly as recorded.
   const handleExampleClick = (ex: Example) => {
     setQuestion(ex.question)
     setAudio(null)
-    void handleSubmit(ex.question, preference, null)
+    setThread([])
+    void handleSubmit(ex.question, preference, null, [])
   }
 
   submitExampleRef.current = (ex) => {
     setQuestion(ex.question)
     setAudio(null)
-    void handleSubmit(ex.question, preference, null)
+    setThread([])
+    void handleSubmit(ex.question, preference, null, [])
   }
 
   const handleGraphNodeClick = (nodeId: string | null) => {
@@ -442,14 +453,15 @@ export default function Playground() {
             <span title="The Playground streams each step from POST /v1/route/stream, so the graph is drawn while the question is answered. Priya's app uses the OpenAI-compatible endpoint, with or without stream=true." className="hidden rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-1 font-mono text-[10px] tracking-wide text-slate-500 sm:inline">LIVE</span>
           </div>
           <form className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
-            <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder={audio ? 'Spoken question attached: what was heard will appear here' : 'Ask a question about Acme Cloud…'} rows={2} disabled={loading || audio !== null} className="min-h-14 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/10 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
+            <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder={audio ? 'Spoken question attached: what was heard will appear here' : thread.length > 0 ? 'Ask a follow-up, or start a new conversation…' : 'Ask a question about Acme Cloud…'} rows={2} disabled={loading || audio !== null} className="min-h-14 flex-1 resize-y rounded-xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 shadow-inner shadow-black/10 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
             <button type="submit" disabled={(!audio && !question.trim()) || loading} className="btn-primary min-w-40 self-end rounded-xl px-5 py-3 shadow-lg shadow-cyan-950/25">{loading ? 'Running…' : '▶ Run question'}</button>
           </form>
+          {thread.length > 0 && <ConversationSoFar thread={thread} disabled={loading} onReset={() => { setThread([]); setQuestion('') }} />}
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Answer preference">
               {(['cost', 'balanced', 'quality'] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={preference === p} onClick={() => setPreference(p)} className={`rounded-full border px-3 py-1.5 text-xs capitalize transition ${preference === p ? 'border-accent/70 bg-accent/10 text-accent shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-accent)_12%,transparent)]' : 'border-slate-700/80 text-slate-400 hover:border-slate-500 hover:text-slate-200'}`}>{p}</button>)}
               <label className="flex items-center gap-2 rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400"><input type="checkbox" checked={breakIt} onChange={(e) => setBreakIt(e.target.checked)} className="accent-accent" /> Break-it demo</label>
-              <label title="Also asks the large model + handbook, Priya's pipeline today, and shows both answers side by side. Costs one more large-model call." className={`flex items-center gap-2 rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400 ${breakIt ? 'opacity-50' : ''}`}><input type="checkbox" checked={compare && !breakIt} disabled={breakIt} onChange={(e) => setCompare(e.target.checked)} className="accent-accent" /> Compare with today's pipeline</label>
+              <label title={thread.length > 0 ? 'Compare works on single questions: start a new conversation to use it.' : "Also asks the large model + handbook, Priya's pipeline today, and shows both answers side by side. Costs one more large-model call."} className={`flex items-center gap-2 rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-400 ${breakIt || thread.length > 0 ? 'opacity-50' : ''}`}><input type="checkbox" checked={compare && !breakIt && thread.length === 0} disabled={breakIt || thread.length > 0} onChange={(e) => setCompare(e.target.checked)} className="accent-accent" /> Compare with today's pipeline</label>
             </div>
             <button type="button" onClick={() => void handleJudgeQuestion()} disabled={loading} className="text-xs text-accent underline underline-offset-4">Try a held-out benchmark question</button>
           </div>
@@ -575,6 +587,26 @@ export default function Playground() {
  * Answer and receipt display shown below the graph.
  * Shows confidence/safety status, model used, latency, tokens, cost, escalation count, receipt link.
  */
+/** The conversation so far (added 8 Dec): what a follow-up is read with, and a way to start over. */
+function ConversationSoFar({ thread, disabled, onReset }: { thread: Turn[]; disabled: boolean; onReset: () => void }) {
+  const asked = thread.filter((turn) => turn.role === 'user').length
+  return (
+    <div className="mt-3 flex flex-wrap items-start justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2 text-xs text-slate-400">
+      <details className="min-w-0 flex-1">
+        <summary className="cursor-pointer" title="The next question is sent with these messages. The small model first rewrites it as a standalone question, then it is answered like any other.">
+          Follow-ups on: {asked} earlier {asked === 1 ? 'question' : 'questions'} in this conversation
+        </summary>
+        <ol className="mt-2 space-y-1">
+          {thread.map((turn, i) => (
+            <li key={i} className="truncate"><span className="text-slate-500">{turn.role === 'user' ? 'Customer' : 'Assistant'}:</span> {turn.content}</li>
+          ))}
+        </ol>
+      </details>
+      <button type="button" onClick={onReset} disabled={disabled} className="text-accent underline underline-offset-4">New conversation</button>
+    </div>
+  )
+}
+
 function AnswerReceiptDisplay({
   reply,
   trace,
@@ -589,7 +621,7 @@ function AnswerReceiptDisplay({
   const totals = trace?.totals
   return (
     <div className="grid min-w-0 gap-5">
-      <Panel id="answer" title="Answer" subtitle={reply.handoff ? (reply.transcript ? 'Stopped after speech-to-text, before any model answered.' : 'Stopped before a provider call.') : 'The final answer from this request.'}>
+      <Panel id="answer" title="Answer" subtitle={reply.handoff ? (reply.askedAs ? 'Stopped after reading the conversation, before any model answered.' : reply.transcript ? 'Stopped after speech-to-text, before any model answered.' : 'Stopped before a provider call.') : 'The final answer from this request.'}>
       <div className="space-y-4">
         {judgeResult && (
           <div
@@ -607,9 +639,14 @@ function AnswerReceiptDisplay({
         {reply.handoff && (
           <div role="status" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-100">
             <p className="font-semibold">Stopped — contact a person</p>
-            <p className="mt-1 text-amber-900/80 dark:text-amber-100/80">{trace?.handoff_reason ?? 'This request is outside the support assistant’s scope.'} {reply.transcript ? 'Only the recording was turned into text; no model answered' : 'No model was called'}, and no staffed human-transfer system is connected.</p>
+            <p className="mt-1 text-amber-900/80 dark:text-amber-100/80">{trace?.handoff_reason ?? 'This request is outside the support assistant’s scope.'} {reply.askedAs ? 'The conversation was only read to understand the question; no model answered' : reply.transcript ? 'Only the recording was turned into text; no model answered' : 'No model was called'}, and no staffed human-transfer system is connected.</p>
             {reply.piiMasked > 0 && <p className="mt-1 text-amber-900/80 dark:text-amber-100/80">Masked {reply.piiMasked} email address or phone-like value before routing <Basis kind="measured" />.</p>}
           </div>
+        )}
+        {reply.askedAs && reply.question && reply.question !== reply.askedAs.trim().split(/\s+/).join(' ') && (
+          <p className="text-sm text-slate-400" title="A follow-up: the small model rewrote it as a standalone question from the earlier messages, and that question was answered. How often the rewrite keeps the meaning is not measured (UNVERIFIED).">
+            Read as: <span className="text-slate-200">“{reply.question}”</span>
+          </p>
         )}
         {reply.transcript && (
           <p className="text-sm text-slate-400">

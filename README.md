@@ -52,6 +52,15 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   answered: each step appears as it starts and turns done as it ends, under a "LIVE" tag, and the
 >   finished trace can be replayed as before. `stream=true` on the OpenAI-compatible endpoint now
 >   works too. The answer itself arrives whole, not word by word.
+>   Added 8 Dec, **built, not yet measured:** follow-up questions. A request with earlier messages
+>   (`history` on `/v1/route`, or the earlier user and assistant messages on the OpenAI-compatible
+>   endpoint) first has its last message rewritten by the small model as a standalone question
+>   (after a refund question, "And what if I had been on an annual plan?" should come back as a
+>   refund question; `make demo-check` asks exactly that), which then goes
+>   through every step a single question does. The graph starts with "Read the conversation", the
+>   answer shows "Read as ...", and the receipt's large-model + handbook estimate prices the whole
+>   conversation, as Priya's app sends it today (estimated). A request without earlier messages
+>   takes exactly the old path, so the frozen results are unchanged.
 > - **Next:** a check that catches wrong numbers without stopping right answers (the break-it
 >   test caught 0 of 90 corrupted answers; the number check caught 45 but cost more on real
 >   questions), and measuring the endpoint and the UI on real traffic.
@@ -204,9 +213,11 @@ The reply is a standard chat completion. NeuroRoute's own numbers come back in h
 `X-NeuroRoute-Trace` (the trace id), `X-NeuroRoute-Tier` (the model size that wrote the answer),
 `X-NeuroRoute-Cost-USD` (estimated at list prices), `X-NeuroRoute-Recorded: true` for a recorded run,
 `X-NeuroRoute-Handoff: true` when a request is stopped before any model call, and
-`X-NeuroRoute-PII-Masked` with the count of email/phone-like values replaced. Earlier messages are
-not used (`X-NeuroRoute-Note: single-turn`). Email addresses and phone-like values are masked in the
-question and system notes before routing and trace storage. This is a limited regex heuristic, not a
+`X-NeuroRoute-PII-Masked` with the count of email/phone-like values replaced. Earlier user and
+assistant messages (added 8 Dec) are read only to turn a follow-up into a standalone question
+(`X-NeuroRoute-Rewritten: true`); messages of other roles are not used
+(`X-NeuroRoute-Note: single-turn`). Email addresses and phone-like values are masked in the
+question, system notes and earlier messages before routing and trace storage. This is a limited regex heuristic, not a
 complete privacy filter. High-risk topics and recognized account-takeover requests get a fixed
 refusal asking the customer to contact a qualified person; the demo does not connect to a staffed
 human-transfer system. One picture may go in the last user message as an `image_url` part with a
@@ -342,8 +353,13 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
 
 ## Limitations
 
-- **One question at a time.** The chat endpoint answers the last user message; earlier turns are
-  not used yet, and the reply says so (`X-NeuroRoute-Note: single-turn`). In English.
+- **Follow-ups are rewritten, not remembered.** With earlier messages, the small model first
+  rewrites the last one as a standalone question, and only that question is answered; the answer
+  model never sees the conversation. How often the rewrite keeps the meaning is not measured, the
+  benchmark is single-turn, and the confidence model never saw a rewritten question
+  (UNVERIFIED). The rewrite is shown ("Read as ...") so a wrong one can be spotted. Only the newest
+  6 earlier messages (up to 4,000 characters) are read. Earlier messages are never stored. In
+  English.
 - **Streaming sends steps, not words.** The live graph shows each step as it starts and ends; the
   answer arrives whole when the request is done. A proxy that buffers events would make the graph
   appear all at once at the end (keep-alive lines every 10 s, and `X-Accel-Buffering: no`, are

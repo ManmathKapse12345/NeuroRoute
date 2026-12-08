@@ -57,6 +57,8 @@ def response_from(trace: Trace) -> RouteResponse:
         handoff_reason=trace.handoff_reason,
         pii_masked=trace.pii_masked,
         transcript=trace.transcript,
+        question=trace.query,
+        asked_as=trace.asked_as,
     )
 
 

@@ -39,6 +39,8 @@ export type ChatReply = {
   handoff: boolean // stopped for a person without calling a model
   piiMasked: number // email addresses and phone-like values replaced before routing
   transcript?: string | null // a spoken question: what was heard, masked (added 8 Dec)
+  askedAs?: string | null // a follow-up as it was typed, masked; question is what it was read as (8 Dec)
+  question?: string
 }
 
 /**
@@ -267,12 +269,18 @@ export function replyFromRoute(reply: RouteResponse): ChatReply {
     handoff: reply.handoff ?? false,
     piiMasked: reply.pii_masked ?? 0,
     transcript: reply.transcript ?? null,
+    askedAs: reply.asked_as ?? null,
+    question: reply.question,
   }
 }
 
 /** What the Playground asks: a typed question or a recording (added 8 Dec), and its settings. */
+/** One earlier message of the conversation (added 8 Dec): sent so a follow-up can be read on its own. */
+export type Turn = { role: 'user' | 'assistant'; content: string }
+
 export type StreamQuestion = {
   query?: string
+  history?: Turn[]
   audio_b64?: string
   image_b64?: string
   preference: Preference

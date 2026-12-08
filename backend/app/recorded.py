@@ -24,10 +24,17 @@ from typing import get_args
 import yaml
 from pydantic import BaseModel
 
-from app import audio, events
+from app import audio, conversation, events
 from app.api.guards import spend_cap_reached
 from app.executor.graph import Clock
-from app.handoff import HANDOFF_MESSAGE, HANDOFF_MESSAGE_SPOKEN, prepare
+from app.handoff import (
+    HANDOFF_MESSAGE,
+    HANDOFF_MESSAGE_FOLLOWUP,
+    HANDOFF_MESSAGE_SPOKEN,
+    mask,
+    prepare,
+    screen,
+)
 from app.pipeline import route
 from app.schemas import Analysis, NodeRecord, Preference, RouteRequest, Totals, Trace
 from app.services import Services
@@ -90,6 +97,7 @@ class Recordings:
             and request.budget is None
             and request.image_b64 is None
             and request.audio_b64 is None
+            and not request.history  # a follow-up is never an example (added 2026-12-08)
         )
         return self._by_request.get((request.query.strip(), request.preference)) if plain else None
 
@@ -122,7 +130,11 @@ async def answer(
 
     A spoken question is transcribed first (app/audio.py); its transcript then goes through the
     same masking, hand-off check and route as a typed question. A recording that can't be used
-    raises audio.AudioError, and a failed transcription audio.TranscriptionError."""
+    raises audio.AudioError, and a failed transcription audio.TranscriptionError.
+
+    A follow-up (earlier messages in `history`, added 2026-12-08) is masked and its last message
+    screened as usual; then the small model reads it as a standalone question
+    (app/conversation.py), which is screened again and routed like any single question."""
     started = time.perf_counter()
     clock = Clock()
     heard: NodeRecord | None = None
@@ -143,21 +155,45 @@ async def answer(
         transcript, heard = await audio.listen(services.listener, request.audio_b64, clock)
         events.node_done(emit, heard)
         request = request.model_copy(update={"query": transcript.text, "audio_b64": None})
-    request, pii_masked, reason = prepare(request, services.settings.policy.rules)
+    policy = services.settings.policy
+    request, pii_masked, reason = prepare(request, policy.rules)
+    rewritten: conversation.Rewritten | None = None
+    if reason is None and request.history and policy.conversation.enabled:
+        if await spend_cap_reached(services):
+            return None
+        rewritten = await conversation.rewrite(
+            services.client,
+            request.query,
+            request.history,
+            policy.conversation,
+            policy.node_timeout_s.rewrite,
+            clock,
+            deps=[heard.id] if heard is not None else [],
+            emit=emit,
+        )
+        # Read from masked text, but masked again in case the model wrote an address itself.
+        question = mask(rewritten.question).text
+        rewritten = conversation.Rewritten(
+            question, rewritten.asked_as, rewritten.history, rewritten.record
+        )
+        request = request.model_copy(update={"query": question})
+        reason = screen(question, request.image_b64 is not None, policy.rules)
+    # Earlier messages are never stored; the rewrite carries what the baseline needs of them.
+    request = request.model_copy(update={"history": []})
     if reason is not None:
         latency_ms = round((time.perf_counter() - started) * 1000, 1)
-        trace = _handoff_trace(request, reason, pii_masked, latency_ms, heard)
+        trace = _handoff_trace(request, reason, pii_masked, latency_ms, heard, rewritten)
         if services.store is not None:
             await services.store.save(trace)
         return trace
 
-    # A recording is of a typed question: a spoken one always runs live.
-    recorded = recordings.find(request) if heard is None else None
+    # A recording is of a typed single question: a spoken one or a follow-up always runs live.
+    recorded = recordings.find(request) if heard is None and rewritten is None else None
     if recorded is not None and services.settings.env.demo_force_recorded:
         return recorded
     if await spend_cap_reached(services):
         return recorded
-    trace = await route(request, services, heard=heard, clock=clock, emit=emit)
+    trace = await route(request, services, heard=heard, rewritten=rewritten, clock=clock, emit=emit)
     trace = trace.model_copy(update={"pii_masked": pii_masked})
     if pii_masked and services.store is not None:
         # route() saved before this metadata was attached; persist the complete sanitized trace.
@@ -173,9 +209,18 @@ def _handoff_trace(
     pii_masked: int,
     latency_ms: float,
     heard: NodeRecord | None = None,
+    rewritten: conversation.Rewritten | None = None,
 ) -> Trace:
-    """Build the trace of a deterministic refusal before normal routing: no model call, except a
-    spoken question's transcription, whose cost it keeps."""
+    """Build the trace of a deterministic refusal before normal routing: no model answers. A
+    spoken question's transcription and a follow-up's rewrite ran first, and their cost is kept."""
+    before = [r for r in (heard, rewritten.record if rewritten else None) if r is not None]
+    if rewritten is not None:
+        message = HANDOFF_MESSAGE_FOLLOWUP
+    elif heard is not None:
+        message = HANDOFF_MESSAGE_SPOKEN
+    else:
+        message = HANDOFF_MESSAGE
+    asked_as = rewritten.asked_as if rewritten is not None else None
     return Trace(
         id=secrets.token_hex(8),
         created_at=datetime.now(UTC),
@@ -195,18 +240,19 @@ def _handoff_trace(
         ),
         estimate=None,
         rounds=[],
-        answer=HANDOFF_MESSAGE if heard is None else HANDOFF_MESSAGE_SPOKEN,
+        answer=message,
         confidence=None,
         low_confidence=True,
-        transcript=request.query if heard is not None else None,
+        transcript=(asked_as or request.query) if heard is not None else None,
+        asked_as=asked_as,
         totals=Totals(
-            cost_usd=heard.cost_usd if heard is not None else 0,
-            tokens_in=0,
-            tokens_out=0,
+            cost_usd=round(sum(r.cost_usd for r in before), 8),
+            tokens_in=sum(r.tokens_in for r in before),
+            tokens_out=sum(r.tokens_out for r in before),
             latency_ms=latency_ms,
-            model_calls=heard.model_calls if heard is not None else 0,
+            model_calls=sum(r.model_calls for r in before),
             router_overhead_ms=0,
-            router_overhead_usd=0,
+            router_overhead_usd=round(sum(r.cost_usd for r in before if r.type == "rewrite"), 8),
         ),
         receipt=None,
         handoff=True,

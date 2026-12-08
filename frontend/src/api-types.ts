@@ -609,7 +609,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "transcribe" | "analyze" | "retrieve" | "web_search" | "generate" | "tool_call" | "verify" | "sample" | "finalize";
+            type: "transcribe" | "rewrite" | "analyze" | "retrieve" | "web_search" | "generate" | "tool_call" | "verify" | "sample" | "finalize";
             /** Round */
             round: number;
             /** Deps */
@@ -826,6 +826,8 @@ export interface components {
             mode: "adaptive" | "fixed_S_rag" | "fixed_M_rag" | "fixed_L_rag" | "fixed_L_plain";
             /** Chaos */
             chaos?: "break-small" | null;
+            /** History */
+            history?: components["schemas"]["Turn"][];
         };
         /**
          * RouteResponse
@@ -875,6 +877,13 @@ export interface components {
             pii_masked: number;
             /** Transcript */
             transcript?: string | null;
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+            /** Asked As */
+            asked_as?: string | null;
         };
         /** Side */
         Side: {
@@ -965,6 +974,8 @@ export interface components {
             pii_masked: number;
             /** Transcript */
             transcript?: string | null;
+            /** Asked As */
+            asked_as?: string | null;
             totals: components["schemas"]["Totals"];
             receipt: components["schemas"]["Receipt"] | null;
             /**
@@ -974,6 +985,19 @@ export interface components {
             answer_round: number;
             /** Handbook Match */
             handbook_match?: number | null;
+        };
+        /**
+         * Turn
+         * @description One earlier message of a conversation: what the customer asked or what was answered.
+         */
+        Turn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Content */
+            content: string;
         };
         /** ValidationError */
         ValidationError: {

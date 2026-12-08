@@ -44,6 +44,7 @@ Effort = Literal["low", "medium", "high"]
 Mode = Literal["adaptive", "fixed_S_rag", "fixed_M_rag", "fixed_L_rag", "fixed_L_plain"]
 NodeType = Literal[
     "transcribe",  # spoken questions (added 2026-12-08, app/audio.py)
+    "rewrite",  # a follow-up read as a standalone question (added 2026-12-08, conversation.py)
     "analyze",
     "retrieve",
     "web_search",
@@ -73,6 +74,21 @@ class Budget(BaseModel):
     max_escalations: int = Field(ge=0)
 
 
+# Earlier messages a request may carry (added 2026-12-08). Generous bounds on what is accepted;
+# policy.yaml conversation decides how much of it is read.
+MAX_HISTORY_MESSAGES = 100
+MAX_TURN_CHARS = 20000
+
+
+class Turn(BaseModel):
+    """One earlier message of a conversation: what the customer asked or what was answered."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=MAX_TURN_CHARS)
+
+
 class RouteRequest(BaseModel):
     # Empty only when the question is spoken (audio_b64); the transcript then takes its place.
     query: str = Field(default="", max_length=MAX_QUERY_CHARS)
@@ -85,6 +101,9 @@ class RouteRequest(BaseModel):
     # The break-it demo (blueprint 18, U1): start on tier S and corrupt every tier-S answer.
     # Set from the X-NeuroRoute-Chaos header; fixed runs ignore it.
     chaos: Literal["break-small"] | None = None
+    # Earlier messages, oldest first (added 2026-12-08, app/conversation.py). Empty: a single
+    # question, which takes exactly the path it always has.
+    history: list[Turn] = Field(default_factory=list, max_length=MAX_HISTORY_MESSAGES)
 
     @model_validator(mode="after")
     def _one_question(self) -> RouteRequest:
@@ -266,6 +285,9 @@ class Trace(BaseModel):
     pii_masked: int = 0  # email addresses and phone-like numbers replaced before provider use
     # A spoken question's transcript, masked (added 2026-12-08); it is also `query`. None: typed.
     transcript: str | None = None
+    # A follow-up's last message as it was sent, masked (added 2026-12-08); `query` is then the
+    # standalone question it was read as. None: a single question.
+    asked_as: str | None = None
     totals: Totals
     receipt: Receipt | None  # None in fixed runs: the benchmark measures cost itself
     answer_round: int = 0  # the round whose answer was returned
@@ -301,3 +323,5 @@ class RouteResponse(BaseModel):
     handoff_reason: str | None = None
     pii_masked: int = 0
     transcript: str | None = None  # a spoken question's transcript, masked (added 2026-12-08)
+    question: str = ""  # the question answered: a follow-up's standalone version (added 8 Dec)
+    asked_as: str | None = None  # a follow-up's last message as sent, masked (added 2026-12-08)

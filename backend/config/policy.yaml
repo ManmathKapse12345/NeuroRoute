@@ -67,6 +67,14 @@ audio: {enabled: true, model: whisper-large-v3-turbo, language: en, max_bytes: 1
 # connection open (ASSUMED: well under the 30-100 s idle limits proxies commonly use).
 streaming: {keepalive_s: 10}
 
+# Follow-up questions (added 2026-12-08, app/conversation.py). When a request carries earlier
+# messages, the analyzer's small model first rewrites the last one as a standalone question, and
+# that question goes through every step a single question does (the frozen template, estimate and
+# confidence model were all fitted on standalone questions). Only the newest max_turns earlier
+# messages are read, and older ones are dropped until they fit in max_chars. A question without
+# earlier messages never reaches this step. Nothing measures the rewrite yet (UNVERIFIED).
+conversation: {enabled: true, max_turns: 6, max_chars: 4000}
+
 # Activity page and savings estimate (added 2026-12-07; no model calls). Activity totals cover the
 # newest `window` saved traces; the feed lists `feed` of them. The estimate accepts at most
 # `max_questions` past questions per request.
@@ -86,7 +94,8 @@ number_check: {enabled: false}
 # Executor (blueprint 6.5): a node that runs longer than this is stopped and marked "timeout".
 # Each model call also has its own timeout in tiers.yaml; these are backstops for a whole node,
 # which can make several calls (the calculator loop, or a verifier retry and its fallback).
-node_timeout_s: {retrieve: 10, generate: 150, analyze: 20, finalize: 5, verify: 40, sample: 150, web_search: 10}
+node_timeout_s: {retrieve: 10, generate: 150, analyze: 20, finalize: 5, verify: 40, sample: 150, web_search: 10,
+                 rewrite: 20}  # rewrite: added 2026-12-08
 
 # Benchmark runner (bench/run.py, blueprint 9). A run never lets total paid spend pass spend_cap_usd
 # (CLAUDE.md rule 6): it reads OpenRouter's usage figure for our key every usage_refresh_items items.

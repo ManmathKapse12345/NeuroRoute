@@ -9,6 +9,7 @@ from scripts.demo_check import (
     BREAK_IT_QUESTION,
     ESTIMATE_CHECK_FILE,
     EXAMPLES,
+    FOLLOW_UP,
     GENERAL_QUESTION,
     HANDBOOK_QUESTION,
     NUMBER_CHECK_FILE,
@@ -18,6 +19,7 @@ from scripts.demo_check import (
     check_billing,
     check_break_it,
     check_compare,
+    check_follow_up,
     check_general,
     check_handbook,
     check_handoff,
@@ -498,3 +500,34 @@ def test_streaming_check_wants_steps_before_done_that_match_the_trace():
     assert not check_streaming(api_for(sse(("done", {"trace_id": "t"})), openai))[0]
     assert not check_streaming(api_for(sse(*steps[:1], ("done", {"trace_id": "t"})), openai))[0]
     assert not check_streaming(api_for(good, 'data: {"object": "x"}\n\n'))[0]
+
+
+def test_follow_up_check_wants_a_rewrite_first_that_brings_the_topic_back():
+    def api_for(reply: dict[str, Any], first_step: dict[str, Any]) -> Api:
+        followed = trace()
+        followed["rounds"][0]["nodes"].insert(0, first_step)
+
+        class FollowUpApi(Api):
+            def request(self, path, body=None, extra=None):
+                if path == "/v1/route" and body is not None and body.get("history"):
+                    assert body["query"] == FOLLOW_UP
+                    assert body["history"][0] == {"role": "user", "content": HANDBOOK_QUESTION}
+                    return {"trace_id": "followed", **reply}
+                if path == "/v1/route":
+                    return {"trace_id": "first"}
+                return followed if path.endswith("followed") else {**trace(), "answer": "Yes."}
+
+        return FollowUpApi("http://test")
+
+    step = {"type": "rewrite", "status": "ok", "cost_usd": 0.0001}
+    good = {
+        "question": "Can I get a refund 20 days after upgrading to Pro on an annual plan?",
+        "asked_as": FOLLOW_UP,
+        "answer": "Yes, within 30 days.",
+        "tier": "S",
+    }
+    assert check_follow_up(api_for(good, step))[0]
+    assert not check_follow_up(api_for({**good, "question": FOLLOW_UP}, step))[0]
+    assert not check_follow_up(api_for(good, {**step, "status": "error"}))[0]
+    assert not check_follow_up(api_for(good, {"type": "analyze", "status": "ok"}))[0]
+    assert not check_follow_up(api_for({**good, "handoff": True}, step))[0]

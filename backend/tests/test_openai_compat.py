@@ -87,8 +87,10 @@ def test_the_model_can_be_left_out(make_api, fake):
     assert response.json()["model"] == "neuroroute-balanced"
 
 
-def test_system_messages_become_operator_notes_and_earlier_turns_are_noted(make_api, fake):
-    fake.add(OPENROUTER, ok(text=ANSWER))
+def test_system_messages_become_operator_notes_and_earlier_turns_are_read(make_api, fake):
+    # Changed 8 Dec: earlier turns are read to make the follow-up standalone (app/conversation.py)
+    # instead of being ignored with X-NeuroRoute-Note: single-turn.
+    fake.add(OPENROUTER, ok(text="What is two-factor authentication?"), ok(text=ANSWER))
     messages = [
         {"role": "system", "content": "You are Acme's helper. Keep it short."},
         {"role": "user", "content": "Hello"},
@@ -97,10 +99,13 @@ def test_system_messages_become_operator_notes_and_earlier_turns_are_noted(make_
     ]
     with make_api() as api:
         raw = ask(api, messages=messages)
-    assert raw.headers["X-NeuroRoute-Note"] == "single-turn"
-    sent = fake.bodies(OPENROUTER)[0]["messages"]
+    assert raw.headers["X-NeuroRoute-Rewritten"] == "true"
+    assert "X-NeuroRoute-Note" not in raw.headers
+    rewrite, answered = fake.bodies(OPENROUTER)
+    assert "Customer: Hello\nAssistant: Hi! How can I help?" in rewrite["messages"][1]["content"]
+    sent = answered["messages"]
     assert sent[0]["content"].endswith("OPERATOR NOTES:\nYou are Acme's helper. Keep it short.")
-    assert sent[-1] == {"role": "user", "content": "What is 2FA?"}
+    assert sent[-1] == {"role": "user", "content": "What is two-factor authentication?"}
 
 
 @pytest.mark.parametrize(

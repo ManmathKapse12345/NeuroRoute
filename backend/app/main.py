@@ -55,6 +55,7 @@ EXPOSED_HEADERS = [
     "X-NeuroRoute-Cost-USD",
     "X-NeuroRoute-Tier",
     "X-NeuroRoute-Note",
+    "X-NeuroRoute-Rewritten",  # added 2026-12-08: a follow-up was read as a standalone question
     "X-NeuroRoute-Recorded",
     "X-NeuroRoute-Sabotaged",
     "X-NeuroRoute-Handoff",

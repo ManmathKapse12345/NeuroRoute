@@ -227,6 +227,15 @@ class NodeTimeouts(_Config):
     verify: float = Field(gt=0)
     sample: float = Field(gt=0)
     web_search: float = Field(gt=0)
+    rewrite: float = Field(gt=0)  # added 2026-12-08: a follow-up's rewrite (app/conversation.py)
+
+
+class ConversationPolicy(_Config):
+    """Follow-up questions (added 2026-12-08, app/conversation.py)."""
+
+    enabled: bool
+    max_turns: int = Field(ge=1)  # the newest earlier messages read
+    max_chars: int = Field(ge=1)  # and at most this many characters of them
 
 
 class WebSearchPolicy(_Config):
@@ -323,6 +332,7 @@ class PolicyConfig(_Config):
     streaming: StreamingPolicy
     activity: ActivityPolicy
     savings: SavingsPolicy
+    conversation: ConversationPolicy
     node_timeout_s: NodeTimeouts
     rules: RulesPolicy
     benchmark: BenchmarkPolicy

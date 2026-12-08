@@ -33,6 +33,13 @@ HANDOFF_MESSAGE_SPOKEN = (
     "through your organisation’s support channel. Only the recording was turned into text; no "
     "model answered."
 )
+# A follow-up whose rewrite was handed off (added 2026-12-08): the small model read the
+# conversation to understand the question, but no model answered it.
+HANDOFF_MESSAGE_FOLLOWUP = (
+    "I can’t handle this request in the support assistant. Please contact a qualified person "
+    "through your organisation’s support channel. The conversation was only read to understand "
+    "the question; no model answered."
+)
 
 
 @dataclass(frozen=True)
@@ -51,19 +58,35 @@ def mask(text: str | None) -> MaskedText:
 
 
 def prepare(request: RouteRequest, policy: RulesPolicy) -> tuple[RouteRequest, int, str | None]:
-    """Return a privacy-filtered request and a deterministic handoff reason, if triggered."""
+    """Return a privacy-filtered request and a deterministic handoff reason, if triggered.
+
+    A follow-up's earlier messages (added 2026-12-08) are masked too, before any model reads them.
+    """
     query = mask(request.query)
     system = mask(request.system)
+    history = [(turn, mask(turn.content)) for turn in request.history]
     cleaned = request.model_copy(
-        update={"query": query.text, "system": system.text if request.system is not None else None}
+        update={
+            "query": query.text,
+            "system": system.text if request.system is not None else None,
+            "history": [turn.model_copy(update={"content": m.text}) for turn, m in history],
+        }
     )
-    features = rules.extract(query.text, has_image=request.image_b64 is not None, limits=policy)
+    masked = query.count + system.count + sum(m.count for _, m in history)
+    # As before 8 Dec: the account check reads the message as sent, the rules its masked text.
     if ACCOUNT_TAKEOVER.search(request.query):
-        return cleaned, query.count + system.count, "Account access or takeover needs a person."
+        return cleaned, masked, "Account access or takeover needs a person."
+    return cleaned, masked, screen(query.text, request.image_b64 is not None, policy)
+
+
+def screen(question: str, has_image: bool, policy: RulesPolicy) -> str | None:
+    """Why `question` goes to a person instead of a model, or None.
+
+    Used on the message as sent and, for a follow-up (added 2026-12-08), on the standalone
+    question it was read as, so a risky topic split over two messages is still handed off."""
+    if ACCOUNT_TAKEOVER.search(question):
+        return "Account access or takeover needs a person."
+    features = rules.extract(question, has_image=has_image, limits=policy)
     if features.analysis.risk == "high":
-        return (
-            cleaned,
-            query.count + system.count,
-            "This high-risk topic is outside Acme Cloud support.",
-        )
-    return cleaned, query.count + system.count, None
+        return "This high-risk topic is outside Acme Cloud support."
+    return None

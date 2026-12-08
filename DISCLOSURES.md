@@ -151,7 +151,7 @@ datasets and services. This file is updated in the same commit that adds each on
 | Name | Used for | Link |
 |---|---|---|
 | Groq | Runs tier S, tier M and the input analyzer (gpt-oss), reached through OpenRouter since 3 Dec; the Groq API directly is their backup and tier L's live-demo fallback | https://console.groq.com |
-| OpenAI gpt-oss-20b and gpt-oss-120b (open weights, Apache 2.0) | Tier S and the analyzer (20b); tier M (120b) | https://openai.com/index/introducing-gpt-oss/ |
+| OpenAI gpt-oss-20b and gpt-oss-120b (open weights, Apache 2.0) | Tier S and the analyzer (20b), which also rewrites a follow-up as a standalone question (added 8 Dec); tier M (120b) | https://openai.com/index/introducing-gpt-oss/ |
 | OpenRouter API | One account for tier L, the Groq-hosted gpt-oss calls (pinned to Groq's servers) and the verifier's backup; its key-usage endpoint gives the measured spend that the benchmark's $6 cap checks | https://openrouter.ai |
 | OpenAI GPT-6.2 Sol, via OpenRouter | Tier L: the frontier model in the fixed baseline | https://openrouter.ai/openai/gpt-6.2-sol |
 | Google Gemini API: Gemini 3.8 Flash | Double-checks answers (the verifier); the same model is also reached through OpenRouter when Google's API is overloaded or rate-limited, in the live app and, since 3 Dec (approved by me), in benchmark runs. Each trace records which route answered | https://ai.google.dev/gemini-api/docs |

@@ -32,6 +32,7 @@ from app.analyzer import llm as analyzer
 from app.analyzer import rules
 from app.analyzer.llm import AnalyzerOutcome
 from app.confidence import number_check, signals
+from app.conversation import Rewritten
 from app.estimator.embed import embed_query
 from app.executor import runner
 from app.executor.graph import Clock, Context, NodeResult, make_record
@@ -82,6 +83,7 @@ async def route(
     benchmark: bool = False,
     walk: Walk | None = None,
     heard: NodeRecord | None = None,
+    rewritten: Rewritten | None = None,
     clock: Clock | None = None,
     emit: events.Emit | None = None,
 ) -> Trace:
@@ -90,7 +92,10 @@ async def route(
     For a spoken question (app/audio.py), `request.query` is already its masked transcript,
     `heard` is the transcription's record, which becomes the first node, and `clock` is the one
     the transcription was timed on. `emit` (the streaming endpoints) reports each step and round
-    as it happens (app/events.py).
+    as it happens (app/events.py). For a follow-up (added 2026-12-08), `request.query` is already
+    the standalone question it was read as, and `rewritten` holds the rewrite's record, which
+    comes first (after any transcription), and the earlier messages, which only the fixed
+    pipeline's estimate reads: Priya's app sends them all to the large model today.
     """
     clock = clock or Clock()
     policy = services.settings.policy
@@ -98,8 +103,10 @@ async def route(
         request.query, has_image=request.image_b64 is not None, limits=policy.rules
     )
     records: list[NodeRecord] = [heard] if heard is not None else []
+    if rewritten is not None:
+        records.append(rewritten.record)
     if request.mode == "adaptive" and not features.certain:
-        deps = [heard.id] if heard is not None else []
+        deps = [records[-1].id] if records else []
         analysis, analyze_record = await _analyze(
             request, features, services, clock, benchmark, deps, emit
         )
@@ -143,7 +150,8 @@ async def route(
         answer_round=chosen,
         handbook_match=round(probe, 4),
         sabotaged=any(n.sabotaged for r in rounds for n in r.nodes),
-        transcript=request.query if heard is not None else None,
+        transcript=_transcript(request.query, heard, rewritten),
+        asked_as=rewritten.asked_as if rewritten is not None else None,
     )
     if done.projector is not None and walk is None:
         start_bar = policy.start_tier[request.preference]
@@ -155,7 +163,11 @@ async def route(
             services,
             done.projector,
             request.image_b64,
+            history=rewritten.history if rewritten is not None else None,
+            asked_as=rewritten.asked_as if rewritten is not None else None,
         )
+        if rewritten is not None:
+            reasons.insert(0, _rewrite_reason(rewritten))
         if heard is not None:
             # Priya's pipeline would need the same transcription before it could answer.
             fixed_usd += heard.cost_usd
@@ -190,8 +202,9 @@ async def _adaptive(
     for record in records:
         # The analyzer's call counts against the caps too. A transcription doesn't: it happened
         # before there was a question to budget for, so a spoken question gets the same caps as a
-        # typed one (its time still counts, because the clock started before it).
-        if record.type != "transcribe":
+        # typed one (its time still counts, because the clock started before it). A follow-up's
+        # rewrite doesn't either, for the same reason (added 2026-12-08).
+        if record.type not in ("transcribe", "rewrite"):
             guard.charge(record)
     verify_all = walk is not None
     plan = compiler.initial_plan(
@@ -309,6 +322,25 @@ async def _fixed(
     )
     events.round_end(emit, only)
     return _Rounds(None, [only], None)
+
+
+def _transcript(query: str, heard: NodeRecord | None, rewritten: Rewritten | None) -> str | None:
+    """A spoken question's transcript: what was heard, before any rewrite. None when typed."""
+    if heard is None:
+        return None
+    return rewritten.asked_as if rewritten is not None else query
+
+
+def _rewrite_reason(rewritten: Rewritten) -> str:
+    """The receipt's line for a follow-up (added 2026-12-08)."""
+    if rewritten.record.status != "ok":
+        return (
+            "It followed earlier messages, but they couldn't be read this time, so the last "
+            "message was answered as it was sent."
+        )
+    if rewritten.question == " ".join(rewritten.asked_as.split()):
+        return "It followed earlier messages, but already made sense on its own."
+    return f'It followed earlier messages, so it was read as: "{rewritten.question}"'
 
 
 def _choose(rounds: list[RoundRecord]) -> int:

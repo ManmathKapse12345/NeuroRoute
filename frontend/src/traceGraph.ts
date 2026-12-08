@@ -110,6 +110,9 @@ function describe(record: NodeRecord, round: RoundRecord, image = false): Omit<S
   switch (record.type) {
     case 'transcribe':
       return { title: 'Listened to the question', detail: [record.summary, model].filter(Boolean).join(' · '), tier: null }
+    case 'rewrite':
+      // A follow-up (added 8 Dec): the small model read the conversation to make it a standalone question.
+      return { title: 'Read the conversation', detail: [record.summary, model].filter(Boolean).join(' · '), tier: null }
     case 'analyze':
       // While the live graph is drawn (added 8 Dec) a running step has no end and no model yet.
       return { title: 'Read the question', detail: record.t_end_ms === Number.POSITIVE_INFINITY ? 'running…' : model || 'rules only', tier: null }

@@ -47,7 +47,8 @@ const HEADERS = [
   ['X-NeuroRoute-Trace', 'The id of this answer’s record: GET /v1/traces/{id}'],
   ['X-NeuroRoute-Cost-USD', 'Estimated cost at list prices'],
   ['X-NeuroRoute-Tier', 'The model size that wrote the answer: S, M or L'],
-  ['X-NeuroRoute-Note', 'single-turn: earlier messages were not used'],
+  ['X-NeuroRoute-Rewritten', 'true: a follow-up, read as a standalone question from the earlier messages'],
+  ['X-NeuroRoute-Note', 'single-turn: some earlier messages (roles other than user and assistant) were not used'],
   ['X-NeuroRoute-Recorded', 'true: a recorded run of an example question'],
   ['X-NeuroRoute-Sabotaged', 'true: the break-it demo corrupted a small-model answer'],
   ['X-NeuroRoute-Handoff', 'true: stopped before calling a model; check the trace for the reason'],
@@ -106,8 +107,9 @@ export default function DevelopersPage() {
       </Panel>
       <Panel id="unsupported" title="Not supported yet">
         <p className="max-w-2xl text-sm text-slate-300">
-          Streaming, images, client-supplied tools and multi-turn conversations. Streaming, tools, images and
-          unknown model names return a 400 error in OpenAI's format.
+          Client-supplied tools and spoken questions (use POST /v1/route with audio_b64 for those). They, and
+          unknown model names, return a 400 error in OpenAI's format. Follow-ups are rewritten as a standalone
+          question; the answer model never sees the conversation itself.
         </p>
       </Panel>
       </div>

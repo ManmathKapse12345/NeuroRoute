@@ -95,6 +95,7 @@ export function FullReceipt({ trace, open = false }: { trace: Trace; open?: bool
 
 const STEP_WORDS: Record<Trace['rounds'][number]['nodes'][number]['type'], string> = {
   transcribe: 'Speech to text',
+  rewrite: 'Read the conversation',
   analyze: 'Read the question',
   retrieve: 'Handbook search',
   web_search: 'Web search',

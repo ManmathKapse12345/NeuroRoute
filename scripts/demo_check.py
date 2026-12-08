@@ -68,6 +68,9 @@ SWITCH_QUESTION = HANDBOOK_QUESTION
 # on 5 Dec because corrupting it changes the answer's substance: on the refund example the changed
 # number is the customer's own "20 days", which leaves the advice right.
 BREAK_IT_QUESTION = "How many days do annual-plan customers have to request a refund?"
+# The follow-up asked after moment 3's refund question (added 8 Dec). It names no refund, so it
+# can only be answered if the earlier messages are read.
+FOLLOW_UP = "And what if I had been on an annual plan?"
 
 
 class DemoError(Exception):
@@ -574,6 +577,35 @@ def check_spoken(api: Api) -> tuple[bool, str]:
     return ok, detail
 
 
+def check_follow_up(api: Api) -> tuple[bool, str]:
+    """Follow-up (added 8 Dec): sent with the refund question and its answer, the follow-up is
+    first read as a standalone question that brings the refund back, then answered."""
+    first = api.trace(HANDBOOK_QUESTION)
+    history = [
+        {"role": "user", "content": HANDBOOK_QUESTION},
+        {"role": "assistant", "content": str(first.get("answer") or "")},
+    ]
+    reply = api.request("/v1/route", {"query": FOLLOW_UP, "history": history})
+    trace = api.request(f"/v1/traces/{reply['trace_id']}")
+    rounds = trace.get("rounds") or [{}]
+    step = (rounds[0].get("nodes") or [{}])[0]
+    question = str(reply.get("question") or "")
+    ok = (
+        step.get("type") == "rewrite"
+        and step.get("status") == "ok"
+        and reply.get("asked_as") == FOLLOW_UP
+        and question != FOLLOW_UP
+        and "refund" in question.lower()
+        and bool(reply.get("answer"))
+        and not reply.get("handoff")
+    )
+    detail = (
+        f"read as {question!r}; rewrite {step.get('status')} at ${step.get('cost_usd')} "
+        f"(estimated); answered by tier {reply.get('tier')}"
+    )
+    return ok, detail
+
+
 def sse_events(text: str) -> list[tuple[str, dict[str, Any]]]:
     """The named events of a server-sent event stream; comment lines are skipped."""
     out = []
@@ -671,6 +703,11 @@ CHECKS: list[tuple[str, str, Callable[[Api], tuple[bool, str]]]] = [
     ("W", "Web search for a fresh general question, never for Acme Cloud's", check_web_search),
     ("V", "Spoken question: transcribed first, transcript shown, answered", check_spoken),
     ("L", "Live streaming: each step sent before the answer, matching the trace", check_streaming),
+    (
+        "F",
+        "Follow-up: read as a standalone question from the conversation, answered",
+        check_follow_up,
+    ),
 ]
 
 
