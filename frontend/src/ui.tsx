@@ -5,9 +5,9 @@ import { useState, type ReactNode } from 'react'
 export function PageHeading({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children?: ReactNode }) {
   return (
     <header className="page-heading max-w-4xl">
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-50 sm:text-[1.75rem] sm:leading-tight">{title}</h1>
-      {subtitle && <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{subtitle}</p>}
-      {children && <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">{children}</p>}
+      <h1 className="font-display text-[1.75rem] leading-[2.125rem] font-bold tracking-[-0.25px] text-slate-50 sm:text-[2.25rem] sm:leading-[2.75rem] sm:tracking-[-0.5px]">{title}</h1>
+      {subtitle && <p className="mt-1 max-w-3xl text-base leading-6 text-slate-300">{subtitle}</p>}
+      {children && <p className="mt-1 max-w-3xl text-base leading-6 text-slate-300">{children}</p>}
     </header>
   )
 }
