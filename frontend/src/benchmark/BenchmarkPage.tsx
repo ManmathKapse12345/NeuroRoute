@@ -128,8 +128,10 @@ export default function BenchmarkPage() {
         ><ReliabilityChart results={results} /></ChartCard></div>
         </div>
 
-        <div className="grid gap-5 xl:grid-cols-2 xl:items-start">
-          <ProofPanel />
+        {/* "Where answers missed" is as tall as the claims table beside it, whatever is opened in it,
+            and scrolls inside (8 Dec). */}
+        <div className="grid gap-5 xl:grid-cols-2">
+          <div className="relative min-w-0 xl:[&>section]:absolute xl:[&>section]:inset-0 xl:[&>section]:overflow-y-auto"><ProofPanel /></div>
           <EvidenceTable />
         </div>
 
