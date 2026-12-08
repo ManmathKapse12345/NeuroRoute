@@ -18,11 +18,9 @@ export default function SafetyPage() {
         <BreakItTable />
         <NumberCheckPanel />
         <Confidence />
-        {/* Two short panels share one column, so neither is stretched to the chart's height. */}
-        <div className="grid content-start gap-5">
-          <Handoff />
-          <Privacy />
-        </div>
+        {/* Side by side in their own row, one height (8 Dec). */}
+        <Handoff />
+        <Privacy />
       </div>
       <Panel
         id="misses"
