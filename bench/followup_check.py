@@ -4,6 +4,7 @@ Usage, from the repo root with backend/.venv active:
     python bench/followup_check.py estimate   # projected cost and spend so far (no model calls)
     python bench/followup_check.py run        # live, spends credit (about $0.01): both prompts
     python bench/followup_check.py summary    # bench/results/followup_check.json from the log
+    Add --set long or --set variation for the other sets, and --prompts to run some versions only.
 
 Why: the first rewrite prompt came back unchanged on every real follow-up in the local traces
 ("what is his son's name?" stayed exactly that), so the answer never knew whose son. The prompt
@@ -45,9 +46,28 @@ from app.schemas import Turn
 from app.settings import get_settings
 from bench.run import openrouter_usage
 
+# Each test set and the stem of its log and result files. "short" is the first set (16 two-message
+# conversations); "long" (4-12 messages) and "variation" (follow-ups that change one detail of an
+# earlier question) were added later the same day, each committed before it was run (10f5e15).
+SETS = {
+    "short": ("followups.jsonl", "followup_check"),
+    "long": ("followups_long.jsonl", "followup_check_long"),
+    "variation": ("followups_variation.jsonl", "followup_check_variation"),
+    # Written after the variation set showed the second prompt failing "what about ...?", and
+    # committed before the third prompt was written: the third prompt's clean test.
+    "heldout": ("followups_heldout.jsonl", "followup_check_heldout"),
+}
 ITEMS_PATH = REPO / "bench" / "followups.jsonl"
 RAW_PATH = REPO / "bench" / "raw" / "followup_check.jsonl"
 RESULTS_PATH = REPO / "bench" / "results" / "followup_check.json"
+
+
+def paths(name: str) -> tuple[Path, Path, Path]:
+    """A set's items, its log and its result."""
+    items, stem = SETS[name]
+    bench = REPO / "bench"
+    return bench / items, bench / "raw" / f"{stem}.jsonl", bench / "results" / f"{stem}.json"
+
 
 # The first version of the prompt, as committed in 50ca36c, kept here only to measure it against.
 FIRST_PROMPT = """\
@@ -63,8 +83,15 @@ PROMPTS = {"first": FIRST_PROMPT, "second": REWRITE_SYSTEM}
 EST_TOKENS_IN, EST_TOKENS_OUT = 900, 400
 
 
-def load_items() -> list[dict[str, Any]]:
-    return [json.loads(x) for x in ITEMS_PATH.read_text("utf-8").splitlines() if x]
+def load_items(name: str = "short") -> list[dict[str, Any]]:
+    return [json.loads(x) for x in paths(name)[0].read_text("utf-8").splitlines() if x]
+
+
+def load_rows(name: str) -> list[dict[str, Any]]:
+    raw = paths(name)[1]
+    if not raw.exists():
+        return []
+    return [json.loads(x) for x in raw.read_text("utf-8").splitlines() if x]
 
 
 def messages_for(item: dict[str, Any], system: str) -> list[dict[str, str]]:
@@ -85,7 +112,7 @@ def judge(item: dict[str, Any], rewrite: str | None) -> bool:
 
 def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
     out: dict[str, Any] = {}
-    for version in PROMPTS:
+    for version in [v for v in PROMPTS if any(r["prompt"] == v for r in rows)]:
         mine = [r for r in rows if r["prompt"] == version]
         block = {}
         for kind in ("follow_up", "standalone"):
@@ -96,15 +123,17 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
-async def run() -> int:
+async def run(name: str, versions: list[str]) -> int:
+    """Run the set with these prompt versions; rows of other versions in its log are kept."""
     settings = get_settings()
-    items = load_items()
+    items = load_items(name)
     cache = ResponseCache(settings.env.sqlite_path, "readwrite")
     client = ProviderClient(settings, cache)
     rows = []
     try:
         for item in items:
-            for version, system in PROMPTS.items():
+            for version in versions:
+                system = PROMPTS[version]
                 result = await client.complete("analyzer", messages_for(item, system))
                 rewrite = conversation.clean(result.text)
                 rows.append(
@@ -125,43 +154,45 @@ async def run() -> int:
     finally:
         await client.aclose()
         cache.close()
-    text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
-    RAW_PATH.write_text(text, encoding="utf-8", newline="\n")
-    return summary()
+    kept = [r for r in load_rows(name) if r["prompt"] not in versions]
+    text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in kept + rows)
+    paths(name)[1].write_text(text, encoding="utf-8", newline="\n")
+    return summary(name)
 
 
-def summary() -> int:
-    rows = [json.loads(x) for x in RAW_PATH.read_text("utf-8").splitlines() if x]
+def summary(name: str = "short") -> int:
+    items_path, raw_path, results_path = paths(name)
+    rows = load_rows(name)
     result = {
         "added": "2026-12-08",
         "label": "MEASURED",
         "what": (
-            "The follow-up rewrite on bench/followups.jsonl (16 conversations written before the "
-            "second prompt): follow-ups whose rewrite names what they pointed back to, and "
-            "standalone questions kept without the earlier topic. A word-match check; every "
-            "rewrite is in bench/raw/followup_check.jsonl."
+            f"The follow-up rewrite on bench/{items_path.name} ({len(load_items(name))} "
+            "conversations, committed before they were run): follow-ups whose rewrite names what "
+            "they pointed back to, and standalone questions kept without the earlier topic. A "
+            f"word-match check; every rewrite is in bench/raw/{raw_path.name}."
         ),
         "model": sorted({r["model"] for r in rows}),
         "measured_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "by_prompt": summarise(rows),
     }
     text = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
-    RESULTS_PATH.write_text(text, encoding="utf-8", newline="\n")
+    results_path.write_text(text, encoding="utf-8", newline="\n")
     for version, b in result["by_prompt"].items():
         f, s = b["follow_up"], b["standalone"]
         print(
             f"{version} prompt: follow-ups resolved {f['right']}/{f['n']}, standalone kept "
             f"{s['right']}/{s['n']} (${b['cost_usd']:.4f})"
         )
-    print(f"Wrote {RESULTS_PATH.relative_to(REPO)} (MEASURED, added 2026-12-08)")
+    print(f"Wrote {results_path.relative_to(REPO)} (MEASURED, added 2026-12-08)")
     return 0
 
 
-async def estimate() -> int:
+async def estimate(name: str, versions: list[str]) -> int:
     settings = get_settings()
     spec = settings.tiers.roles["analyzer"]
     price = price_for(settings.prices, f"groq/{spec.model}")  # Groq's list price, via OpenRouter
-    calls = len(load_items()) * len(PROMPTS)
+    calls = len(load_items(name)) * len(versions)
     usd = calls * cost_usd(price, EST_TOKENS_IN, EST_TOKENS_OUT)
     spent = await openrouter_usage(settings)
     cap = settings.policy.benchmark.spend_cap_usd
@@ -174,10 +205,16 @@ async def estimate() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Follow-up rewrite check (added 8 Dec)")
     parser.add_argument("command", choices=["estimate", "run", "summary"])
+    parser.add_argument("--set", default="short", choices=list(SETS), help="which test set")
+    parser.add_argument(
+        "--prompts", nargs="+", choices=list(PROMPTS), default=list(PROMPTS), help="which versions"
+    )
     args = parser.parse_args()
     if args.command == "summary":
-        return summary()
-    return asyncio.run(estimate() if args.command == "estimate" else run())
+        return summary(args.set)
+    if args.command == "estimate":
+        return asyncio.run(estimate(args.set, args.prompts))
+    return asyncio.run(run(args.set, args.prompts))
 
 
 if __name__ == "__main__":

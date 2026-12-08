@@ -1,0 +1,33 @@
+{
+  "added": "2026-12-08",
+  "label": "MEASURED",
+  "what": "The follow-up rewrite on bench/followups_long.jsonl (10 conversations, committed before they were run): follow-ups whose rewrite names what they pointed back to, and standalone questions kept without the earlier topic. A word-match check; every rewrite is in bench/raw/followup_check_long.jsonl.",
+  "model": [
+    "openai/gpt-oss-20b"
+  ],
+  "measured_at": "2026-12-08T13:53:00+00:00",
+  "by_prompt": {
+    "first": {
+      "follow_up": {
+        "right": 5,
+        "n": 9
+      },
+      "standalone": {
+        "right": 1,
+        "n": 1
+      },
+      "cost_usd": 0.000649
+    },
+    "second": {
+      "follow_up": {
+        "right": 9,
+        "n": 9
+      },
+      "standalone": {
+        "right": 1,
+        "n": 1
+      },
+      "cost_usd": 0.000962
+    }
+  }
+}
