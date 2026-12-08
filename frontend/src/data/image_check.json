@@ -1,0 +1,37 @@
+{
+  "added": "2026-12-08",
+  "label": "MEASURED",
+  "what": "Made-up Acme Cloud invoices drawn by bench/image_check.py, one numeric question each (total, GST, taxable amount or extra users), through NeuroRoute at the balanced preference with the picture, graded with the benchmark's numeric grader. Clean renders, not photos or scans; no question needs the handbook too.",
+  "n": 16,
+  "of_items": 16,
+  "correct": 16,
+  "accuracy": 1.0,
+  "wilson_95": [
+    0.8064,
+    1.0
+  ],
+  "by_kind": {
+    "total": {
+      "correct": 4,
+      "n": 4
+    },
+    "gst": {
+      "correct": 4,
+      "n": 4
+    },
+    "taxable": {
+      "correct": 4,
+      "n": 4
+    },
+    "users": {
+      "correct": 4,
+      "n": 4
+    }
+  },
+  "escalated": 0,
+  "low_confidence": 0,
+  "cost_usd_mean": 0.004712,
+  "inr_per_1k": 435.83,
+  "cost_label": "ESTIMATED (list prices)",
+  "measured_at": "2026-12-08T14:07:17+00:00"
+}

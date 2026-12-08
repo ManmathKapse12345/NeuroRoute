@@ -1,0 +1,365 @@
+{
+  "added": "2026-12-08",
+  "label": "MEASURED",
+  "what": "The 90 test questions at each preference, sent with the official OpenAI Python SDK to /v1/chat/completions and answered from the response cache (bench/raw/calls.jsonl). Each answer is compared with pipeline.route() asked the same question from the same cache (the benchmark's own code path), and with the frozen benchmark logs. Same means the same FINAL line, answering model, number of step-ups and cost, and an SDK reply (message, usage, trace and cost headers) that matches the saved trace.",
+  "conditions": [
+    "no model calls: every outgoing HTTP request refused, answers from the cache",
+    "web search off (the 4 Dec runs had none)",
+    "per-visitor rate limit off and daily spend cap raised, for one local client",
+    "single-turn requests: one user message, no system message"
+  ],
+  "measured_at": "2026-12-08T09:26:41+00:00",
+  "openai_sdk": "3.62.2",
+  "overall": {
+    "n": 270,
+    "answered": 270,
+    "failed": 0,
+    "same_as_pipeline": 270,
+    "same_as_pipeline_wilson_95": [
+      0.986,
+      1.0
+    ],
+    "same_as_log": 267,
+    "same_as_log_wilson_95": [
+      0.9678,
+      0.9962
+    ],
+    "differs_from_log_without_endpoint_too": 3,
+    "vs_pipeline": {
+      "final": 270,
+      "tier": 270,
+      "escalations": 270,
+      "cost": 270
+    },
+    "vs_log": {
+      "final": 269,
+      "tier": 268,
+      "escalations": 268,
+      "cost": 267
+    },
+    "sdk_agrees": {
+      "message": 270,
+      "usage": 270,
+      "trace_header": 270,
+      "cost_header": 270
+    },
+    "correct_via_endpoint": 249,
+    "correct_in_benchmark_log": 249
+  },
+  "by_preference": {
+    "cost": {
+      "n": 90,
+      "answered": 90,
+      "failed": 0,
+      "same_as_pipeline": 90,
+      "same_as_pipeline_wilson_95": [
+        0.9591,
+        1.0
+      ],
+      "same_as_log": 88,
+      "same_as_log_wilson_95": [
+        0.9226,
+        0.9939
+      ],
+      "differs_from_log_without_endpoint_too": 2,
+      "vs_pipeline": {
+        "final": 90,
+        "tier": 90,
+        "escalations": 90,
+        "cost": 90
+      },
+      "vs_log": {
+        "final": 90,
+        "tier": 89,
+        "escalations": 89,
+        "cost": 88
+      },
+      "sdk_agrees": {
+        "message": 90,
+        "usage": 90,
+        "trace_header": 90,
+        "cost_header": 90
+      },
+      "correct_via_endpoint": 83,
+      "correct_in_benchmark_log": 83
+    },
+    "balanced": {
+      "n": 90,
+      "answered": 90,
+      "failed": 0,
+      "same_as_pipeline": 90,
+      "same_as_pipeline_wilson_95": [
+        0.9591,
+        1.0
+      ],
+      "same_as_log": 89,
+      "same_as_log_wilson_95": [
+        0.9397,
+        0.998
+      ],
+      "differs_from_log_without_endpoint_too": 1,
+      "vs_pipeline": {
+        "final": 90,
+        "tier": 90,
+        "escalations": 90,
+        "cost": 90
+      },
+      "vs_log": {
+        "final": 89,
+        "tier": 89,
+        "escalations": 89,
+        "cost": 89
+      },
+      "sdk_agrees": {
+        "message": 90,
+        "usage": 90,
+        "trace_header": 90,
+        "cost_header": 90
+      },
+      "correct_via_endpoint": 83,
+      "correct_in_benchmark_log": 83
+    },
+    "quality": {
+      "n": 90,
+      "answered": 90,
+      "failed": 0,
+      "same_as_pipeline": 90,
+      "same_as_pipeline_wilson_95": [
+        0.9591,
+        1.0
+      ],
+      "same_as_log": 90,
+      "same_as_log_wilson_95": [
+        0.9591,
+        1.0
+      ],
+      "differs_from_log_without_endpoint_too": 0,
+      "vs_pipeline": {
+        "final": 90,
+        "tier": 90,
+        "escalations": 90,
+        "cost": 90
+      },
+      "vs_log": {
+        "final": 90,
+        "tier": 90,
+        "escalations": 90,
+        "cost": 90
+      },
+      "sdk_agrees": {
+        "message": 90,
+        "usage": 90,
+        "trace_header": 90,
+        "cost_header": 90
+      },
+      "correct_via_endpoint": 83,
+      "correct_in_benchmark_log": 83
+    }
+  },
+  "by_category": {
+    "easy": {
+      "n": 90,
+      "answered": 90,
+      "failed": 0,
+      "same_as_pipeline": 90,
+      "same_as_pipeline_wilson_95": [
+        0.9591,
+        1.0
+      ],
+      "same_as_log": 90,
+      "same_as_log_wilson_95": [
+        0.9591,
+        1.0
+      ],
+      "differs_from_log_without_endpoint_too": 0,
+      "vs_pipeline": {
+        "final": 90,
+        "tier": 90,
+        "escalations": 90,
+        "cost": 90
+      },
+      "vs_log": {
+        "final": 90,
+        "tier": 90,
+        "escalations": 90,
+        "cost": 90
+      },
+      "sdk_agrees": {
+        "message": 90,
+        "usage": 90,
+        "trace_header": 90,
+        "cost_header": 90
+      },
+      "correct_via_endpoint": 90,
+      "correct_in_benchmark_log": 90
+    },
+    "moderate": {
+      "n": 90,
+      "answered": 90,
+      "failed": 0,
+      "same_as_pipeline": 90,
+      "same_as_pipeline_wilson_95": [
+        0.9591,
+        1.0
+      ],
+      "same_as_log": 89,
+      "same_as_log_wilson_95": [
+        0.9397,
+        0.998
+      ],
+      "differs_from_log_without_endpoint_too": 1,
+      "vs_pipeline": {
+        "final": 90,
+        "tier": 90,
+        "escalations": 90,
+        "cost": 90
+      },
+      "vs_log": {
+        "final": 90,
+        "tier": 90,
+        "escalations": 90,
+        "cost": 89
+      },
+      "sdk_agrees": {
+        "message": 90,
+        "usage": 90,
+        "trace_header": 90,
+        "cost_header": 90
+      },
+      "correct_via_endpoint": 84,
+      "correct_in_benchmark_log": 84
+    },
+    "complex": {
+      "n": 90,
+      "answered": 90,
+      "failed": 0,
+      "same_as_pipeline": 90,
+      "same_as_pipeline_wilson_95": [
+        0.9591,
+        1.0
+      ],
+      "same_as_log": 88,
+      "same_as_log_wilson_95": [
+        0.9226,
+        0.9939
+      ],
+      "differs_from_log_without_endpoint_too": 2,
+      "vs_pipeline": {
+        "final": 90,
+        "tier": 90,
+        "escalations": 90,
+        "cost": 90
+      },
+      "vs_log": {
+        "final": 89,
+        "tier": 88,
+        "escalations": 88,
+        "cost": 88
+      },
+      "sdk_agrees": {
+        "message": 90,
+        "usage": 90,
+        "trace_header": 90,
+        "cost_header": 90
+      },
+      "correct_via_endpoint": 75,
+      "correct_in_benchmark_log": 75
+    }
+  },
+  "failures": {},
+  "differences": [
+    {
+      "id": "cpx-003",
+      "category": "complex",
+      "preference": "cost",
+      "logged_final": "₹58,988.20",
+      "logged_correct": true,
+      "failure": null,
+      "final": "₹58,988.20",
+      "correct": true,
+      "sdk": {
+        "message": true,
+        "usage": true,
+        "trace_header": true,
+        "cost_header": true
+      },
+      "vs_pipeline": {
+        "final": true,
+        "tier": true,
+        "escalations": true,
+        "cost": true
+      },
+      "vs_log": {
+        "final": true,
+        "tier": false,
+        "escalations": false,
+        "cost": false
+      },
+      "same_as_pipeline": true,
+      "same_as_log": false,
+      "pipeline_differs_from_log_too": true
+    },
+    {
+      "id": "mod-018",
+      "category": "moderate",
+      "preference": "cost",
+      "logged_final": "Billing role.",
+      "logged_correct": true,
+      "failure": null,
+      "final": "Billing role.",
+      "correct": true,
+      "sdk": {
+        "message": true,
+        "usage": true,
+        "trace_header": true,
+        "cost_header": true
+      },
+      "vs_pipeline": {
+        "final": true,
+        "tier": true,
+        "escalations": true,
+        "cost": true
+      },
+      "vs_log": {
+        "final": true,
+        "tier": true,
+        "escalations": true,
+        "cost": false
+      },
+      "same_as_pipeline": true,
+      "same_as_log": false,
+      "pipeline_differs_from_log_too": true
+    },
+    {
+      "id": "cpx-003",
+      "category": "complex",
+      "preference": "balanced",
+      "logged_final": "₹58,988.20 per year.",
+      "logged_correct": true,
+      "failure": null,
+      "final": "₹58,988.20",
+      "correct": true,
+      "sdk": {
+        "message": true,
+        "usage": true,
+        "trace_header": true,
+        "cost_header": true
+      },
+      "vs_pipeline": {
+        "final": true,
+        "tier": true,
+        "escalations": true,
+        "cost": true
+      },
+      "vs_log": {
+        "final": false,
+        "tier": false,
+        "escalations": false,
+        "cost": false
+      },
+      "same_as_pipeline": true,
+      "same_as_log": false,
+      "pipeline_differs_from_log_too": true
+    }
+  ]
+}

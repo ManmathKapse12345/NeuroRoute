@@ -95,6 +95,12 @@ datasets and services. This file is updated in the same commit that adds each on
   my request. It makes no model calls and adds no dependency (it uses the OpenAI SDK and FastAPI's
   TestClient, already installed). The result is reported as it came out; nothing frozen changed.
 
+- Google Stitch (AI interface design, 8 Dec 2026): I designed screen mock-ups there (project
+  "NeuroRoute: technical blueprint v3"). Claude Code fetched them through the Composio connector
+  and built one part, the Benchmark page's "Claims and test evidence" table
+  (`frontend/src/benchmark/EvidenceTable.tsx`), from its layout. The mock-ups' numbers were not
+  used: every number in the table is read from a `bench/results/` file.
+
 - The image and web search checks (8 Dec 2026: `bench/image_check.py`, `bench/images/`,
   `bench/image_items.jsonl`, `bench/web_check.py`, `bench/web_items.jsonl`) were written and run by
   Claude Code at my request. The invoices are made up and drawn with Pillow (already a dev

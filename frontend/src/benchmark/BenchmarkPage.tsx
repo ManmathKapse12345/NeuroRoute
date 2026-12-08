@@ -16,6 +16,7 @@ import {
 } from '../results.ts'
 import CostAccuracyChart from './CostAccuracyChart.tsx'
 import ProofPanel from './ProofPanel.tsx'
+import EvidenceTable from './EvidenceTable.tsx'
 import { MediumComparison, SafetyNetEvidence } from '../Checks.tsx'
 import { PageHeading, StatTile } from '../ui.tsx'
 import { ChartCard, LabelTag, LabelsContext, Term } from './parts.tsx'
@@ -143,6 +144,8 @@ export default function BenchmarkPage() {
         </details>
 
         <ProofPanel />
+
+        <EvidenceTable />
 
         <Method results={results} />
       </div>
