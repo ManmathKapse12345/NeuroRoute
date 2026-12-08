@@ -1,0 +1,43 @@
+{
+  "added": "2026-12-08",
+  "label": "MEASURED",
+  "what": "The 90 test questions through the live-graph stream (/v1/route/stream) and the OpenAI endpoint with stream=true, at the three preferences, and through the Playground's compare (/v1/route, mode fixed_L_rag), answered from the response cache and compared with pipeline.route() asked the same question. Same means the same FINAL line, answering model, step-ups (routed only) and cost; for the live graph also every step and round of the saved trace in the stream; for stream=true also the streamed text and usage equal to the trace's.",
+  "conditions": [
+    "no model calls: every outgoing HTTP request refused, answers from the cache",
+    "web search off (the 4 Dec runs had none)",
+    "per-visitor rate limit off and daily spend cap raised, for one local client",
+    "single questions: no earlier messages, no pictures"
+  ],
+  "measured_at": "2026-12-08T13:49:39+00:00",
+  "route_stream": {
+    "n": 270,
+    "same": 270,
+    "same_wilson_95": [
+      0.986,
+      1.0
+    ],
+    "failed": 0
+  },
+  "chat_stream": {
+    "n": 270,
+    "same": 270,
+    "same_wilson_95": [
+      0.986,
+      1.0
+    ],
+    "failed": 0
+  },
+  "compare": {
+    "n": 90,
+    "same": 90,
+    "same_wilson_95": [
+      0.9591,
+      1.0
+    ],
+    "failed": 0,
+    "same_as_frozen_log": 90,
+    "correct": 83,
+    "correct_in_frozen_log": 83
+  },
+  "differences": []
+}

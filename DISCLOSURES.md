@@ -95,6 +95,11 @@ datasets and services. This file is updated in the same commit that adds each on
   my request. It makes no model calls and adds no dependency (it uses the OpenAI SDK and FastAPI's
   TestClient, already installed). The result is reported as it came out; nothing frozen changed.
 
+- The streaming and compare measurement (8 Dec 2026: `bench/stream_check.py` and its result file)
+  was written and run by Claude Code at my request. It makes no model calls and adds no
+  dependency. One rule was corrected before the result was kept: calculator steps are reported
+  only when they end, by design, so they are not required to send a start event.
+
 - The second follow-up rewrite prompt, the "couldn't tell what ... refers to" label and the
   follow-up check (8 Dec 2026: `app/analyzer/prompts.py`, `app/conversation.py`, the Playground
   line, `bench/followups.jsonl`, `bench/followup_check.py`) were written by Claude Code from the

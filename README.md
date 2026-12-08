@@ -30,10 +30,13 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
   (`bench/results/estimate_check.json`).
 >   Also added 7 Dec, **built and measured, then switched off:** a number check that steps up
 >   when an answer's figure appears in no source (see [Limitations](#limitations)).
->   Also added 7 Dec, **built, not yet measured:** a side-by-side compare in the Playground that
+>   Also added 7 Dec, **built and measured (8 Dec):** a side-by-side compare in the Playground that
 >   asks the same question of the large model + handbook too (`POST /v1/route` with
 >   `mode: "fixed_L_rag"`) and shows both answers, costs (estimated) and times (measured). It is
->   one question at a time, ungraded; the 90-question comparison stays the benchmark's.
+>   one question at a time, ungraded; the 90-question comparison stays the benchmark's. Measured
+>   on 8 Dec from the cache (no model calls): on the 90 test questions it gave the frozen
+>   large-model + handbook run's answer, model and cost 90 of 90 times (83 of 90 right, as in the
+>   log; `bench/results/stream_check.json`, measured).
 >   Also added 7 Dec, **built, not yet measured:** image questions. One PNG, JPEG or WebP picture
 >   (up to 2 MB) goes with a question; only the large model reads pictures, so it answers, and the
 >   second-model check sees the picture too. The benchmark has no image questions, and the
@@ -47,11 +50,15 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   the transcript then goes through every step a typed question does. The transcript is shown
 >   above the answer, and the graph starts with "Listened to the question". `POST /v1/route` takes
 >   `audio_b64`; the OpenAI-compatible endpoint takes typed questions only.
->   Added 8 Dec, **built, not yet measured:** live streaming. The Playground asks through
+>   Added 8 Dec, **built and measured:** live streaming. The Playground asks through
 >   `POST /v1/route/stream` (server-sent events), so the graph is drawn while the question is
 >   answered: each step appears as it starts and turns done as it ends, under a "LIVE" tag, and the
 >   finished trace can be replayed as before. `stream=true` on the OpenAI-compatible endpoint now
->   works too. The answer itself arrives whole, not word by word.
+>   works too. The answer itself arrives whole, not word by word. Measured from the cache on the
+>   90 test questions at all three preferences (no model calls): the live graph gave the same
+>   answer, model, step-ups and cost as the benchmark pipeline and streamed every step of the saved
+>   trace 270 of 270 times, and `stream=true` read with the OpenAI SDK matched 270 of 270, text and
+>   usage included (`bench/results/stream_check.json`, measured).
 >   Added 8 Dec, **built, not yet measured:** follow-up questions. A request with earlier messages
 >   (`history` on `/v1/route`, or the earlier user and assistant messages on the OpenAI-compatible
 >   endpoint) first has its last message rewritten by the small model as a standalone question
@@ -325,6 +332,7 @@ python bench/number_check.py trial                         # 7 Dec: number check
 python bench/number_check.py estimate                      # its two runs: cache misses and projected spend (no calls)
 python bench/number_check.py run break_it                  # live, spends credit: break-it with the check on (also: run balanced)
 python bench/estimate_check.py                             # 7 Dec: how well the savings estimate sorts the 90 test questions (no model calls)
+python bench/stream_check.py                               # 8 Dec: live graph, stream=true and the compare on the 90 test questions (no model calls)
 python bench/endpoint_check.py                             # 8 Dec: the 90 test questions through /v1/chat/completions with the OpenAI SDK (no model calls)
 python bench/analyze.py --refresh-pitch                    # 8 Dec: rewrite pitch_numbers.md from the committed results.json (untouched)
 python bench/followup_check.py estimate                    # 8 Dec: the follow-up rewrite check's projected cost (no calls)
