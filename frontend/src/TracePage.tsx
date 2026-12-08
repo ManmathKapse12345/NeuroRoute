@@ -167,7 +167,7 @@ function TraceView({ trace }: { trace: Trace }) {
       </div>
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(20rem,0.85fr)]">
-        <Panel id="trace-replay" className="xl:sticky xl:bottom-5 xl:self-end" title="Trace replay" note="Click a node to inspect its recorded inputs, outputs, and timings.">
+        <Panel id="trace-replay" className="xl:sticky xl:top-20 xl:self-start" title="Trace replay" note="Click a node to inspect its recorded inputs, outputs, and timings.">
           <div className="h-[28rem] min-w-0">
             <Suspense fallback={<p className="px-4 py-2 text-sm text-slate-500">Loading the graph…</p>}><GraphReplay key={trace.id} trace={trace} selectedId={selectedId} onNodeClick={setSelectedId} /></Suspense>
           </div>
