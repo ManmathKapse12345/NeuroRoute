@@ -1,0 +1,20 @@
+{"id": "web-s01", "query": "Who won the most recent Cricket World Cup?", "should_search": true}
+{"id": "web-s02", "query": "What is the current repo rate set by the Reserve Bank of India?", "should_search": true}
+{"id": "web-s03", "query": "What is today's price of gold in India?", "should_search": true}
+{"id": "web-s04", "query": "Who is the current CEO of Infosys?", "should_search": true}
+{"id": "web-s05", "query": "What is the latest LTS version of Node.js?", "should_search": true}
+{"id": "web-s06", "query": "What was India's GDP growth in the most recent quarter?", "should_search": true}
+{"id": "web-s07", "query": "Who is the current Chief Justice of India?", "should_search": true}
+{"id": "web-s08", "query": "What is the newest iPhone model?", "should_search": true}
+{"id": "web-s09", "query": "Is there any news about the monsoon in Kerala this week?", "should_search": true}
+{"id": "web-s10", "query": "What is the population of India right now?", "should_search": true}
+{"id": "web-s11", "query": "Who won the 2026 FIFA World Cup?", "should_search": true}
+{"id": "web-s12", "query": "What is the current US dollar to rupee exchange rate?", "should_search": true}
+{"id": "web-n01", "query": "What's the latest price of the Acme Cloud Pro plan?", "should_search": false}
+{"id": "web-n02", "query": "Has Acme Cloud opened any new regions in 2026?", "should_search": false}
+{"id": "web-n03", "query": "What is Acme Cloud's current uptime SLA for Business?", "should_search": false}
+{"id": "web-n04", "query": "What is the boiling point of water at sea level?", "should_search": false}
+{"id": "web-n05", "query": "Who wrote Hamlet?", "should_search": false}
+{"id": "web-n06", "query": "What does HTTP stand for?", "should_search": false}
+{"id": "web-n07", "query": "How many days are in a leap year?", "should_search": false}
+{"id": "web-n08", "query": "What is photosynthesis?", "should_search": false}
