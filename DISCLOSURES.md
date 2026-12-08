@@ -90,6 +90,11 @@ datasets and services. This file is updated in the same commit that adds each on
   written by Claude Code from the plan I approved on 8 Dec 2026. It adds no dependency: FastAPI's
   StreamingResponse and the browser's fetch stream.
 
+- The endpoint measurement (8 Dec 2026: `bench/endpoint_check.py`, its result file, the
+  pitch-numbers row and `bench/analyze.py --refresh-pitch`) was written and run by Claude Code at
+  my request. It makes no model calls and adds no dependency (it uses the OpenAI SDK and FastAPI's
+  TestClient, already installed). The result is reported as it came out; nothing frozen changed.
+
 - A judge-style review of the project (5 Dec 2026) was run by Claude Code at my request. The two
   fixes I approved from it were written by Claude Code: the added comparisons in `results.json`
   (`bench/analyze.py --add-checks`, no new model calls), the medium-model and second-model sections

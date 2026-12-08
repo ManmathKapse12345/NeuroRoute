@@ -70,6 +70,7 @@ RESULTS_DIR = REPO / "bench" / "results"
 RESULTS_FILE = RESULTS_DIR / "results.json"
 PITCH_FILE = RESULTS_DIR / "pitch_numbers.md"
 BREAK_FILE = RESULTS_DIR / "break_it.json"  # written by bench/break_it.py; only read here
+ENDPOINT_FILE = RESULTS_DIR / "endpoint_check.json"  # bench/endpoint_check.py; only read here
 CALIBRATION_FILE = RESULTS_DIR / "calibration.json"
 # The API is deployed from backend/ alone: GET /v1/benchmark serves this byte-identical copy.
 API_COPY = REPO / "backend" / "data" / "results.json"
@@ -881,6 +882,23 @@ def _break_row(report: dict[str, Any], row: Any) -> None:
     )
 
 
+def _endpoint_row(report: dict[str, Any], row: Any) -> None:
+    """F1 measured (added 8 Dec): the OpenAI-compatible endpoint against the benchmark's own code
+    path. Like the break-it row, it has its own file and is copied here, as measured."""
+    o = report["overall"]
+    low, _ = o["same_as_pipeline_wilson_95"]
+    row(
+        "One-line switch: test questions answered the same through the OpenAI SDK endpoint as by "
+        f"the benchmark pipeline, all three preferences (added {report['added']})",
+        f"{o['same_as_pipeline']} of {o['n']} (Wilson 95% lower bound {low:.1%}); "
+        f"{o['correct_via_endpoint']} of {o['n']} right through the endpoint, "
+        f"{o['correct_in_benchmark_log']} of {o['n']} in the benchmark logs",
+        report["label"].lower(),
+        f"bench/results/{ENDPOINT_FILE.name}: overall",
+        o["n"],
+    )
+
+
 # ---- Pitch numbers (blueprint 17) ------------------------------------------------------------
 
 
@@ -891,9 +909,13 @@ def _pct(x: dict[str, Any]) -> str:
     return text
 
 
-def pitch_numbers(results: dict[str, Any], break_it: dict[str, Any] | None = None) -> str:
+def pitch_numbers(
+    results: dict[str, Any],
+    break_it: dict[str, Any] | None = None,
+    endpoint: dict[str, Any] | None = None,
+) -> str:
     """Each headline number with its label, n, interval, results.json key and commit; the
-    break-it row, when its report is given, names its own file."""
+    break-it and endpoint rows, when their reports are given, name their own files."""
     c = results["configs"]
     commit = (results["frozen"] or results["generated"])["commit"]
     n = results["questions"]
@@ -1026,6 +1048,8 @@ def pitch_numbers(results: dict[str, Any], break_it: dict[str, Any] | None = Non
         _check_rows(results, row)
     if break_it is not None:
         _break_row(break_it, row)
+    if endpoint is not None:
+        _endpoint_row(endpoint, row)
     lines += ["", "Notes:", *(f"- {note}" for note in results["notes"]), ""]
     return "\n".join(lines)
 
@@ -1072,8 +1096,14 @@ def write(results: dict[str, Any]) -> None:
     text = json.dumps(results, indent=1, ensure_ascii=False, allow_nan=False) + "\n"
     for path in (RESULTS_FILE, API_COPY):
         path.write_text(text, encoding="utf-8", newline="\n")
-    report = json.loads(BREAK_FILE.read_text("utf-8")) if BREAK_FILE.exists() else None
-    PITCH_FILE.write_text(pitch_numbers(results, report), encoding="utf-8", newline="\n")
+    write_pitch(results)
+
+
+def write_pitch(results: dict[str, Any]) -> None:
+    """pitch_numbers.md from these results plus the reports that have their own files."""
+    reports = [json.loads(f.read_text("utf-8")) if f.exists() else None
+               for f in (BREAK_FILE, ENDPOINT_FILE)]  # fmt: skip
+    PITCH_FILE.write_text(pitch_numbers(results, *reports), encoding="utf-8", newline="\n")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1087,6 +1117,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--add-checks", action="store_true", help="add the 5 Dec checks to the frozen file"
     )
+    parser.add_argument(
+        "--refresh-pitch",
+        action="store_true",
+        help="rewrite pitch_numbers.md from the committed results.json (which is not touched)",
+    )
     parser.add_argument("--per-day", type=int, help="questions a day (for --project)")
     parser.add_argument("--mix", help="easy:moderate:complex shares (for --project), no default")
     args = parser.parse_args(argv)
@@ -1098,6 +1133,11 @@ def main(argv: list[str] | None = None) -> int:
         results = json.loads(RESULTS_FILE.read_text("utf-8"))
         days = settings.policy.analysis.days_per_month
         print(projection(results, args.per_day, parse_mix(args.mix), days))
+        return 0
+
+    if args.refresh_pitch:  # added 8 Dec: a new report's row, without re-analysing anything
+        write_pitch(json.loads(RESULTS_FILE.read_text("utf-8")))
+        print(PITCH_FILE.read_text("utf-8"))
         return 0
 
     if args.add_ablation or args.add_checks:

@@ -12,8 +12,13 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   model) only when that score is low, within the request's budget. It ran on the 90 test
 >   questions at three preferences against four fixed setups, a shuffled control and an oracle. The
 >   results are frozen: see [Results](#results-frozen-4-dec-2026) and the UI's Benchmark page.
-> - **Built, not yet measured:** the OpenAI-compatible endpoint (`/v1/chat/completions`),
->   `/v1/route` with a full trace at `/v1/traces/{id}`, and the UI around them (see
+> - **Built and measured (added 8 Dec):** the one-line switch. All 90 test questions at all three
+>   preferences, sent with the official OpenAI Python SDK to `/v1/chat/completions` and answered
+>   from the logged model responses (no model calls), came back the same as the benchmark's own
+>   code path on 270 of 270: same final answer, answering model, step-ups and cost, with the SDK's
+>   message, token usage and headers matching the trace. 249 of 270 were right, as in the frozen
+>   logs (`bench/results/endpoint_check.json`, measured). See [Use it from an app](#use-it-from-an-app).
+> - **Built, not yet measured:** `/v1/route` with a full trace at `/v1/traces/{id}`, and the UI around them (see
 >   [The UI](#the-ui)), plus recorded runs of the example questions that replay when the live
 >   service can't answer. The Playground also offers one question from the held-out test split;
 >   it runs through the live API and returns a single rubric verdict linked to its trace. This is
@@ -212,6 +217,17 @@ bigger model can replace an answer already written, so it is not sent word by wo
 trace id is the chunks' id. Client-supplied tools get a 400 in OpenAI's error format. The public demo takes any API key and is protected by a limit of 10 requests a minute per
 IP, 4,000 characters per question and a daily spending cap.
 
+**Measured (added 8 Dec):** `python bench/endpoint_check.py` sends the 90 test questions at each
+preference through this endpoint with the official OpenAI Python SDK, in-process, with every outgoing
+request refused and model answers read from `bench/raw/calls.jsonl` (no key, no spend, about two
+minutes). It asks `pipeline.route()` the same question from the same cache and compares. Result:
+270 of 270 the same (Wilson 95% lower bound 98.6%), and 249 of 270 right, as in the benchmark logs.
+Against the frozen logs themselves 267 of 270 match; the other 3 differ the same way when the
+pipeline is replayed without the endpoint (the logged runs got a model error that the cache doesn't
+keep), so they are replay differences, not the endpoint's. Conditions: single-turn questions, web
+search off, the rate limit off and the spend cap raised for the one local client. Streaming,
+pictures and multi-turn requests are not part of this check.
+
 ## Example questions and recorded runs
 
 The Playground's example buttons come from [`backend/config/examples.yaml`](backend/config/examples.yaml)
@@ -292,6 +308,8 @@ python bench/number_check.py trial                         # 7 Dec: number check
 python bench/number_check.py estimate                      # its two runs: cache misses and projected spend (no calls)
 python bench/number_check.py run break_it                  # live, spends credit: break-it with the check on (also: run balanced)
 python bench/estimate_check.py                             # 7 Dec: how well the savings estimate sorts the 90 test questions (no model calls)
+python bench/endpoint_check.py                             # 8 Dec: the 90 test questions through /v1/chat/completions with the OpenAI SDK (no model calls)
+python bench/analyze.py --refresh-pitch                    # 8 Dec: rewrite pitch_numbers.md from the committed results.json (untouched)
 python scripts/make_demo_invoice.py                        # 7 Dec: redraws the made-up demo invoice (Pillow, dev only)
 ```
 
