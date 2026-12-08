@@ -648,6 +648,16 @@ function AnswerReceiptDisplay({
             Read as: <span className="text-slate-200">“{reply.question}”</span>
           </p>
         )}
+        {(() => {
+          // A follow-up whose rewrite came back unchanged although it seems to point back (8 Dec):
+          // say so, rather than let the answer look like it understood the conversation.
+          const unresolved = trace?.rounds[0]?.nodes.find((n) => n.type === 'rewrite' && n.summary.startsWith('couldn'))
+          return unresolved ? (
+            <p className="text-sm text-amber-700 dark:text-amber-300" title="The small model was asked to rewrite this follow-up as a standalone question and returned it unchanged. A word in it seems to point back to an earlier message, so the answer may not know what it refers to.">
+              Not sure what this refers to: {unresolved.summary.replace(', so the message was answered as sent', '')}. Try naming it in the question.
+            </p>
+          ) : null
+        })()}
         {reply.transcript && (
           <p className="text-sm text-slate-400">
             Heard: <span className="text-slate-200">“{reply.transcript}”</span>

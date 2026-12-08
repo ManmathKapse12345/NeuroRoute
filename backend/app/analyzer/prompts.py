@@ -27,10 +27,34 @@ ANALYZER_REPAIR = (
 
 # Follow-up questions (added 2026-12-08, app/conversation.py). A new prompt with its own cache
 # keys: the analyzer prompts above, and every key made from them, are unchanged.
+# Second version, same day: the first ("If the last message already stands on its own, return it
+# unchanged", with no word about pronouns) came back unchanged on every real follow-up in the
+# local traces, so "his son" was answered without knowing whose. This one says what to replace
+# and gives two examples, which are not in bench/followups.jsonl (the measurement set).
 REWRITE_SYSTEM = """\
-You turn the last message of a customer-support conversation into one standalone question.
-Use the earlier messages only to fill in what the last message leaves out: the product, plan, \
-numbers, names or topic it refers to. Keep the customer's wording, intent and every detail they \
-gave; add nothing they did not say or clearly mean, and do not answer the question.
-If the last message already stands on its own, return it unchanged.
-Output only the standalone question, on one line, with no quotes or labels."""
+You turn the last message of a conversation into one standalone question that someone who never \
+saw the conversation could understand and answer.
+Replace every word in the last message that points back to the earlier messages (he, she, his, \
+her, it, its, they, them, their, this, that, these, those, there, "which one", "and ...?", \
+"what about ...?") with the person, product, plan, place, number or topic it refers to. Carry \
+over any detail from the earlier messages that the question needs, such as the plan or the \
+numbers. Keep the customer's wording, intent and every detail they gave; add nothing else, and \
+do not answer the question.
+Return the last message unchanged only if nothing in it points back to the earlier messages.
+Output only the standalone question, on one line, with no quotes or labels.
+
+Example 1
+CONVERSATION:
+Customer: Who wrote Pride and Prejudice?
+Assistant: Jane Austen wrote it; it was published in 1813.
+LAST MESSAGE:
+where was she born?
+Standalone question: Where was Jane Austen born?
+
+Example 2
+CONVERSATION:
+Customer: Does Acme Cloud have preview environments?
+Assistant: Yes, every pull request gets its own preview environment.
+LAST MESSAGE:
+do they cost extra?
+Standalone question: Do Acme Cloud preview environments cost extra?"""

@@ -60,7 +60,13 @@ It escalates when its confidence score is below a bar, and shows a receipt for e
 >   through every step a single question does. The graph starts with "Read the conversation", the
 >   answer shows "Read as ...", and the receipt's large-model + handbook estimate prices the whole
 >   conversation, as Priya's app sends it today (estimated). A request without earlier messages
->   takes exactly the old path, so the frozen results are unchanged.
+>   takes exactly the old path, so the frozen results are unchanged. Measured the same day
+>   (`bench/results/followup_check.json`, 16 conversations written beforehand): the rewrite named
+>   what 11 of 12 follow-ups pointed back to and kept 4 of 4 standalone questions unchanged, with
+>   the first prompt and with the second alike. A follow-up that changes one detail of an earlier
+>   question ("and what if I had been on an annual plan?") is often not carried over (seen in
+>   local tries, not measured); when the rewrite comes back unchanged but still says "his", "it"
+>   or "and ...", the graph and answer say it couldn't tell what that refers to.
 > - **Next:** a check that catches wrong numbers without stopping right answers (the break-it
 >   test caught 0 of 90 corrupted answers; the number check caught 45 but cost more on real
 >   questions), and measuring the endpoint and the UI on real traffic.
@@ -321,6 +327,8 @@ python bench/number_check.py run break_it                  # live, spends credit
 python bench/estimate_check.py                             # 7 Dec: how well the savings estimate sorts the 90 test questions (no model calls)
 python bench/endpoint_check.py                             # 8 Dec: the 90 test questions through /v1/chat/completions with the OpenAI SDK (no model calls)
 python bench/analyze.py --refresh-pitch                    # 8 Dec: rewrite pitch_numbers.md from the committed results.json (untouched)
+python bench/followup_check.py estimate                    # 8 Dec: the follow-up rewrite check's projected cost (no calls)
+python bench/followup_check.py run                         # live, spends credit (about $0.01): both rewrite prompts on bench/followups.jsonl
 python scripts/make_demo_invoice.py                        # 7 Dec: redraws the made-up demo invoice (Pillow, dev only)
 ```
 
@@ -355,7 +363,9 @@ rate limits are in [`backend/config/tiers.yaml`](backend/config/tiers.yaml).
 
 - **Follow-ups are rewritten, not remembered.** With earlier messages, the small model first
   rewrites the last one as a standalone question, and only that question is answered; the answer
-  model never sees the conversation. How often the rewrite keeps the meaning is not measured, the
+  model never sees the conversation. The rewrite was measured on 16 short conversations only
+  (11 of 12 follow-ups resolved, 4 of 4 standalone questions kept, MEASURED, a word-match check);
+  a follow-up that changes one detail of an earlier question is often not carried over, the
   benchmark is single-turn, and the confidence model never saw a rewritten question
   (UNVERIFIED). The rewrite is shown ("Read as ...") so a wrong one can be spotted. Only the newest
   6 earlier messages (up to 4,000 characters) are read. Earlier messages are never stored. In

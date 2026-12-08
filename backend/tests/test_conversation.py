@@ -181,3 +181,58 @@ def test_the_route_api_returns_the_question_it_answered(make_api, fake):
             "/v1/route", json={"query": "what is that exactly?", "history": history}
         ).json()
     assert body["question"] == TWO_FA and body["asked_as"] == "what is that exactly?"
+
+
+# ---- Second version of the rewrite (added 2026-12-08, after "his son" came back unchanged) ----
+
+
+def test_the_prompt_says_to_replace_words_that_point_back():
+    assert "Replace every word in the last message that points back" in REWRITE_SYSTEM
+    assert "If the last message already stands on its own" not in REWRITE_SYSTEM
+    # Its examples are not in the measurement set (bench/followups.jsonl).
+    assert "Jane Austen" in REWRITE_SYSTEM and "preview environments" in REWRITE_SYSTEM
+
+
+@pytest.mark.parametrize(
+    ("query", "summary"),
+    [
+        ("What is his son's name?", "couldn't tell what “his” refers to"),
+        ("And Business?", "couldn't tell what “And” refers to"),
+        ("Which one can download invoices?", "couldn't tell what “Which one” refers to"),
+        ("How do I create an API key?", "the last message already stands on its own"),
+    ],
+)
+def test_an_unchanged_rewrite_is_labelled_by_what_it_may_point_back_to(query, summary):
+    assert conversation.unchanged_summary(query).startswith(summary)
+
+
+async def test_an_unresolved_follow_up_is_answered_as_sent_and_says_so(services, fake):
+    fake.add(OPENROUTER, ok(text="What is his son's name?"), ok(text=ANSWER))
+    request = RouteRequest(query="what is his son's name?", history=HISTORY)
+    trace = await answer(request, services, none())
+    assert trace is not None and trace.query == "What is his son's name?"
+    rewrite = trace.rounds[0].nodes[0]
+    assert rewrite.status == "ok"
+    assert rewrite.summary == (
+        "couldn't tell what “his” refers to, so the message was answered as sent"
+    )
+
+
+def test_the_follow_up_check_judges_by_its_word_lists():
+    from bench.followup_check import judge
+
+    item = {"must_contain": [["business"], ["storage"]], "must_not_contain": ["starter"]}
+    assert judge(item, "How much storage does the Business plan include?")
+    assert not judge(item, "How much storage does it include?")
+    assert not judge(item, "Business storage, compared with Starter?")
+    assert not judge(item, None)
+
+
+def test_the_committed_follow_up_result_matches_its_log():
+    from bench.followup_check import RAW_PATH, RESULTS_PATH, summarise
+
+    rows = [json.loads(x) for x in RAW_PATH.read_text("utf-8").splitlines() if x]
+    result = json.loads(RESULTS_PATH.read_text("utf-8"))
+    assert result["label"] == "MEASURED" and result["added"] == "2026-12-08"
+    assert result["by_prompt"] == summarise(rows)
+    assert len(rows) == 32  # 16 conversations, both prompts

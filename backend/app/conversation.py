@@ -19,6 +19,7 @@ Why it is shaped this way:
 """
 
 import asyncio
+import re
 from dataclasses import dataclass
 
 import openai
@@ -32,6 +33,15 @@ from app.settings import ConversationPolicy
 
 NODE_ID = "r0.rewrite"
 _SPEAKERS = {"user": "Customer", "assistant": "Assistant"}
+# Words that usually point back to an earlier message (added 2026-12-08, second version). Only
+# used to label a rewrite that came back unchanged, so the trace doesn't call "what is his son's
+# name?" a question that stands on its own. A rule, not a model judgement; it can be wrong both
+# ways ("it" in "is it possible to ..." points nowhere), so the label says "may".
+POINTS_BACK = re.compile(
+    r"\b(he|him|his|she|her|hers|they|them|their|theirs|it|its|this|that|these|those|there|"
+    r"which one)\b|^\s*(and|what about|how about)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -65,6 +75,23 @@ def prompt(query: str, history: list[Turn]) -> list[dict[str, str]]:
         {"role": "system", "content": REWRITE_SYSTEM},
         {"role": "user", "content": text},
     ]
+
+
+def _same(a: str, b: str) -> bool:
+    """Equal apart from case, spacing and the closing punctuation."""
+    return (
+        " ".join(a.split()).rstrip("?.! ").casefold()
+        == " ".join(b.split()).rstrip("?.! ").casefold()
+    )
+
+
+def unchanged_summary(query: str) -> str:
+    """What the trace says when the rewrite returned the message as it was."""
+    found = POINTS_BACK.search(query)
+    if found is None:
+        return "the last message already stands on its own"
+    word = found.group(0).strip()
+    return f"couldn't tell what “{word}” refers to, so the message was answered as sent"
 
 
 def clean(text: str) -> str | None:
@@ -116,8 +143,8 @@ async def rewrite(
     if question is None:
         question = query
         summary = "kept the last message as it was sent"
-    elif question == " ".join(query.split()):
-        summary = "the last message already stands on its own"
+    elif _same(question, query):
+        summary = unchanged_summary(query)
     else:
         summary = f"read as: {question}"
     record = make_record(

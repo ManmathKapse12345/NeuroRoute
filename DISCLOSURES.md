@@ -95,6 +95,14 @@ datasets and services. This file is updated in the same commit that adds each on
   my request. It makes no model calls and adds no dependency (it uses the OpenAI SDK and FastAPI's
   TestClient, already installed). The result is reported as it came out; nothing frozen changed.
 
+- The second follow-up rewrite prompt, the "couldn't tell what ... refers to" label and the
+  follow-up check (8 Dec 2026: `app/analyzer/prompts.py`, `app/conversation.py`, the Playground
+  line, `bench/followups.jsonl`, `bench/followup_check.py`) were written by Claude Code from the
+  plan I approved on 8 Dec 2026, after "what is his son's name?" came back unchanged. The 16
+  conversations were written and committed before the prompt changed. Claude Code ran the check
+  with my approval (about $0.002, plus about $0.003 of local tries on my own conversations). The
+  result is reported as it came out: the two prompts scored the same on it.
+
 - A judge-style review of the project (5 Dec 2026) was run by Claude Code at my request. The two
   fixes I approved from it were written by Claude Code: the added comparisons in `results.json`
   (`bench/analyze.py --add-checks`, no new model calls), the medium-model and second-model sections
