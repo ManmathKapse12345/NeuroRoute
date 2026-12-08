@@ -72,23 +72,22 @@ export default function EvidenceTable() {
         <span className="text-xs text-slate-400">Checked 7–8 Dec, after the freeze; each from its own script and log</span>
       </div>
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+        <table className="w-full border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-slate-800 text-xs text-slate-400">
               <th scope="col" className="py-2 pr-3 font-medium">Feature</th>
-              <th scope="col" className="py-2 pr-3 font-medium">Result</th>
-              <th scope="col" className="py-2 font-medium">Source</th>
+              <th scope="col" className="py-2 font-medium">Result and source</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800 tabular-nums">
             {ROWS.map((row) => (
               <tr key={row.claim}>
                 <th scope="row" className="py-2.5 pr-3 align-top font-medium text-slate-100">{row.claim}</th>
-                <td className="py-2.5 pr-3 align-top text-slate-300">
+                <td className="py-2.5 align-top text-slate-300">
                   {row.result}<LabelTag label="measured" />
                   {row.note && <div className="text-xs text-slate-400">{row.note}</div>}
+                  <div className="break-all font-mono text-[11px] text-slate-400">bench/results/{row.source}</div>
                 </td>
-                <td className="py-2.5 align-top font-mono text-xs text-slate-400">bench/results/{row.source}</td>
               </tr>
             ))}
           </tbody>

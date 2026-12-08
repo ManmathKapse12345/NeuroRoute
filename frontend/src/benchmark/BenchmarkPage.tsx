@@ -1,11 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { fetchBenchmark } from '../api.ts'
 import {
   inr,
-  inrRange,
   istTime,
   pct,
-  pctRange,
   points,
   SCHEMA,
   seconds,
@@ -18,7 +16,7 @@ import CostAccuracyChart from './CostAccuracyChart.tsx'
 import ProofPanel from './ProofPanel.tsx'
 import EvidenceTable from './EvidenceTable.tsx'
 import { MediumComparison, SafetyNetEvidence } from '../Checks.tsx'
-import { PageHeading, StatTile } from '../ui.tsx'
+import { PageHeading } from '../ui.tsx'
 import { ChartCard, LabelTag, LabelsContext, Term } from './parts.tsx'
 import ReliabilityChart from './ReliabilityChart.tsx'
 import TauCurveChart from './TauCurveChart.tsx'
@@ -85,21 +83,22 @@ export default function BenchmarkPage() {
   return (
     <LabelsContext.Provider value={results.labels}>
       <div className="flex flex-col gap-6">
-        <PageHeading
-          title="Evidence from the benchmark"
-          subtitle="A reproducible comparison of answer quality, cost, and reliability on the same held-out questions."
-        />
-        <p className="-mt-4 text-sm"><a href="#method-heading" className="text-accent underline underline-offset-2">How we tested ↗</a></p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <PageHeading
+            title="Benchmark & Proof"
+            subtitle={`Held-out test split (${results.questions} support questions the router never saw). Every number carries its label.`}
+          />
+          <p className="font-mono text-xs text-slate-400">Dataset sha256 {results.dataset_sha256.slice(0, 12)} · reproducible from bench/raw/ · <a href="#method-heading" className="text-accent underline underline-offset-2">how we tested</a></p>
+        </div>
         {results.partial && (
           <p className="rounded-lg border border-amber-400 px-4 py-2 text-sm">
             Partial results: not every test question has been run yet. These are not the final numbers.
           </p>
         )}
-        <StatRow base={base} after={neuroroute} />
-        <BeforeAfter base={base} after={neuroroute} questions={results.questions} />
+        <HeadlineCards base={base} after={neuroroute} results={results} />
 
         <div className="grid gap-5">
-        <ChartCard
+        <div className="min-w-0"><ChartCard
           id="scatter-heading"
           title="Cost and accuracy of every setup"
           caption={
@@ -121,7 +120,20 @@ export default function BenchmarkPage() {
           }
         >
           <CostAccuracyChart results={results} />
-        </ChartCard>
+        </ChartCard></div>
+        <div className="min-w-0"><ChartCard
+          id="reliability-heading"
+          title="Confidence calibration"
+          caption={<>When NeuroRoute gives a high score, is it right? Scores against observed correctness on the held-out test questions.</>}
+        ><ReliabilityChart results={results} /></ChartCard></div>
+        </div>
+
+        <div className="grid gap-5 xl:grid-cols-2 xl:items-start">
+          <ProofPanel />
+          <EvidenceTable />
+        </div>
+
+        <div className="grid gap-5">
 
         <ChartCard
           id="tau-heading"
@@ -134,18 +146,9 @@ export default function BenchmarkPage() {
 
         <details className="panel">
           <summary className="card-title cursor-pointer">Additional comparisons and calibration detail</summary>
-          <div className="mt-4 grid gap-5"><MediumComparison /><SafetyNetEvidence />
-            <div><ChartCard
-          id="reliability-heading"
-          title="When NeuroRoute gives a high score, is it right?"
-          caption={<>Confidence scores are compared with observed correctness on held-out test questions. This reliability diagram is separate from the calibration curve above.</>}
-        ><ReliabilityChart results={results} /></ChartCard></div>
-          </div>
+          <div className="mt-4 grid gap-5"><MediumComparison /><SafetyNetEvidence /></div>
         </details>
 
-        <ProofPanel />
-
-        <EvidenceTable />
 
         <Method results={results} />
       </div>
@@ -153,38 +156,50 @@ export default function BenchmarkPage() {
   )
 }
 
-const TIER_ROWS = [
-  { tier: 'S', word: 'Small', color: 'var(--tier-s)' },
-  { tier: 'M', word: 'Medium', color: 'var(--tier-m)' },
-  { tier: 'L', word: 'Large', color: 'var(--tier-l)' },
-] as const
-
-/** Headline tiles: values read from results.json as they are; the bar widths are the tier shares. */
-function StatRow({ base, after }: { base: Config; after: Config }) {
-  const vsBase = (n: Num, show: (v: number | null) => string) => <>Large model + handbook: {show(n.value)}</>
+/** The two headline cards of the Stitch Benchmark & Proof screen (8 Dec): today's pipeline, then
+ * NeuroRoute. Every value is read from results.json as it is, with its label. */
+function HeadlineCards({ base, after, results }: { base: Config; after: Config; results: BenchmarkResults }) {
+  const ratio = after.vs_baseline?.cost_ratio
+  const shuffled = results.neuroroute_vs_shuffled
+  const auroc = results.calibration.held_out_test.auroc
   return (
-    <section aria-label="Headline results for NeuroRoute, balanced" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-      <StatTile label="Answered correctly" value={pct(after.accuracy.value)} tag={<LabelTag label={after.accuracy.label} />} foot={vsBase(base.accuracy, pct)} />
-      <StatTile label="Cost per 1,000 questions" value={inr(after.inr_per_1k.value)} tag={<LabelTag label={after.inr_per_1k.label} />} foot={vsBase(base.inr_per_1k, inr)} />
-      <StatTile
-        label={<Term tip="Escalation rate: the share of test questions where NeuroRoute moved to a bigger model or added a step after its first answer">Stepped up when unsure</Term>}
-        value={pct(after.rates.escalation.value)}
-        tag={<LabelTag label={after.rates.escalation.label} />}
-        foot={`of ${after.n} test questions`}
-      />
-      <StatTile label={<Term tip="Tier mix: which model size gave the final answer">Final answer by model size</Term>}>
-        <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-slate-800" aria-hidden="true">
-          {TIER_ROWS.map(({ tier, color }) => <span key={tier} style={{ width: `${(after.tier_mix[tier].value ?? 0) * 100}%`, background: color }} />)}
+    <section aria-label="Today's pipeline against NeuroRoute" className="grid gap-5 xl:grid-cols-12">
+      <div className="panel xl:col-span-5">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="card-title">{base.name}</h2>
+          <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] tracking-wide text-slate-300">BASELINE</span>
         </div>
-        <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          {TIER_ROWS.map(({ tier, word, color }) => <li key={tier} className="flex items-center gap-2">
-            <span aria-hidden="true" className="size-2 rounded-full" style={{ background: color }} />{word}
-            <span className="tabular-nums text-slate-400">{pct(after.tier_mix[tier].value)}</span>
-          </li>)}
-        </ul>
-        <p className="mt-2 text-xs text-slate-400"><LabelTag label={after.tier_mix.S.label} /></p>
-      </StatTile>
+        <dl className="mt-6 grid grid-cols-3 gap-4">
+          <Metric name="Accuracy" n={base.accuracy} value={pct(base.accuracy.value)} />
+          <Metric name="₹ / 1,000" n={base.inr_per_1k} value={inr(base.inr_per_1k.value)} />
+          <Metric name="Slowest 5%" n={base.latency_ms.p95} value={seconds(base.latency_ms.p95.value)} />
+        </dl>
+      </div>
+      <div className="panel border-accent/60 xl:col-span-7" style={{ borderWidth: 2 }}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 className="card-title flex flex-wrap items-center gap-2">{after.name}
+            {ratio && ratio.value !== null && <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-normal text-accent">{ratio.value.toFixed(2)}× the cost{ratio.ci95 ? ` (95% CI ${ratio.ci95[0].toFixed(2)} to ${ratio.ci95[1].toFixed(2)})` : ''}</span>}
+          </h2>
+          {ratio && <LabelTag label={ratio.label} />}
+        </div>
+        <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <Metric name="Accuracy" n={after.accuracy} value={pct(after.accuracy.value)} accent foot={`${points(shuffled.value)} vs shuffled control`} />
+          <Metric name="₹ / 1,000" n={after.inr_per_1k} value={inr(after.inr_per_1k.value)} accent foot={`vs ${inr(base.inr_per_1k.value)} today`} />
+          <Metric name="Stepped up" n={after.rates.escalation} value={pct(after.rates.escalation.value)} foot={auroc ? `confidence AUROC ${auroc.toFixed(3)}` : undefined} />
+          <Metric name="Slowest 5%" n={after.latency_ms.p95} value={seconds(after.latency_ms.p95.value)} warn foot={`vs ${seconds(base.latency_ms.p95.value)} today`} />
+        </dl>
+      </div>
     </section>
+  )
+}
+
+function Metric({ name, n, value, foot, accent, warn }: { name: string; n: Num; value: string; foot?: string; accent?: boolean; warn?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-slate-400">{name}<LabelTag label={n.label} /></dt>
+      <dd className={`mt-1 font-display text-[1.75rem] leading-tight font-bold tabular-nums ${accent ? 'text-accent' : warn ? 'text-[var(--tier-m)]' : 'text-slate-50'}`}>{value}</dd>
+      {foot && <dd className="mt-0.5 text-xs text-slate-400">{foot}</dd>}
+    </div>
   )
 }
 
@@ -192,120 +207,6 @@ function rangeText(n: Num): string {
   return n.ci95 ? ` (likely ${points(n.ci95[0])} to ${points(n.ci95[1])})` : ''
 }
 
-type Row = { what: ReactNode; get: (c: Config) => Num; show: (n: Num) => ReactNode }
-
-const ROWS: Row[] = [
-  {
-    what: 'Answered correctly',
-    get: (c) => c.accuracy,
-    show: (n) => (
-      <>
-        {pct(n.value)} {n.ci95 && <Small>likely {pctRange(n.ci95)}</Small>}
-      </>
-    ),
-  },
-  {
-    what: 'Cost per 1,000 questions',
-    get: (c) => c.inr_per_1k,
-    show: (n) => (
-      <>
-        {inr(n.value)} {n.ci95 && <Small>likely {inrRange(n.ci95)}</Small>}
-      </>
-    ),
-  },
-  {
-    what: <Term tip="Median latency on the virtual clock: each model call at its first live speed">Typical answer took</Term>,
-    get: (c) => c.latency_ms.p50,
-    show: (n) => seconds(n.value),
-  },
-  {
-    what: <Term tip="P95 latency on the virtual clock: 95% of answers were faster">Slowest 1 in 20 took</Term>,
-    get: (c) => c.latency_ms.p95,
-    show: (n) => seconds(n.value),
-  },
-]
-
-function Small({ children }: { children: ReactNode }) {
-  return <span className="block text-xs font-normal text-slate-400">{children}</span>
-}
-
-function BeforeAfter({ base, after, questions }: { base: Config; after: Config; questions: number }) {
-  const vs = after.vs_baseline
-  return (
-    <section aria-labelledby="card-heading" className="panel">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="card-heading" className="card-title">Two approaches, one test set</h2>
-        <p className="text-xs text-slate-500">{questions} questions <LabelTag label="measured" /></p>
-      </div>
-      <div className="mt-4 grid items-stretch gap-3 lg:grid-cols-[1fr_auto_1fr]">
-        {[after, base].map((config, index) => <article key={config.name} className={`rounded-xl border p-4 ${index === 0 ? 'border-accent/60 bg-accent/5 lg:order-1' : 'border-violet-accent/40 bg-violet-accent/5 lg:order-3'}`}>
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{index === 0 ? 'Adaptive routing' : 'Fixed baseline'}</p>
-          <h3 className="mt-1 text-base font-semibold">{index === 0 ? 'NeuroRoute · balanced' : 'Fixed large model + handbook'}</h3>
-          <p className="mt-1 min-h-10 text-xs text-slate-500">{index === 0 ? 'Chooses model size and checks from the request and confidence score.' : 'One large model with the handbook for every question.'}</p>
-          <div className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-700/50 pt-3">
-            <div><p className="text-xs text-slate-500">Accuracy</p><p className="mt-1 text-xl font-semibold tabular-nums">{pct(config.accuracy.value)} <LabelTag label={config.accuracy.label} /></p></div>
-            <div><p className="text-xs text-slate-500">₹ / 1,000 questions</p><p className="mt-1 text-xl font-semibold tabular-nums">{inr(config.inr_per_1k.value)} <LabelTag label={config.inr_per_1k.label} /></p></div>
-          </div>
-        </article>)}
-        <span aria-hidden="true" className="hidden self-center text-sm font-bold text-slate-500 lg:order-2 lg:block">VS</span>
-      </div>
-      <details className="mt-3 rounded-lg border px-3 border-slate-800">
-      <summary className="cursor-pointer py-2 text-xs font-medium text-slate-500">More metrics: latency, tier mix, and paired result</summary>
-      <div className="overflow-x-auto pb-3">
-        <table className="w-full table-fixed text-sm break-words">
-          <thead>
-            <tr className="text-left align-bottom">
-              <th className="w-[34%] py-2 pr-2 font-normal sm:w-1/3 text-slate-400" />
-              <th className="py-2 pr-2">
-                <span className="block text-xs font-normal uppercase text-slate-400">Before</span>
-                {base.name}
-              </th>
-              <th className="py-2">
-                <span className="block text-xs font-normal uppercase text-slate-400">After</span>
-                {after.name}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {ROWS.map((row, i) => {
-              const before = row.get(base)
-              const now = row.get(after)
-              return (
-                <tr key={i} className="border-t align-top border-slate-800">
-                  <th scope="row" className="py-2 pr-3 text-left font-normal text-slate-300">
-                    {row.what}
-                    <LabelTag label={now.label} />
-                  </th>
-                  <td className="py-2 pr-2 text-base font-semibold sm:text-xl">{row.show(before)}</td>
-                  <td className="py-2 text-base font-semibold sm:text-xl">{row.show(now)}</td>
-                </tr>
-              )
-            })}
-            <tr className="border-t border-slate-800">
-              <th scope="row" className="py-2 pr-3 text-left font-normal text-slate-300">
-                Test questions
-              </th>
-              <td className="py-2 pr-3">{base.n}</td>
-              <td className="py-2">{after.n}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      {vs && (
-        <p className="mt-3 text-sm text-slate-200">
-          Question by question (<Term tip="Paired: both setups answered the same questions, and the bootstrap resamples them together">paired</Term>):
-          accuracy changed by <strong>{points(vs.accuracy_diff.value)}</strong>
-          {rangeText(vs.accuracy_diff)}
-          <LabelTag label={vs.accuracy_diff.label} />, and NeuroRoute cost <strong>{pct(vs.cost_ratio.value)}</strong> of
-          what the setup before it cost
-          {vs.cost_ratio.ci95 && ` (likely ${pctRange(vs.cost_ratio.ci95)})`}
-          <LabelTag label={vs.cost_ratio.label} />.
-        </p>
-      )}
-      </details>
-    </section>
-  )
-}
 
 function Method({ results }: { results: BenchmarkResults }) {
   const { frozen, generated, bootstrap } = results
