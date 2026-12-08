@@ -105,6 +105,13 @@ export default function Playground() {
   // The conversation so far (added 8 Dec): each answered question and its answer. A new question
   // is sent with them, so a follow-up like "and with GST?" can be read on its own.
   const [thread, setThread] = useState<Turn[]>([])
+  // The chat scrolls inside its own panel; each new message, answer or comparison scrolls it to
+  // the newest one (8 Dec).
+  const chatRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = chatRef.current
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }, [thread.length, reply, loading, fixedView])
 
   // Load examples and handle URL parameter on mount
   useEffect(() => {
@@ -445,7 +452,7 @@ export default function Playground() {
         {/* Layout from the Stitch Playground (8 Dec): the support chat on the left, the live graph
             and the receipt on the right; stacked below xl. */}
         <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start">
-        <section id="question" aria-labelledby="chat-title" className="panel question-composer flex min-w-0 flex-col">
+        <section id="question" aria-labelledby="chat-title" className="panel question-composer flex h-[calc(100dvh-6rem)] min-h-[36rem] min-w-0 flex-col xl:sticky xl:top-[4.5rem]">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
               <h2 id="chat-title" className="card-title">Acme Cloud support</h2>
@@ -454,7 +461,7 @@ export default function Playground() {
             <label title={thread.length > 0 ? 'Compare works on single questions: start a new conversation to use it.' : "Also asks the large model + handbook, Priya's pipeline today, and shows both answers side by side. Costs one more large-model call."} className={`flex min-h-10 items-center gap-2 rounded-full border border-slate-700 px-3 text-xs font-medium text-slate-200 ${breakIt || thread.length > 0 ? 'opacity-50' : ''}`}><input type="checkbox" checked={compare && !breakIt && thread.length === 0} disabled={breakIt || thread.length > 0} onChange={(e) => setCompare(e.target.checked)} className="accent-accent" /> Compare with large model + handbook</label>
           </div>
 
-          <div className="flex min-h-[18rem] flex-col gap-4 py-5" aria-live="polite">
+          <div ref={chatRef} tabIndex={0} aria-label="Conversation" className="-mx-2 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 py-5" aria-live="polite">
             {earlier.map((turn, i) => turn.role === 'user'
               ? <CustomerBubble key={i} text={turn.content} />
               : <p key={i} className="max-w-[90%] rounded-xl border border-slate-800 px-4 py-3 text-sm text-slate-300">{turn.content}</p>)}
@@ -463,11 +470,11 @@ export default function Playground() {
             {reply && <div className="min-w-0"><p className="mb-1.5 text-xs font-semibold text-slate-400">Acme Cloud Assistant (NeuroRoute)</p><AnswerReceiptDisplay part="answer" reply={reply} trace={trace} breakIt={breakIt} judgeResult={judgeResult} /></div>}
             {loading && !reply && question.trim() && <CustomerBubble text={question} />}
             {loading && <p role="status" className="text-sm text-slate-400">Answering… each step appears in the graph as it runs.</p>}
-            {!reply && !loading && <p className="text-sm text-slate-400">Ask a support question below, or pick an example.</p>}
+            {!reply && !loading && <p className="m-auto text-sm text-slate-400">Ask a support question below, or pick an example.</p>}
             {!preview && <CompareCard mine={trace} fixed={fixedView} />}
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-slate-800 pt-4">
+          <div className="flex shrink-0 flex-col gap-3 border-t border-slate-800 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button type="button" onClick={() => void handleJudgeQuestion()} disabled={loading} className="flex min-h-10 items-center gap-2 rounded-lg bg-accent/15 px-3 text-xs font-semibold text-accent hover:bg-accent/25">
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg>
@@ -479,9 +486,11 @@ export default function Playground() {
               </div>
             </div>
             {thread.length > 0 && <ConversationSoFar thread={thread} disabled={loading} onReset={() => { setThread([]); setQuestion('') }} />}
-            {examples.length > 0 && <div className="flex gap-2 overflow-x-auto pb-1">{examples.slice(0, 4).map((ex) => <button key={ex.id} type="button" onClick={() => handleExampleClick(ex)} disabled={loading} className="max-w-[18rem] shrink-0 truncate rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-accent hover:text-accent">{ex.question}</button>)}</div>}
-            <ImageAttach image={image} onChange={setImage} disabled={loading} maxBytes={MAX_IMAGE_BYTES} onSample={() => setQuestion(SAMPLE_INVOICE_QUESTION)} />
-            <AudioRecord audio={audio} onChange={(next) => { setAudio(next); if (next) setQuestion('') }} disabled={loading} />
+            {examples.length > 0 && <div className="flex gap-2 overflow-x-auto [scrollbar-width:thin]">{examples.slice(0, 4).map((ex) => <button key={ex.id} type="button" onClick={() => handleExampleClick(ex)} disabled={loading} className="max-w-[18rem] shrink-0 truncate rounded-full border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-accent hover:text-accent">{ex.question}</button>)}</div>}
+            <div className="grid gap-x-4 sm:grid-cols-2 [&>*]:mt-0 [&_p]:text-[11px] [&_p]:leading-4">
+              <ImageAttach image={image} onChange={setImage} disabled={loading} maxBytes={MAX_IMAGE_BYTES} onSample={() => setQuestion(SAMPLE_INVOICE_QUESTION)} />
+              <AudioRecord audio={audio} onChange={(next) => { setAudio(next); if (next) setQuestion('') }} disabled={loading} />
+            </div>
             <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); void handleSubmit() }}>
               <textarea value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSubmit() } }} placeholder={audio ? 'Spoken question attached: what was heard will appear here' : thread.length > 0 ? 'Ask a follow-up, or start a new conversation…' : 'Ask a question or upload an invoice…'} rows={1} disabled={loading || audio !== null} className="min-h-11 flex-1 resize-y rounded-lg border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15" aria-label="Your question" />
               <button type="submit" disabled={(!audio && !question.trim()) || loading} className="btn-primary min-h-11 rounded-lg px-5">{loading ? 'Running…' : 'Send'}</button>
